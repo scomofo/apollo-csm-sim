@@ -39,6 +39,7 @@ func refresh() -> void:
 	index = 0
 	if dir == "" or not DirAccess.dir_exists_absolute(dir):
 		return
+	_recover_quick_save()
 	for f in DirAccess.get_files_at(dir):
 		if f.get_extension() == "json":
 			entries.append(read_entry(dir.path_join(f)))
@@ -93,14 +94,52 @@ func save(rt: SimRuntime, header: Dictionary = {}, quick: bool = false) -> Strin
 	h["saved_unix"] = Time.get_unix_time_from_system()
 	d["save"] = h
 	var path := dir.path_join(QUICK if quick else _new_file(rt.mission.id()))
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
+	if quick and not _recover_quick_save():
 		return ""
-	f.store_string(JSON.stringify(d, "\t"))
-	f.close()
+	if not _write_flight(path, JSON.stringify(d, "\t")):
+		return ""
 	refresh()
 	select_path(path)
 	return path
+
+
+## Verify the complete replacement before moving the previous quick save.
+func _write_flight(path: String, contents: String) -> bool:
+	var temp := path + ".tmp"
+	var backup := path + ".bak"
+	var f := FileAccess.open(temp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(contents)
+	f.flush()
+	var write_error := f.get_error()
+	f.close()
+	if write_error != OK or FileAccess.get_file_as_string(temp) != contents:
+		DirAccess.remove_absolute(temp)
+		return false
+	var had_previous := FileAccess.file_exists(path)
+	if had_previous and DirAccess.rename_absolute(path, backup) != OK:
+		DirAccess.remove_absolute(temp)
+		return false
+	if DirAccess.rename_absolute(temp, path) != OK:
+		if had_previous:
+			DirAccess.rename_absolute(backup, path)
+		DirAccess.remove_absolute(temp)
+		return false
+	if had_previous:
+		DirAccess.remove_absolute(backup)
+	return true
+
+
+## A stopped save may leave the previous checkpoint under its backup name.
+func _recover_quick_save() -> bool:
+	var path := dir.path_join(QUICK)
+	var backup := path + ".bak"
+	if not FileAccess.file_exists(backup):
+		return true
+	if FileAccess.file_exists(path):
+		return DirAccess.remove_absolute(backup) == OK
+	return DirAccess.rename_absolute(backup, path) == OK
 
 
 ## A file name not yet taken: the mission and the time it is saved.
@@ -116,7 +155,7 @@ func _new_file(mission_id: String) -> String:
 
 ## The quick save's path.
 func quick_path() -> String:
-	return dir.path_join(QUICK) if dir != "" else ""
+	return dir.path_join(QUICK) if dir != "" and _recover_quick_save() else ""
 
 
 ## Delete the save at [param path], one of this directory's. Returns

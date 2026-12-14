@@ -197,3 +197,25 @@ func test_the_settings_survive_the_apps_restart() -> void:
 	assert_eq(float(fresh.rig.get("height_offset")), 0.0, "a main scene with no settings file keeps none")
 	fresh.rt.free_nodes()
 	fresh.free()
+
+
+func test_failed_f5_keeps_previous_quick_save_and_f9_recovers_interrupted_replace() -> void:
+	var main := _main("lunar_orbit")
+	await wait_process_frames(2)
+	var path: String = main.quick_save()
+	assert_ne(path, "")
+	var saved_get := SimClock.get_seconds
+	var original := FileAccess.get_file_as_string(path)
+	_fly(60.0)
+	# A directory where the temporary file belongs makes the write fail.
+	assert_eq(DirAccess.make_dir_absolute(path + ".tmp"), OK)
+	assert_eq(main.quick_save(), "")
+	assert_eq(FileAccess.get_file_as_string(path), original)
+	assert_eq(DirAccess.remove_absolute(path + ".tmp"), OK)
+	# Model a process stop after the previous checkpoint was moved aside.
+	assert_eq(DirAccess.rename_absolute(path, path + ".bak"), OK)
+	main.quick_load()
+	assert_almost_eq(SimClock.get_seconds, saved_get, 1e-6)
+	assert_eq(FileAccess.get_file_as_string(path), original)
+	main.rt.free_nodes()
+	main.free()
