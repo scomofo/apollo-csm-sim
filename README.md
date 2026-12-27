@@ -2171,13 +2171,22 @@ godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit
 That runs the whole suite, which takes over an hour and a half, nearly
 all of it in the scenario tests. Add `-gdir=res://tests/unit/` to run
 only the unit tests, in about ten minutes, or `-gselect=<name>` to run only the
-scripts whose file names contain `<name>`. CI runs the suite in
-twenty-one parts side by side (`.github/workflows/ci.yml`): the unit tests
-dealt out over three jobs and the scenario tests over eighteen, by each file's time
-on the runners (`.github/unit_seconds.txt`,
-`.github/scenario_seconds.txt`). Beside them, its build job
-exports the PC VR presets with Godot 4.4.1's templates and flies a
-minute of the launch on the exported Linux build.
+scripts whose file names contain `<name>`.
+
+On pull requests, [Godot CI](.github/workflows/ci.yml) runs three unit-test
+jobs, checks data, builds the desktop and Quest exports and flies one minute
+of launch in the Linux build. Pushes to main and tags also run twelve
+scenario jobs. To check P20 and docking locally after the project import,
+run the following command.
+
+```sh
+godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \
+  -gtest=res://tests/unit/test_lgc_p20.gd,res://tests/scenarios/test_rendezvous.gd -gexit
+```
+
+[CM-107 CI](.github/workflows/cm107.yml) runs the Node tests and compiles
+the viewer independently of the Smithsonian server. Run `npm run build`
+in `web/cm107` for a production build with the verified scan.
 
 The unit tests cover:
 
@@ -2782,6 +2791,14 @@ The scenario tests fly real segments through the crew interface:
   check, and slice 3f's for the `lunar_ascent` start phase. From that
   phase, P12 lifts Eagle off at the ascent PAD's time, 124:22:23
   (Apollo 11: 124:22:00).
+  - P20 schedules marks 64 seconds apart using the radar observation
+    time, including when the crew takes time to accept a mark at N49.
+    Accelerated coast steps land on sampling deadlines without dropping
+    out of time acceleration. The test requires 9 to 12 marks after
+    12 minutes and under 300 m relative position error both then and at
+    CSI. The flight figures below are a historical example from before
+    the timing correction. The simulated radar noise depends on which
+    ticks supplied the observations.
   - Five minutes after insertion the timeline's CSI PAD plans CSI at
     50.0 ft/s (Apollo 11: 51.5), 16.3 nmi below Columbia's out-of-round
     orbit, and TPI at 26.8 ft/s.
