@@ -30,7 +30,7 @@ button:disabled { opacity: 0.35; cursor: not-allowed; }
 .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 
-#app { min-height: 100dvh; display: grid; grid-template-columns: 216px minmax(0, 1fr) 286px; grid-template-rows: 66px minmax(0, 1fr) 86px; background: var(--ink-0); }
+#app { position: relative; height: 100%; height: 100dvh; overflow: clip; display: grid; grid-template-columns: 216px minmax(0, 1fr) 286px; grid-template-rows: 66px minmax(0, 1fr) 86px; background: var(--ink-0); }
 .topbar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 20px; background: var(--ink-1); border-bottom: 1px solid var(--line); z-index: 20; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 216px; }
 .brand > div:last-child { display: flex; flex-direction: column; line-height: 1; }
@@ -73,7 +73,7 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 .orientation-gizmo::after { background: var(--cyan); transform: rotate(90deg); }
 .axis-y { position: absolute; top: -5px; left: 21px; }.axis-x { position: absolute; right: -2px; top: 20px; }
 
-.phase-rail { grid-row: 2; grid-column: 1; background: var(--ink-1); border-right: 1px solid var(--line); padding: 20px 12px 14px; display: flex; flex-direction: column; z-index: 10; }
+.phase-rail { grid-row: 2; grid-column: 1; overflow-y: auto; background: var(--ink-1); border-right: 1px solid var(--line); padding: 20px 12px 14px; display: flex; flex-direction: column; z-index: 10; }
 .rail-heading, .section-label { color: var(--muted); font: 9px var(--mono); letter-spacing: 0.13em; }
 .rail-heading { padding: 0 8px 16px; }
 .phase-button { position: relative; display: grid; grid-template-columns: 27px 1fr 5px; align-items: center; gap: 6px; text-align: left; border: 1px solid transparent; border-radius: 2px; background: transparent; padding: 12px 8px; min-height: 64px; transition: background 180ms ease-out, border-color 180ms ease-out; }
@@ -196,6 +196,12 @@ kbd { border: 1px solid var(--line); padding: 2px 4px; background: var(--ink-0);
   .camera-tools button span { display: none; }
   .playback-bar { grid-row: 3; grid-column: 1; padding: 0 10px; gap: 8px; }.play-button { width: 42px; height: 42px; }.timecode { min-width: 65px; }.timecode span { display: none; }.speed-control { font-size: 0; }.speed-control select { font-size: 9px; }.timeline-labels span:last-child { display: none; }
   .view-badge small { display: none; }.orientation-gizmo { display: none; }.event-banner { top: 12px; left: 12px; }.event-banner strong { font-size: 17px; }.event-banner span { font-size: 8px; }
+}
+
+@media (max-width: 360px) {
+  .brand > div:last-child { display: none; }
+  .playback-bar { padding-inline: 6px; gap: 4px; }
+  .timecode { min-width: 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
