@@ -41,6 +41,9 @@ const DEFAULT_LIFTOFF_JD: float = 2440419.0638889
 const EVENT_CHANNELS: Array[String] = ["seq.next_event_get_s", "guid.next_event_get_s",
 	"lm.guid.next_event_get_s", "mission.next_event_get_s", "failures.next_event_get_s"]
 
+## P20 needs a radar sample at its deadline without stopping fast-forward.
+var _coast_deadlines := EVENT_CHANNELS + ["lm.guid.rr_next_get_s"]
+
 ## Ground Elapsed Time, seconds since liftoff.
 var get_seconds: float = 0.0
 ## Julian Date (UTC) of liftoff; GET 0. Default is Apollo 11 liftoff,
@@ -137,7 +140,7 @@ func step_dt() -> float:
 	if Bus.command_epoch != _epoch_seen:
 		return FIXED_DT
 	var dt := clampf(float(Bus.get_value("dyn.coast_dt_s", 1.0)), FIXED_DT, COAST_DT_MAX)
-	for ch in EVENT_CHANNELS:
+	for ch in _coast_deadlines:
 		var next_get := float(Bus.get_value(ch, -1.0))
 		if next_get > get_seconds:
 			var until := next_get - get_seconds

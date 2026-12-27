@@ -433,8 +433,11 @@ func step() -> void:
 				_designate_start()
 			else:
 				_r65(now)
-				if now >= next_get - 1e-6 and pending.is_empty() and priority == "" and not _burning():
-					_mark(now)
+				# Guidance runs before dynamics. The latest radar sample and
+				# state vectors still belong to the previous step's end.
+				if lgc.nav != null and lgc.nav.t >= next_get - 1e-6 and pending.is_empty() \
+						and priority == "" and not _burning():
+					_mark(lgc.nav.t)
 	_publish()
 
 
@@ -604,8 +607,9 @@ func _finish_mark(counted: bool) -> void:
 			anchor.s[j] = float(after[j])
 	if int(pending["i"]) > 0:
 		marks += 1 if counted else 0
+	# Measure from the observed mark, even when N49 delayed its acceptance.
+	next_get = float(pending["t"]) + MARK_S
 	pending = {}
-	next_get = lgc._now() + MARK_S
 
 
 ## Measurement [param i] of the pending mark: its gradient b (8), residual
@@ -672,6 +676,7 @@ func _publish() -> void:
 	Bus.set_value("lm.guid.rr_w_valid", rendw)
 	Bus.set_value("lm.guid.rr_wpos_m", w_pos)
 	Bus.set_value("lm.guid.rr_marks", marks)
+	Bus.set_value("lm.guid.rr_next_get_s", next_get if phase == "track" and pending.is_empty() else -1.0)
 
 
 func snapshot() -> Dictionary:

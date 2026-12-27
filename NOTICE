@@ -1,12 +1,19 @@
 Apollo CSM Simulator — third-party and source notices
 =====================================================
 
-This repository is original simulation code and original documentation,
+The Godot project contains original simulation code and documentation,
 licensed under the MIT License (see LICENSE). It was derived from the
 Gemini capsule simulator (https://github.com/scomofo/gemini-capsule),
 which is also MIT-licensed by the same author. The project began as the
 apollo/ directory of that repository and was later split out into this
 one.
+
+CM-107 browser viewer
+---------------------
+web/cm107 was imported from scomofo/apollo-cm107-simulator at 3c9413a.
+The source repository did not include a separate code licence. See
+web/cm107/CREDITS.md for the Smithsonian CC0 scan, reconstruction and
+font credits, and docs/history/README.md for the original history.
 
 NASA / US Government works
 --------------------------

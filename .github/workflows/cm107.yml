@@ -1,0 +1,30 @@
+name: CM-107
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  viewer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web/cm107
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/cm107/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      # Check the bundle independently of the availability of the museum CDN.
+      # Production builds still download and verify the scan with npm run build.
+      - name: Compile viewer without remote assets
+        run: npm exec -- vite build

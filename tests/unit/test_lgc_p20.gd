@@ -208,9 +208,12 @@ func test_p20_locks_on_and_its_marks_take_the_error_out_of_columbias_state_vecto
 	run(1.0, false)
 	assert_eq(lgc.p20.priority, "n49", "N49 again, from the mark taken again")
 	assert_eq(lgc.p20.marks, 0, "none counted")
+	var first_get := float(lgc.p20.pending["t"])
 	keys("P", lgc)
 	lm_crew()
 	assert_true(run_until(func() -> bool: return lgc.p20.marks >= 6, 600.0, 10.0), "six marks")
+	assert_almost_eq(lgc.p20.filter.anchor.t - first_get, 5.0 * LgcRendezvousNav.MARK_S,
+		5.0 * SimClock.FIXED_DT, "accelerated coasts respect all five mark intervals, including after N49")
 	var err := lgc_rel_error()
 	gut.p("Locked on %.0f s after the turn's PRO; the first N49 %.0f m; after %d marks the LGC has Columbia %.1f m and %.3f m/s off (%.0f m at the uplink), N99 %.0f m" % [
 		lock_s, float(n49[0]), lgc.p20.marks, err, lgc_rel_v_error(), err0, lgc.p20.filter.rss().x])
