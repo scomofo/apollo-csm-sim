@@ -372,13 +372,7 @@ func test_apollo_10_flies_its_data_from_the_parking_orbit_to_the_splashdown() ->
 	# GO for jettison, LM JETT (108:24:36), and TEI: the TEI-31 PAD's
 	# 137:36:28.21, N81 +3,625.2, +40.0, +188.0; flown 3,630.2 ft/s in
 	# 164.8 s (MSC-00126, Table 7.6-V).
-	# Capture transfers angular momentum to the stack. As after an SPS burn,
-	# hold attitude until the rates settle before the long drift in FREE.
-	Bus.set_value("ctl.cmc.mode", 1)
-	assert_true(run_until(func() -> bool:
-		return rt.dynamics.attitude.omega.length() < 1e-6 and not Bus.get_value("guid.dap_busy", false),
-		300.0, 1.0, false), "capture rates nulled before free drift")
-	Bus.set_value("ctl.cmc.mode", 0)
+	settle_after_docking()
 	run(docked + 6986.0 + 10.0 - SimClock.get_seconds)
 	assert_string_contains(str(Bus.get_value("mission.capcom")), "looking good for Sep")
 	Bus.set_value("ctl.seq.lm_jett", true)

@@ -232,7 +232,7 @@ func test_apollo_16_flies_from_descartes_to_tei_a_day_early() -> void:
 	# Orion kept docked through the night: GO for Pyro Arm at 194:55:00 and
 	# for LM JETT at 194:57:17, the jettison at 195:00:12 (MSC-07230, Table
 	# 3-I; Apollo Flight Journal).
-	Bus.set_value("ctl.cmc.mode", 0)
+	settle_after_docking()
 	assert_true(run_until(func() -> bool: return sq.timeline_done.has("go_lm_jett"), 20.0 * 3600.0, 60.0), "Go for LM jett")
 	assert_string_contains(str(Bus.get_value("mission.capcom")), "Go for LM jett")
 	Bus.set_value("ctl.seq.lm_jett", true)

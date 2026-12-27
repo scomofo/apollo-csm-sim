@@ -810,6 +810,16 @@ func csm_approach(speed: float, max_s: float = 300.0) -> bool:
 	return false
 
 
+func settle_after_docking() -> void:
+	# Capture transfers angular momentum to the stack. As after an SPS burn,
+	# hold attitude until the rates settle before the long drift in FREE.
+	Bus.set_value("ctl.cmc.mode", 1)
+	assert_true(run_until(func() -> bool:
+		return rt.dynamics.attitude.omega.length() < 1e-6 and not Bus.get_value("guid.dap_busy", false),
+		300.0, 1.0, false), "capture rates nulled before free drift")
+	Bus.set_value("ctl.cmc.mode", 0)
+
+
 ## The last contact of the probe with the drogue (Docking.contact()).
 func dock_contact() -> Dictionary:
 	return Bus.get_value("dock.contact", {})
