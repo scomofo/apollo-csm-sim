@@ -15,9 +15,12 @@ const TAU = Math.PI * 2;
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const viewport = $('#viewport');
-const runtime = new ApolloRuntime();
+const params = new URLSearchParams(location.search);
+const runtime = new ApolloRuntime({ phase: params.get('phase'), time: params.get('t') });
 const sim = runtime.state;
 let presentedPhase = null;
+let presentedView = null;
+let sceneReady = false;
 let useFlight = false;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -278,7 +281,7 @@ function loadCheckpoint() {
     }
     runtime.restore(JSON.parse(raw));
     presentedPhase = null;
-    applyView(sim.view, false);
+    syncView();
     syncPhase();
     syncPlayback();
     sample(sim.phaseTime);
@@ -296,7 +299,7 @@ function replaySession() {
     return;
   }
   presentedPhase = null;
-  applyView(sim.view, false);
+  syncView();
   syncPhase();
   syncPlayback();
   sample(sim.phaseTime);
@@ -349,15 +352,22 @@ function applyMaterialMode(mode) {
   });
 }
 
-function applyView(view, record = true) {
-  if (!runtime.command('view', { view }, record)) return;
+function applyView(view) {
+  if (runtime.command('view', { view })) syncView();
+}
+
+// Render the current view without issuing a new command during replay.
+function syncView() {
+  const view = sim.view;
+  if (view === presentedView) return;
+  presentedView = view;
   $$('[data-view]').forEach((button) => button.classList.toggle('active', button.dataset.view === sim.view));
   craft.interior.visible = view !== 'exterior';
   craft.systems.visible = view === 'systems';
   applyMaterialMode(view);
   const exterior = scanLoaded ? 'EXTERIOR' : 'SCHEMATIC FALLBACK';
   $('#view-badge-text').textContent = view === 'xray' ? 'CABIN X-RAY · SCHEMATIC' : view === 'systems' ? 'SUBSYSTEM LAYOUT' : exterior;
-  updatePhaseGeometry(0);
+  updatePhaseGeometry(sim.phaseTime / DURATION);
 }
 
 function resetCamera() {
@@ -604,11 +614,16 @@ let statsTime = 0;
 let statsFrames = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
+  if (!sceneReady) return;
+  // The last replay tick may pause playback and switch view at the same time.
+  const replayFrame = Boolean(runtime.replaying);
   runtime.advance(dt);
   syncPhase();
+  syncView();
   syncPlayback();
-  evaluateChecklist();
-  if (!sim.paused || runtime.replaying) sample(sim.phaseTime);
+  if (replayFrame) renderChecklist();
+  else evaluateChecklist();
+  if (!sim.paused || replayFrame) sample(sim.phaseTime);
   draw();
   statsTime += dt;
   statsFrames++;
@@ -688,10 +703,11 @@ function finishLoading(hasScan) {
   $('#boot-poster').classList.add('loaded');
   scanLoaded = hasScan;
   if (!hasScan) $('.view-badge small').textContent = 'SCAN UNAVAILABLE · 1 UNIT = 1 M';
-  applyView(sim.view, false);
-  setPhase(new URLSearchParams(location.search).get('phase') || 'coast', false);
-  const timeParam = new URLSearchParams(location.search).get('t');
-  if (timeParam !== null) window.__seek(Number(timeParam));
+  presentedView = null; // Apply the selected material to the newly installed mesh.
+  syncView();
+  sample(sim.phaseTime);
+  clock.getDelta();
+  sceneReady = true;
   window.__SCENE_READY__ = true;
 }
 
@@ -735,7 +751,7 @@ loader.load('./models/apollo-columbia.glb', (gltf) => {
 });
 
 window.__seek = (time) => {
-  runtime.command('seek', { time: Number(time) }, false);
+  if (!Number.isFinite(Number(time)) || !runtime.command('seek', { time: Number(time) })) return;
   syncPlayback();
   sample(sim.phaseTime);
   draw();
@@ -770,6 +786,7 @@ $('#checklist-select').innerHTML = Object.entries(CHECKLISTS).map(([id, guide]) 
 renderChecklist();
 renderParameters();
 if (localStorage.getItem(CHECKPOINT_KEY)) $('#checkpoint-status').textContent = 'A saved checkpoint is available in this browser.';
-setPhase('coast', false);
+syncPhase();
 syncPlayback();
+sample(sim.phaseTime);
 draw();

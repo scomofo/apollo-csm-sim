@@ -54,12 +54,15 @@ function validCommand({ type, payload }) {
 }
 
 export class ApolloRuntime {
-  constructor() {
+  constructor({ phase, time } = {}) {
     this.state = clone(INITIAL_STATE);
     this.tick = 0;
     this.eventSeq = 0;
     this.accumulator = 0;
     this.events = [];
+    // Establish URL defaults before the first tick and before any user commands.
+    if (phase) this.apply('setPhase', { phase });
+    if (time != null) this.apply('seek', { time });
     this.origin = this.captureTruth();
     this.replaying = null;
   }

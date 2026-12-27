@@ -196,3 +196,25 @@ test('a legacy checkpoint without eventSeq resumes after the last recorded seque
   advance(runtime, 1);
   assert.equal(runtime.state.phase, 'entry');
 });
+
+test('a URL start is part of the replay origin, including time zero and paused seeks', () => {
+  for (const [phase, time] of [['coast', null], ['entry', null], ['mains', '0'], ['entry', '4.5']]) {
+    const runtime = new ApolloRuntime({ phase, time });
+    assert.equal(runtime.origin.phase, phase);
+    assert.equal(runtime.origin.phaseTime, Number(time));
+    assert.equal(runtime.origin.paused, time !== null);
+    assert.equal(runtime.events.length, 0);
+    if (time !== null) runtime.command('setPaused', { value: false });
+    advance(runtime, 60);
+    runtime.command('view', { view: 'xray' });
+    advance(runtime, 30);
+    runtime.command('view', { view: 'systems' });
+    const saved = runtime.snapshot();
+    const player = new ApolloRuntime();
+    player.restore(saved);
+    assert.equal(player.startReplay(), true);
+    advance(player, 90);
+    assert.deepEqual(player.captureTruth(), { ...saved.truth, paused: true });
+    assert.deepEqual(player.events, saved.events);
+  }
+});
