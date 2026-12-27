@@ -628,6 +628,10 @@ func start_dark() -> void:
 func powered_down() -> void:
 	imu.cage(Basis(_true_att()))
 	nav = null
+	# There is no extra_step() while unpowered to clear the radar deadline.
+	p20.stop()
+	rr_nav = false
+	Bus.set_value("lm.guid.rr_nav", false)
 
 
 func authority() -> Vector3:

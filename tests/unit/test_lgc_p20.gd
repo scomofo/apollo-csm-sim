@@ -194,6 +194,24 @@ func test_a_due_mark_reaches_guidance_in_one_tick_without_dropping_warp() -> voi
 	SimClock.reset()
 
 
+func test_powering_down_the_lgc_releases_the_radar_deadline() -> void:
+	var lgc := _restore()
+	_hold(_off_columbia(0.0))
+	start_p20()
+	var due := float(Bus.get_value("lm.guid.rr_next_get_s", -1.0))
+	assert_gt(due, SimClock.get_seconds, "a radar observation is scheduled")
+	Bus.set_value("ctl.lm.pgns", false)
+	run(SimClock.FIXED_DT, false)
+	assert_false(lgc.p20.running(), "power loss stops tracking")
+	assert_false(Bus.get_value("lm.guid.rr_nav"), "the crew indication clears")
+	assert_eq(Bus.get_value("lm.guid.rr_next_get_s"), -1.0, "no stale deadline during the coast")
+	SimClock.set_time(due + 1.0)
+	SimClock.rate = 1000.0
+	Bus.set_value("sys.coast_ok", true)
+	Bus.set_value("dyn.coast_dt_s", 8.0)
+	assert_gt(SimClock.step_dt(), SimClock.FIXED_DT, "coasting past the old deadline uses long steps")
+
+
 func test_p20_locks_on_and_its_marks_take_the_error_out_of_columbias_state_vector() -> void:
 	var lgc := _restore()
 	var d := SpacecraftData.section("rendezvous_navigation")
