@@ -142,6 +142,10 @@ func step_dt() -> float:
 	var dt := clampf(float(Bus.get_value("dyn.coast_dt_s", 1.0)), FIXED_DT, COAST_DT_MAX)
 	for ch in _coast_deadlines:
 		var next_get := float(Bus.get_value(ch, -1.0))
+		# Power/guidance consumes the previous radar sample. Process the due
+		# mark on the next fixed tick before another long coast.
+		if ch == "lm.guid.rr_next_get_s" and next_get >= 0.0 and next_get <= get_seconds:
+			return FIXED_DT
 		if next_get > get_seconds:
 			var until := next_get - get_seconds
 			if until < dt:
