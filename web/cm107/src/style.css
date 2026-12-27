@@ -98,7 +98,10 @@ svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
 .segment-control button { border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--muted); min-height: 34px; padding: 0 4px; font: 9px var(--mono); transition: background 160ms ease-out, color 160ms ease-out; }
 .segment-control button:last-child { border-right: 0; }
 .segment-control button:hover { color: var(--paper); background: var(--ink-2); }
-.segment-control button.active { color: var(--paper); background: var(--accent-soft); }
+.telemetry-options { grid-template-columns: 1fr 1fr; }
+.telemetry-options button { font-size: 11px; }
+#flight-note { margin: 10px 0 0; font: 10px/1.5 var(--mono); color: var(--muted); }
+.segment-control button[aria-pressed="true"], .segment-control button.active { color: var(--paper); background: var(--accent-soft); }
 .component-section h2 { font-size: 20px; letter-spacing: 0.06em; margin: 12px 0 6px; }
 .component-section p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; min-height: 63px; }
 .component-section p em { color: var(--paper); }

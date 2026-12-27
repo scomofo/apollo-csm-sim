@@ -5,6 +5,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createSpacecraft, createParachutes } from './spacecraft.js';
 import { createEnvironments } from './environment.js';
+import { flightReading } from './entry-data.js';
 import { ApolloRuntime } from './runtime.js';
 import { parameter, parameterText, PARAMETERS, SOURCES } from './parameters.js';
 import { CHECKLISTS, checklist, checklistStep } from './checklists.js';
@@ -17,6 +18,7 @@ const viewport = $('#viewport');
 const runtime = new ApolloRuntime();
 const sim = runtime.state;
 let presentedPhase = null;
+let useFlight = false;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -353,7 +355,8 @@ function applyView(view, record = true) {
   craft.interior.visible = view !== 'exterior';
   craft.systems.visible = view === 'systems';
   applyMaterialMode(view);
-  $('#view-badge-text').textContent = view === 'xray' ? 'CABIN X-RAY · SCHEMATIC' : view === 'systems' ? 'SUBSYSTEM LAYOUT' : 'EXTERIOR';
+  const exterior = scanLoaded ? 'EXTERIOR' : 'SCHEMATIC FALLBACK';
+  $('#view-badge-text').textContent = view === 'xray' ? 'CABIN X-RAY · SCHEMATIC' : view === 'systems' ? 'SUBSYSTEM LAYOUT' : exterior;
   updatePhaseGeometry(0);
 }
 
@@ -414,7 +417,8 @@ function smooth01(value) {
 }
 
 function sample(t) {
-  const p = (((t % DURATION) + DURATION) % DURATION) / DURATION;
+  // A paused seek can land exactly on the final frame. The runtime handles phase changes.
+  const p = THREE.MathUtils.clamp(t / DURATION, 0, 1);
   const wave = Math.sin(p * TAU);
   craft.capsule.position.set(0, 0, 0);
   craft.capsule.rotation.set(0, 0, 0);
@@ -475,7 +479,26 @@ function formatNumber(value, decimals = 0) {
   return value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
+function selectTelemetry(enabled) {
+  useFlight = enabled;
+  if (enabled && !flightReading(sim.phase, 0)) setPhase('entry');
+  sample(sim.phaseTime);
+}
+
+$('#illustrated').addEventListener('click', () => selectTelemetry(false));
+$('#csm-flight').addEventListener('click', () => selectTelemetry(true));
+
 function updateTelemetry(p) {
+  const flight = useFlight && flightReading(sim.phase, p);
+  const recorded = Boolean(flight);
+  if ($('#flight-note').hidden === recorded) {
+    $('#flight-note').hidden = !recorded;
+    $('#telemetry-source').textContent = recorded ? 'CSM SIMULATION' : 'ILLUSTRATED';
+    $('#illustrated').setAttribute('aria-pressed', String(!recorded));
+    $('#csm-flight').setAttribute('aria-pressed', String(recorded));
+    $('#metric-label').textContent = recorded ? 'SINCE ENTRY' : 'HEAT SHIELD';
+    $('#metric-unit').textContent = recorded ? '' : '°C';
+  }
   let velocity;
   let velocityUnit;
   let altitude;
@@ -483,7 +506,13 @@ function updateTelemetry(p) {
   let altitudeLabel = 'ALTITUDE';
   let temp;
   let g;
-  if (sim.phase === 'launch') {
+  if (flight) {
+    velocity = flight.inertialSpeed; velocityUnit = 'm/s';
+    altitude = flight.altitude; altitudeUnit = 'm'; g = flight.load;
+    const mm = String(Math.floor(flight.elapsed / 60)).padStart(2, '0');
+    const ss = String(Math.floor(flight.elapsed % 60)).padStart(2, '0');
+    $('#temp-value').textContent = `${mm}:${ss}`;
+  } else if (sim.phase === 'launch') {
     velocity = lerp(0, 3.2, p); velocityUnit = 'km/s';
     altitude = lerp(0, 90, p); temp = lerp(20, 180, p); g = 1 + Math.sin(p * Math.PI) * 2.8;
   } else if (sim.phase === 'coast') {
@@ -508,9 +537,9 @@ function updateTelemetry(p) {
   $('#altitude-label').textContent = altitudeLabel;
   $('#altitude-value').textContent = formatNumber(altitude, altitudeUnit === 'km' && altitude < 10 ? 1 : 0);
   $('#altitude-unit').textContent = altitudeUnit;
-  $('#temp-value').textContent = formatNumber(temp, 0);
+  if (!flight) $('#temp-value').textContent = formatNumber(temp, 0);
   $('#g-value').textContent = formatNumber(g, 1);
-  const seconds = Math.floor((sim.phaseTime % DURATION) * 100 / 100);
+  const seconds = Math.floor(p * DURATION);
   $('#time-current').textContent = `00:${String(seconds).padStart(2, '0')}`;
   $('#timeline').value = String(Math.round(p * 1200));
   $('#timeline').style.setProperty('--progress', `${p * 100}%`);
@@ -654,10 +683,11 @@ const resizeObserver = new ResizeObserver(() => {
 });
 resizeObserver.observe(viewport);
 
-function finishLoading() {
+function finishLoading(hasScan) {
   $('#loading').classList.add('done');
   $('#boot-poster').classList.add('loaded');
-  scanLoaded = true;
+  scanLoaded = hasScan;
+  if (!hasScan) $('.view-badge small').textContent = 'SCAN UNAVAILABLE · 1 UNIT = 1 M';
   applyView(sim.view, false);
   setPhase(new URLSearchParams(location.search).get('phase') || 'coast', false);
   const timeParam = new URLSearchParams(location.search).get('t');
@@ -689,7 +719,7 @@ loader.load('./models/apollo-columbia.glb', (gltf) => {
   const center = bounds.getCenter(new THREE.Vector3());
   model.position.sub(center);
   craft.scanSlot.add(model);
-  finishLoading();
+  finishLoading(true);
 }, (event) => {
   if (event.total) $('#loading').lastChild.textContent = `LOADING CM-107 SCAN · ${Math.round(event.loaded / event.total * 100)}%`;
 }, () => {
@@ -701,8 +731,7 @@ loader.load('./models/apollo-columbia.glb', (gltf) => {
   shield.scale.y = 0.17;
   fallback.add(shield);
   craft.scanSlot.add(fallback);
-  $('#view-badge-text').textContent = 'SCHEMATIC FALLBACK';
-  finishLoading();
+  finishLoading(false);
 });
 
 window.__seek = (time) => {

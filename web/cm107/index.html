@@ -81,11 +81,16 @@
         </dl>
       </div>
       <div class="panel-section telemetry-section">
-        <div class="section-label">FLIGHT TELEMETRY <span>REPRESENTATIVE</span></div>
+        <div class="section-label">FLIGHT TELEMETRY <span id="telemetry-source">ILLUSTRATED</span></div>
+        <div class="segment-control telemetry-options" role="group" aria-label="Telemetry source">
+          <button id="illustrated" aria-pressed="true">Illustrated</button>
+          <button id="csm-flight" aria-pressed="false" title="View a recorded Apollo 11 simulation from entry to splashdown">CSM flight</button>
+        </div>
+        <p id="flight-note" hidden>Godot simulation · Each phase is compressed. Inertial speed includes Earth’s rotation.</p>
         <div class="telemetry-primary"><span id="telemetry-value">10.8</span><small id="telemetry-unit">km/s</small><label id="telemetry-label">INERTIAL VELOCITY</label></div>
         <div class="telemetry-grid">
           <div><small id="altitude-label">EARTH RANGE</small><strong id="altitude-value">184,000</strong><span id="altitude-unit">km</span></div>
-          <div><small>HEAT SHIELD</small><strong id="temp-value">20</strong><span>°C</span></div>
+          <div><small id="metric-label">HEAT SHIELD</small><strong id="temp-value">20</strong><span id="metric-unit">°C</span></div>
           <div><small>LOAD FACTOR</small><strong id="g-value">0.0</strong><span>g</span></div>
         </div>
       </div>
@@ -154,7 +159,7 @@
       <p>Confidence records provenance, not precision. Estimated presentation values remain explicitly labeled until backed by a document locator.</p>
       <div id="parameter-table" class="parameter-table"></div>
     </section>
-    <p class="accuracy-note"><strong>Accuracy note.</strong> The capsule exterior is scan-based. The cabin X-ray, launch escape assembly, RCS plumes, parachutes, telemetry and mission motion are educational reconstructions, not an engineering digital twin or a flight-dynamics solver. Event timing is compressed.</p>
+    <p class="accuracy-note"><strong>Accuracy note.</strong> The exterior uses a museum scan when available. Motion, effects and cabin details are illustrations. CSM flight shows readings from a Godot simulation of Apollo 11. Each return phase is compressed to 12 seconds. Neither telemetry source is historical.</p>
     <div class="keyboard-help"><span><kbd>SPACE</kbd> Play / pause</span><span><kbd>1–6</kbd> Select phase</span><span><kbd>R</kbd> RCS pulse</span><span><kbd>L</kbd> Callouts</span><span><kbd>C</kbd> Checklist</span><span><kbd>N</kbd> Continue note</span><span><kbd>F5</kbd> Save checkpoint</span><span><kbd>F9</kbd> Load checkpoint</span></div>
   </dialog>
 

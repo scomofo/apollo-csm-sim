@@ -6,10 +6,11 @@ Built with Three.js and Vite. No backend, account, API key, or external model se
 
 ## Run locally
 
-Use a current Node.js LTS release.
+Use Node.js 24. From the [Apollo CSM repository](../../README.md) root, run the following commands.
 
 ```bash
-npm install
+cd web/cm107
+npm ci
 npm run dev
 ```
 
@@ -23,6 +24,21 @@ npm run preview
 ```
 
 The production output is written to `dist/` and can be served by a static web host. Serve the app over HTTP rather than opening `index.html` as a `file://` URL.
+
+## Study a simulated return
+
+Under **Flight Telemetry**, select **CSM flight** to read a recorded Godot
+flight. Selecting it in launch or coast opens entry. Select phases **3** to **6**
+and scrub the timeline. Each 12-second animation covers one phase. The
+**Since entry** clock shows the elapsed simulation time. At splashdown the
+readings hold on the landed sample. Inertial speed includes Earth’s rotation,
+so it stays above zero even when the capsule is resting on the ocean.
+
+**Illustrated** restores the teaching values, including estimated heating.
+Launch and coast always show illustrated values. The choice affects the panel
+only and is separate from checkpoint data. The flight data comes from the
+[offline recorder](../../tools/entry_replay/README.md) in the Godot project.
+There is no live connection or shared save file.
 
 ## Features
 
@@ -55,7 +71,7 @@ Checklist **Locate Control** highlights the relevant interface control. Save, Lo
 
 ## Checkpoints and deterministic replay
 
-The simulator separates authoritative mission state from Three.js presentation. `src/runtime.js` owns phase, phase time, playback state, RCS state, view mode, checklist progress, a fixed 60 Hz tick counter, and the timestamped command log.
+The viewer separates its own session state from Three.js presentation. `src/runtime.js` owns phase, phase time, playback state, RCS state, view mode, checklist progress, a fixed 60 Hz tick counter, and the timestamped command log.
 
 - **Save** stores one versioned checkpoint in this browser’s `localStorage`; saving again replaces it.
 - **Load** restores the saved truth state, origin state, and command log.
@@ -79,12 +95,13 @@ The registry in `src/parameters.js` is the single source for registered numeric 
 
 The Smithsonian asset documents the flown artifact’s exterior in its museum configuration, including weathering and an open hatch. The docking probe, launch escape assembly, cabin, subsystem layout, RCS plumes, plasma, parachutes, Earth, ocean, telemetry, and mission motion are educational reconstructions.
 
-This is **not an engineering flight-dynamics solver**. It does not integrate orbital mechanics, guidance, aerodynamics, structural loads, parachute dynamics, or historical mission timing. Phase timing is compressed, telemetry is representative, and visual effects are illustrative. See [CREDITS.md](CREDITS.md) for asset provenance.
+This is **not an engineering flight-dynamics solver**. It does not integrate orbital mechanics, guidance, aerodynamics, structural loads, parachute dynamics, or historical mission timing. Phase timing is compressed. The panel distinguishes illustrated values from simulated CSM readings. Neither source is historical telemetry. See [CREDITS.md](CREDITS.md) for asset provenance.
 
 ## Project structure
 
 ```text
-src/runtime.js       Authoritative state, commands, checkpoints, and replay
+src/runtime.js       Viewer state, commands, checkpoints, and replay
+src/entry-data.js    Interpolation of the recorded Apollo 11 return
 src/checklists.js    Guided procedures and observable step conditions
 src/parameters.js    Numeric parameter registry and provenance metadata
 src/scene.js         Rendering, interface bindings, and browser persistence

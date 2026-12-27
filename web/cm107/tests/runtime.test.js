@@ -140,3 +140,59 @@ test('a checkpoint saved during replay can branch without inheriting future comm
   advance(branch, 160);
   assert.deepEqual(branch.captureTruth(), expected);
 });
+
+test('a damaged checkpoint leaves the active flight, replay and clock untouched', () => {
+  const active = new ApolloRuntime();
+  active.command('view', { view: 'systems' });
+  advance(active, 120);
+  active.startReplay();
+  active.advance(0.025);
+  const before = structuredClone(active);
+  const source = new ApolloRuntime();
+  source.command('checklistNext');
+  source.command('setPhase', { phase: 'entry' });
+  advance(source, 30);
+  source.command('rcs');
+
+  for (const damage of [
+    s => delete s.truth.tick,
+    s => { s.truth.tick = 3.5; },
+    s => { s.truth.phaseTime = 13; },
+    s => { s.truth.rcsPulseCount = -1; },
+    s => { s.truth.checklist.completed = ['wrong-step']; },
+    s => { s.origin.checklist.guide = 'constructor'; },
+    s => { s.origin.tick = s.truth.tick + 1; },
+    s => { s.origin.playbackRate = Infinity; },
+    s => { s.origin.paused = 'no'; },
+    s => { s.events[0] = null; },
+    s => { s.events[1].payload = null; },
+    s => { s.events[1].payload.phase = 'unknown'; },
+    s => { s.events[1].type = 'unknown'; },
+    s => { s.events[1].tick = -1; },
+    s => { s.events[1].seq = s.events[0].seq; },
+    s => { s.eventSeq = 1; },
+  ]) {
+    const bad = source.snapshot();
+    damage(bad);
+    assert.throws(() => active.restore(bad), /malformed/, String(damage));
+    assert.deepEqual(structuredClone(active), before);
+  }
+  advance(active, 150);
+  assert.equal(active.replaying, null);
+  assert.equal(active.tick, 120);
+  assert.equal(active.state.view, 'systems');
+});
+
+test('a legacy checkpoint without eventSeq resumes after the last recorded sequence', () => {
+  const runtime = new ApolloRuntime();
+  runtime.command('seek', { time: 12 });
+  const snapshot = runtime.snapshot();
+  delete snapshot.eventSeq;
+  snapshot.events[0].seq = 3;
+  runtime.restore(snapshot);
+  assert.equal(runtime.state.phaseTime, 12);
+  runtime.command('setPaused', { value: false });
+  assert.equal(runtime.events.at(-1).seq, 4);
+  advance(runtime, 1);
+  assert.equal(runtime.state.phase, 'entry');
+});

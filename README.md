@@ -9,6 +9,21 @@ transearth injection, entry and splashdown, with every maneuver planned by
 a simulated Mission Control and executed through the Apollo Guidance
 Computer's DSKY.
 
+## Explore, train and fly
+
+| Goal | Start here |
+| --- | --- |
+| **Explore Columbia** | From `web/cm107`, run `npm ci` and `npm run dev` with Node 24. Open the printed URL to inspect the Smithsonian scan, cabin and systems. The first launch downloads the scan and checks its SHA-256. |
+| **Train for return** | Press **C** in the [browser viewer](web/cm107/README.md) to start a checklist. Choose **CSM flight** in Flight Telemetry for a simulated Apollo 11 return recorded in Godot. |
+| **Fly a mission** | Run `godot --path .` here with Godot 4.4.1. Choose a mission and phase, then press **F2** for the [walkthrough](docs/WALKTHROUGH.md). |
+
+Godot runs flight dynamics and guidance. The standalone browser build reads a
+[recording](tools/entry_replay/README.md) for entry through splashdown and
+compresses each phase for study. Its illustrations, browser checkpoints and
+replay controls run locally. Godot flight saves stay separate. The web app
+and its [original history](docs/history/README.md) are excluded from desktop
+and Quest exports.
+
 ![Chase view in lunar orbit with Eagle docked](docs/images/lunar_orbit_chase.png)
 
 ![Apollo 11 16 s after liftoff: the Saturn V climbing from the pad on its S-IC, P11 on the DSKY and the launch checklist](docs/images/launch_chase.png)
