@@ -176,6 +176,42 @@ func test_v67_shows_w_and_loads_it_anew_and_the_verbs_choose_the_state_vector() 
 		assert_eq(Bus.get_value("lm.guid.rr_update"), vu[1], "V%d" % vu[0])
 
 
+func test_a_due_mark_reaches_guidance_in_one_tick_without_dropping_warp() -> void:
+	Bus.reset()
+	SimClock.reset()
+	Bus.set_value("sys.coast_ok", true)
+	Bus.set_value("dyn.coast_dt_s", 60.0)
+	SimClock.rate = 1000.0
+	SimClock.advance(SimClock.FIXED_DT)
+	var deadline := SimClock.get_seconds + 8.0
+	Bus.set_value("lm.guid.rr_next_get_s", deadline)
+	assert_almost_eq(SimClock.step_dt(), 8.0, 1e-6, "coast to the observation")
+	SimClock.advance(8.0, -1, true)
+	assert_eq(SimClock.rate, 1000.0, "a mark is not a crew event")
+	assert_eq(SimClock.step_dt(), SimClock.FIXED_DT, "guidance gets the new sample before a long coast")
+	Bus.set_value("lm.guid.rr_next_get_s", deadline + LgcRendezvousNav.MARK_S)
+	assert_eq(SimClock.step_dt(), 60.0, "ordinary coast after the mark")
+	SimClock.reset()
+
+
+func test_powering_down_the_lgc_releases_the_radar_deadline() -> void:
+	var lgc := _restore()
+	_hold(_off_columbia(0.0))
+	start_p20()
+	var due := float(Bus.get_value("lm.guid.rr_next_get_s", -1.0))
+	assert_gt(due, SimClock.get_seconds, "a radar observation is scheduled")
+	Bus.set_value("ctl.lm.pgns", false)
+	run(SimClock.FIXED_DT, false)
+	assert_false(lgc.p20.running(), "power loss stops tracking")
+	assert_false(Bus.get_value("lm.guid.rr_nav"), "the crew indication clears")
+	assert_eq(Bus.get_value("lm.guid.rr_next_get_s"), -1.0, "no stale deadline during the coast")
+	SimClock.set_time(due + 1.0)
+	SimClock.rate = 1000.0
+	Bus.set_value("sys.coast_ok", true)
+	Bus.set_value("dyn.coast_dt_s", 8.0)
+	assert_gt(SimClock.step_dt(), SimClock.FIXED_DT, "coasting past the old deadline uses long steps")
+
+
 func test_p20_locks_on_and_its_marks_take_the_error_out_of_columbias_state_vector() -> void:
 	var lgc := _restore()
 	var d := SpacecraftData.section("rendezvous_navigation")
@@ -200,6 +236,7 @@ func test_p20_locks_on_and_its_marks_take_the_error_out_of_columbias_state_vecto
 	keys("P", lgc)
 	assert_true(run_until(func() -> bool: return lgc.p20.priority == "n49", 60.0, 1.0, false), "the first mark's V06N49")
 	_shows(["06", "49"], "V06N49")
+	assert_eq(Bus.get_value("lm.guid.rr_next_get_s"), -1.0, "a pending answer does not pin the clock")
 	var n49: Array = lgc.noun_values(49)
 	assert_gt(float(n49[0]), float(d["rmax_m"]), "ΔR past RMAX")
 	assert_eq(int(n49[2]), 1, "source 1: the range")

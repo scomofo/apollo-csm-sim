@@ -435,10 +435,15 @@ func step() -> void:
 				_r65(now)
 				# Guidance runs before dynamics. The latest radar sample and
 				# state vectors still belong to the previous step's end.
-				if lgc.nav != null and lgc.nav.t >= next_get - 1e-6 and pending.is_empty() \
-						and priority == "" and not _burning():
+				if _can_mark() and lgc.nav.t >= next_get - 1e-6:
 					_mark(lgc.nav.t)
 	_publish()
+
+
+## A delayed crew answer or an active burn can leave the deadline in
+## the past. Only request a short handoff tick when R22 can actually run.
+func _can_mark() -> bool:
+	return phase == "track" and lgc.nav != null and pending.is_empty() and priority == "" and not _burning()
 
 
 func _burning() -> bool:
@@ -676,7 +681,7 @@ func _publish() -> void:
 	Bus.set_value("lm.guid.rr_w_valid", rendw)
 	Bus.set_value("lm.guid.rr_wpos_m", w_pos)
 	Bus.set_value("lm.guid.rr_marks", marks)
-	Bus.set_value("lm.guid.rr_next_get_s", next_get if phase == "track" and pending.is_empty() else -1.0)
+	Bus.set_value("lm.guid.rr_next_get_s", next_get if _can_mark() else -1.0)
 
 
 func snapshot() -> Dictionary:
