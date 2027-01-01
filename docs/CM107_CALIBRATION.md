@@ -124,3 +124,49 @@ and look down from +Z with +Y up. The lower DSKY sits to the viewer's
 right of the paired optics. Folded fabrics, hose routes and the condition
 of the displayed spacecraft are evidence of its preserved configuration.
 They do not determine how the crew arranged loose equipment in flight.
+
+## Installation in the simulator
+
+The front panel fit gives an inclination of atan(0.30034) = 16.72°.
+In the [cabin model](../src/cabin/cm_cabin.gd) this is a rotation about
+the crew's left-to-right axis through the original outer panel centres
+at body X = 1.35 m, Z = −0.30 m. It moves the upper edge forward.
+After rotation the whole front assembly moves 24 mm toward the crew
+to keep the upper row within the simulator's reach limit. That adjustment
+is a design choice. The wings retain their own 61° turn and the lower
+equipment bay keeps its own mounting plane.
+
+For the windows, apply the exterior **azimuths** and estimate the
+**axial offsets** inside the cabin separately. Mirror the two side
+recesses about the overhead centreline and round to 29.7° above the
+horizontal on each side. The rendezvous pair lies 32.8° to either side
+of that centreline. The following axial estimates use the interior
+Hull model in its own coordinate system.
+
+| Opening | Interior Y estimate | Body X used | Body azimuths |
+| --- | ---: | ---: | --- |
+| Side windows | 179 cm | 1.04 m | −150.3°, −29.7° |
+| Rendezvous windows | 201 cm | 1.26 m | −122.8°, −57.2° |
+| Hatch | 186 cm | 1.11 m | −90° |
+
+To check the estimates visually, look along X with Z up. At Z around
+70 cm, the side seals extend from roughly Y = 166 to 192 cm. Looking
+along Z, the ochre rims of the triangular windows lie around Y = 192
+to 210 cm for |X| between 48 and 85 cm. At the shoulders of the empty
+hatch opening, |X| around 30–35 cm, the edges lie near Y = 169 and
+203–204 cm. The position of the round glass within the missing door
+remains an estimate. These are manual readings. The automated reader
+reports the exterior recesses and panel fits.
+
+Taking the scan face at Z ≈ 48 cm gives Y ≈ 210 cm. Subtract 75 cm
+to place this reference at the original 135 cm panel station. Apply
+that translation to the three interior readings. The subsequent reach
+adjustment only moves the console. Neither translation registers the
+outer heat shield to the inner vessel.
+
+The apertures, overhead lining and sidewall fittings share the updated
+shell cuts. The triangular recess follows the sightline from the design
+eye. Each optical sight aims 38 mm aft and 10 mm outboard of the socket
+centre, toward the broad part of the triangle. These are simulator
+clearances for a finite-distance reticle. The [stereo checks](../tests/unit/test_cm_window_alignment.gd)
+use eye positions 64 mm apart, with the checklist in place.

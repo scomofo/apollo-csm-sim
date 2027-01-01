@@ -456,6 +456,12 @@ func _process(_delta: float) -> void:
 	# Keep cabin shadow texels small enough to resolve the window
 	# reveals and seat hardware in both craft. Only Eagle moves the terrain.
 	sun.directional_shadow_max_distance = CABIN_SHADOW_M if view_mode == 2 else SHADOW_M
+	# The entire CM cabin fits one 3 m shadow frustum. Avoid submitting
+	# close instrument geometry to several overlapping shadow cascades.
+	var single := view_mode == 2 and not from_lm
+	var splits := DirectionalLight3D.SHADOW_ORTHOGONAL if single else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	if sun.directional_shadow_mode != splits:
+		sun.directional_shadow_mode = splits
 	# From the LM near the Moon: the eye's height over the ground below it,
 	# the sphere through that ground, and the ground itself in its place.
 	var near_moon := from_lm and primary == "moon"

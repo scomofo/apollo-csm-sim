@@ -244,6 +244,7 @@ func _module(mount: Node3D) -> void:
 func _surround(cabin: Cabin) -> void:
 	var root := Node3D.new()
 	root.name = "ConsoleStructure"
+	root.transform = CmCabin.console_installation()
 	root.set_meta("visual_only", true)
 	cabin.add_child(root)
 	var face := cabin.eye_basis()
@@ -374,4 +375,7 @@ func _locker(root: Node3D, side: int, face: Basis) -> void:
 	var mount := box.mount(root, "Locker%d" % side)
 	mount.set_meta("visual_only", true)
 	mount.material_override = CabinMaterials.get_material("cm_fittings")
-	mount.transform = Transform3D(face, Vector3(1.45, side * 0.591, 0.344))
+	# The lockers stand vertically below the canted plenum. Move their
+	# upper support points with it, keeping the drawer fronts upright.
+	var top := root.transform * Vector3(1.45, side * 0.591, 0.045)
+	mount.transform = root.transform.affine_inverse() * Transform3D(face, top + Vector3.BACK * 0.299)

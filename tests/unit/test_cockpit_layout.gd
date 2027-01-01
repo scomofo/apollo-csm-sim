@@ -460,9 +460,9 @@ func test_the_commander_faces_the_console_inside_the_vessel() -> void:
 			var c: Vector3 = p["centre"] + (p["basis"] as Basis) * Vector3(corner.x * half.x, corner.y * half.y, 0.0)
 			assert_lt(Vector2(c.y, c.z).length(), CmCabin.wall_radius(c.x), "%s fits inside the wall" % panel_name)
 	cabin.set_seat("CDR")
-	# The wall is open at the five windows and closed elsewhere: of its
-	# seven axial spans, the two side and hatch openings cross two each.
-	# The two wider rendezvous openings each span one interval.
+	# Seven axial spans and 144 regular sectors plus eight socket edges.
+	# Each opening crosses three spans and cuts seven sectors for each
+	# side window, eight for each rendezvous window and six for the hatch.
 	var faces := (cabin.get_node("Wall") as MeshInstance3D).mesh.get_faces()
 	var across := 0
 	for i in range(0, faces.size(), 3):
@@ -470,7 +470,7 @@ func test_the_commander_faces_the_console_inside_the_vessel() -> void:
 		if CmCabin.window_at(m.x, rad_to_deg(atan2(m.z, m.y))) != "":
 			across += 1
 	assert_eq(across, 0, "no wall across a window")
-	assert_eq(faces.size() / 3, 2 * (7 * 144 - (2 * 8 + 3 * 2 * 6)), "the wall has the five openings")
+	assert_eq(faces.size() / 3, 2 * (7 * 152 - 3 * (2 * 7 + 2 * 8 + 6)), "the wall has the five openings")
 
 
 func test_navigation_panel_faces_the_navigator_at_the_lower_bay() -> void:
@@ -565,8 +565,7 @@ func test_window_surrounds_close_the_edges_and_keep_the_view_clear() -> void:
 		for child in root.get_children():
 			if child is MeshInstance3D:
 				faces.append_array((child as MeshInstance3D).mesh.get_faces())
-		# Check actual triangles, not just the construction parameters. The
-		# left-side window also exercises the +/-180 degree seam.
+		# Test the actual insert triangles from the cabin side.
 		assert_false(_window_ray_hits(faces, window_name, Vector2.ZERO, 0.0), "%s centre is clear" % window_name)
 		for sign_y in [-1, 1]:
 			for sign_x in [-1, 1]:

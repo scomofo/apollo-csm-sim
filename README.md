@@ -44,9 +44,11 @@ pull a fuel-cell breaker and watch the other two cells pick up the load.
 Open **F2 → CM auxiliary panels** to explore all eleven smaller panels.
 Switch on COAS at the left window, compare orbital and inertial pitch
 on the two attitude indicators or check the tunnel gauge while docked.
-Look outboard from either end couch to follow the cable runs around the
-side windows. From the centre couch, look up between the two triangular
-windows to see the handholds and removable liner. Set **FLOOD LIGHTS** to
+Look outboard from either end couch to follow the cable runs below the
+side windows. At the right couch, look down beside the shoulder belt
+to see the two fabric suit hoses and the communications lead. From the
+centre couch, look up past the inclined console to the handholds between
+the two triangular windows. Set **FLOOD LIGHTS** to
 DIM and switch **UTILITY** on at panel 15 to light the commander's work
 area. In the lower bay, the star card above the eyepieces lists the
 navigation codes. See [how we measured Columbia](docs/CM107_CALIBRATION.md)
@@ -3197,7 +3199,7 @@ godot --path . tools/screenshot.tscn -- --phase=launch --view=1 --coast=36 --yaw
 godot --path . tools/screenshot.tscn -- --phase=lunar_orbit --view=1 --undock=400 --yaw=3.6 --vehicle=csm --out=res://docs/images/lm_undocked_chase.png
 godot --path . tools/screenshot.tscn -- --phase=lunar_descent --view=0 --out=res://docs/images/eagle_descent_orbit.png
 godot --path . tools/screenshot.tscn -- --phase=lunar_orbit --view=2 --yaw=-0.3 --pitch=-0.12 --hud=0 --out=res://docs/images/cabin_lunar_orbit.png
-godot --path . tools/screenshot.tscn -- --phase=lunar_orbit --view=2 --yaw=0.55 --pitch=-0.08 --hud=0 --menu=1 --pad=tei --out=res://docs/images/cabin_checklist.png
+godot --path . tools/screenshot.tscn -- --phase=lunar_orbit --view=2 --yaw=1.18 --pitch=0.79 --hud=0 --menu=1 --pad=tei --out=res://docs/images/cabin_checklist.png
 godot --path . tools/screenshot.tscn -- --phase=lunar_descent --view=2 --yaw=-0.75 --pitch=-0.75 --hud=0 --out=res://docs/images/eagle_cabin.png
 godot --path . tools/screenshot.tscn -- --phase=translunar_coast --p52=12 --out=res://docs/images/optics_p52.png
 godot --path . tools/screenshot.tscn -- --phase=transearth_coast --p23=0 --out=res://docs/images/optics_p23.png

@@ -5,6 +5,8 @@
 extends RefCounted
 
 const SEGMENTS := 64
+const SIDE_SKIRT := 0.065
+const RDV_SKIRT := 0.045
 const PANE_DEPTH := 0.035
 const SEAL_WIDTH := 0.006
 const INCH := 0.0254
@@ -13,6 +15,7 @@ const INCH := 0.0254
 const PANE_THICKNESS := 0.25 * INCH
 const PANE_GAP := 0.10 * INCH
 
+static var _seat_finish: StandardMaterial3D
 var _id: String
 var _radial: Vector3
 var _centre: Vector3
@@ -49,7 +52,9 @@ func build(cabin: Node3D, window_name: String) -> void:
 			# Carry the hatch skin all the way to the perimeter seal.
 			skirt.append(CmCabin.hatch_rim(ray, -0.003))
 		else:
-			skirt.append(CmCabin.window_point(_id, ray, 0.065, -0.001))
+			# The smaller forward skirt clears the adjacent hatch latches.
+			var overlap := RDV_SKIRT if _id.ends_with("Rendezvous") else SIDE_SKIRT
+			skirt.append(CmCabin.window_point(_id, ray, overlap, -0.001))
 	var lip := _loop(0.0, -0.004)
 	var pane := _loop(0.0, PANE_DEPTH, true)
 	_bands(root, "Lining", "bulkhead" if _id == "Hatch" else "wall", [skirt, _loop(0.031, -0.002)])
@@ -60,7 +65,9 @@ func build(cabin: Node3D, window_name: String) -> void:
 	# Only the seating ring and exposed edge of the glass are drawn.
 	# Keep the clear area transparent to both the stars and sunlight.
 	var edge := _loop(-SEAL_WIDTH, PANE_DEPTH, true)
-	_bands(root, "PressureSeal", "window_frame", [pane, edge])
+	# The hull scan shows an ochre strip behind the dark anti-glare
+	# liner. Colour and location on the visible seat are estimates.
+	_bands(root, "PressureSeal", "window_frame" if _id == "Hatch" else "seat", [pane, edge])
 	var normal := (Vector3.RIGHT * CmCabin.VESSEL_SLOPE + _radial).normalized()
 	var stack := [edge]
 	for offset in [PANE_THICKNESS, PANE_THICKNESS + PANE_GAP, 2 * PANE_THICKNESS + PANE_GAP]:
@@ -73,7 +80,7 @@ func build(cabin: Node3D, window_name: String) -> void:
 
 
 ## A common set of rays connects the square cut to the shaped aperture
-## without crossed edges or T-junctions, even across the left angular seam.
+## without crossed edges or T-junctions.
 static func _square(index: int) -> Vector2:
 	var corner := Vector2(-1, -1)
 	var side := SEGMENTS / 4
@@ -147,6 +154,12 @@ static func _bands(root: Node3D, node_name: String, role: String, loops: Array) 
 		glass.roughness = 0.19
 		glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mi.material_override = glass
+	elif role == "seat":
+		if _seat_finish == null:
+			_seat_finish = CabinMaterials.get_material("window_seal").duplicate()
+			_seat_finish.albedo_color = Color("ad641e")
+			_seat_finish.roughness = 0.73
+		mi.material_override = _seat_finish
 	else:
 		mi.material_override = CabinMaterials.get_material(role)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED

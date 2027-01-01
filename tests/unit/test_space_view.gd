@@ -54,10 +54,12 @@ func test_columbia_enters_and_leaves_earth_and_moon_shadow() -> void:
 		assert_almost_eq(view._umbra.position.normalized(), view.eci_to_cabin * sd, Vector3.ONE * 1e-5)
 		assert_eq(view.sun.light_energy, energy, "keep the distant bodies illuminated")
 		assert_eq(view.sun.directional_shadow_max_distance, SpaceView.CABIN_SHADOW_M)
+		assert_eq(view.sun.directional_shadow_mode, DirectionalLight3D.SHADOW_ORTHOGONAL)
 		view.view_mode = 1
 		_render(_turned())
 		assert_false(view._umbra.visible)
 		assert_eq(view.sun.directional_shadow_max_distance, SpaceView.SHADOW_M)
+		assert_eq(view.sun.directional_shadow_mode, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
 		view.view_mode = 2
 		# The default circular ephemeris starts at new Moon. Offset
 		# the sunward sample to keep it clear of the other body too.

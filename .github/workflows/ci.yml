@@ -461,7 +461,7 @@ jobs:
           shot --phase=lunar_orbit --view=1 --out="$PWD/compat/chase.png"
           shot --phase=lunar_descent --view=0 --out="$PWD/compat/descent.png"
           shot --phase=lunar_descent --view=2 --yaw=-0.75 --pitch=-0.75 --hud=0 --out="$PWD/compat/eagle.png" --eagle-set="$PWD/compat"
-          for view in cabin commander sps-closed sps-open centre electrical isolated feeds resources quantity environment bay navigation overhead sidewall-left sidewall-right window coas hatch hatch-down footrests crew left rcs-select ordeal right compressors tunnel task dim chase descent eagle eagle-cdr eagle-lmp eagle-lgc eagle-deda eagle-aot eagle-window; do
+          for view in cabin commander sps-closed sps-open centre electrical isolated feeds resources quantity environment bay navigation overhead sidewall-left sidewall-right window coas hatch hatch-down footrests crew suit-hoses bay-wiring left rcs-select ordeal right compressors tunnel task dim chase descent eagle eagle-cdr eagle-lmp eagle-lgc eagle-deda eagle-aot eagle-window; do
             test -s "compat/$view.png"
           done
           # The headless renderer returns identity for every instance.

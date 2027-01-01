@@ -521,8 +521,21 @@ func _letter(panel: Node3D, node: Node3D, r: Dictionary, params: Dictionary) -> 
 				top.y = 24
 			elif r["id"] == "LEB_OPTICS_MODE":
 				top = Vector3(-13, 22, 1)
+			# On the inclined console a raised bat points above the
+			# top detent from the crew's line of sight. Stagger the
+			# captions towards the centre of the corresponding couch.
+			var inboard := 1 if at.x < 0 else -1
 			if key in ["MDC15", "MDC16"]:
 				top.x = 13 if key == "MDC15" else -13
+			elif key == "MDC1" and at.y > 0.15:
+				top.x = inboard * 15
+				offset = 21
+			elif key == "MDC1" and at.y > 0.0:
+				top.x = inboard * 12
+			elif key == "MDC2" and at.y > 0.0:
+				top.x = inboard * (16 if r.id == "P2_UP_TLM_CM" else 11)
+			elif key == "MDC3" and at.y > 0.0:
+				top.y = 32
 			_caption(panel, r, caption, at + top * mm, 45 * mm, VERTICAL_ALIGNMENT_BOTTOM)
 			var labels: PackedStringArray = node.get("labels")
 			var n: int = node.get("positions")
@@ -539,10 +552,13 @@ func _letter(panel: Node3D, node: Node3D, r: Dictionary, params: Dictionary) -> 
 				upper = top.x
 			elif key == "MDC13":
 				upper = -13
+			elif key == "MDC10" and at.y > 0:
+				upper = inboard * 12
 			elif cm and not aux:
-				var side := 1.0 if at.x < 0 else -1.0
-				upper = side * 11 if at.y > 0.01 else 0.0
-				lower = side * 11 if at.y < -0.025 else 0.0
+				upper = inboard * 11 if at.y > 0.01 else 0.0
+				if key in ["MDC1", "MDC2", "MDC3"]:
+					upper = inboard * 13
+				lower = inboard * 11 if at.y < -0.025 else 0.0
 			_legend(panel, r, 0, labels[n - 1], at + Vector3(upper, 15 if r["id"] == "LEB_OPTICS_MODE" else offset, 1) * mm)
 			_legend(panel, r, 1, labels[0], at + Vector3(lower, -offset, 1) * mm)
 			if n == 3 and not labels[1].is_empty():

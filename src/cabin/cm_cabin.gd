@@ -37,7 +37,15 @@ const FACE_BASIS := Basis(Vector3(0, 1, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0)
 ## The same at the lower equipment bay: the right is body +Y, the up body
 ## +X (the apex) and toward the crew body -Z.
 const LEB_BASIS := Basis(Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, -1))
-## Main display console: face centre (m, body) and face size (m).
+## Main console installation. The old upright drawings still define all
+## local dimensions. Incline the front assembly about its mid-height line
+## and bring that line 24 mm toward the crew to keep the top row in reach.
+## The independent wing and LEB reference planes stay in body coordinates.
+const CONSOLE_RAKE_DEG := 16.72
+const CONSOLE_PIVOT := Vector3(1.35, 0, -0.30)
+const CONSOLE_OFFSET := Vector3(-0.024, 0, 0)
+const FRONT := ["MDC1", "MDC2", "MDC3", "MDC10", "MDC12", "MDC15", "MDC16"]
+## Main display console: drawing centre (m, body) and face size (m).
 ## MDC1/MDC2/MDC3 are AOH Main Display Console Panels 1/2/3 (left/centre/
 ## right as the crew sees them; AOH Vol 1 §3 p. 3-2). The real MDC is a
 ## ~2.1 x 0.91 m crescent of 14 subpanels (Panels 1-10, 12, 13, 15, 16);
@@ -88,12 +96,16 @@ const TUNNEL_X := 2.9
 ## up), with their angular half width. The five crew windows (AOH §2.12.4.1.1):
 ## side 1/5 (square), rendezvous 2/4 (triangular), hatch 3. The left
 ## rendezvous window serves the commander (AOH §2.12.4.1.5).
+## Azimuths are mirrored means of Columbia's exterior recesses, see
+## docs/CM107_CALIBRATION.md. Axial stations are [estimated] from the
+## interior at Y ≈ 179, 201 and 186 cm, relative to the main panel at
+## Y ≈ 210 cm here mounted at 135 cm. The hatch is absent in the scan.
 const WINDOWS := {
-	"LeftRendezvous": {"x": Vector2(1.45, 1.85), "phi_deg": -135.0, "half_deg": 10.0},
-	"RightRendezvous": {"x": Vector2(1.45, 1.85), "phi_deg": -45.0, "half_deg": 10.0},
-	"LeftSide": {"x": Vector2(0.70, 1.10), "phi_deg": 180.0, "half_deg": 7.5},
-	"RightSide": {"x": Vector2(0.70, 1.10), "phi_deg": 0.0, "half_deg": 7.5},
-	"Hatch": {"x": Vector2(0.80, 1.15), "phi_deg": -90.0, "half_deg": 7.5},
+	"LeftRendezvous": {"x": Vector2(1.06, 1.46), "phi_deg": -122.8, "half_deg": 8.0},
+	"RightRendezvous": {"x": Vector2(1.06, 1.46), "phi_deg": -57.2, "half_deg": 8.0},
+	"LeftSide": {"x": Vector2(0.84, 1.24), "phi_deg": -150.3, "half_deg": 7.5},
+	"RightSide": {"x": Vector2(0.84, 1.24), "phi_deg": -29.7, "half_deg": 7.5},
+	"Hatch": {"x": Vector2(0.935, 1.285), "phi_deg": -90.0, "half_deg": 7.5},
 }
 ## How far the desktop rig's pointer reaches from the commander's eye (m):
 ## the whole console, including the right-hand panel the commander can't
@@ -102,7 +114,7 @@ const CLICK_RANGE := 2.0
 ## Centre of the checklist card, by the commander's left shoulder, 0.5 m
 ## from the eye (body, m).
 ## Lift it clear of ORDEAL and the audio rack at all stations.
-const CARD_CENTRE := EYE_CDR + Vector3(0.187, -0.27, -0.398)
+const CARD_CENTRE := EYE_CDR + Vector3(0.03, -0.235, -0.458)
 ## Couch centrelines, y (m): commander, centre, right.
 const COUCH_Y := [-0.62, 0.0, 0.62]
 ## Facets every 2.5 degrees, split axially at the window edges.
@@ -118,6 +130,7 @@ func _init() -> void:
 	_build_window_reveals()
 	preload("res://src/cabin/cm_overhead.gd").new().build(self)
 	_build_couches()
+	preload("res://src/cabin/cm_services.gd").new().build(self)
 	_build_panels()
 	Console.new().build(self)
 	_build_lights()
@@ -136,17 +149,26 @@ static func create() -> CmCabin:
 	return cabin
 
 
-## All panel reference planes, including the canted side racks and
-## the lower equipment bay facing the navigator.
+## Apply the same rigid transform to the hardware, control areas,
+## lighting hoods and structural supports. Positive body Z is down.
+static func console_installation() -> Transform3D:
+	var turn := Basis(Vector3.UP, -deg_to_rad(CONSOLE_RAKE_DEG))
+	return Transform3D(turn, CONSOLE_PIVOT + CONSOLE_OFFSET - turn * CONSOLE_PIVOT)
+
+
+## Installed panel reference planes in body axes.
 func panels() -> Dictionary:
-	var out := {}
-	for p in PANELS:
-		out[p] = PANELS[p].merged({"basis": LEB_BASIS if p == "LEB122" else FACE_BASIS})
-	for key in AUX:
-		var p: Dictionary = AUX[key]
-		var turn := Basis(Vector3.UP, deg_to_rad(p.get("yaw", 0))) * Basis(Vector3.RIGHT, deg_to_rad(p.get("pitch", 0)))
-		out[key] = p.merged({"basis": FACE_BASIS * turn})
-	return out
+	var all := PANELS.merged(AUX)
+	var installation := console_installation()
+	for key in all:
+		var p: Dictionary = all[key]
+		var axes := LEB_BASIS if key == "LEB122" else FACE_BASIS
+		axes *= Basis(Vector3.UP, deg_to_rad(p.get("yaw", 0))) * Basis(Vector3.RIGHT, deg_to_rad(p.get("pitch", 0)))
+		var pose := Transform3D(axes, p.centre)
+		if key in FRONT:
+			pose = installation * pose
+		all[key] = p.merged({"basis": pose.basis, "centre": pose.origin}, true)
+	return all
 
 
 func _build_plate(mount: Node3D, size: Vector2) -> void:
@@ -240,7 +262,6 @@ static func hatch_rim(ray: Vector2, depth: float) -> Vector3:
 
 ## A point on a window loop. uv runs -1..1 around the socket, margin
 ## expands it in metres, and depth is radial (positive out of the cabin).
-## The angle is deliberately not wrapped: the left side straddles +/-PI.
 static func window_point(window_name: String, uv: Vector2, margin: float = 0.0, depth: float = 0.0) -> Vector3:
 	var w: Dictionary = WINDOWS[window_name]
 	var ext: Vector2 = w["x"]
@@ -255,15 +276,27 @@ static func window_point(window_name: String, uv: Vector2, margin: float = 0.0, 
 func _revolve(node_name: String, profile: Array[Vector2], mat: Material, cut := false) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var dphi := 360.0 / AROUND_STEPS
+	# Insert the actual socket edges into the nominal 2.5° facets.
+	# Rounding to a facet would intrude into the recess or leave a gap.
+	var angles: Array[float] = []
+	for j in AROUND_STEPS + 1:
+		angles.append(-180.0 + j * (360.0 / AROUND_STEPS))
+	if cut:
+		for window: Dictionary in WINDOWS.values():
+			for side in [-1, 1]:
+				var edge: float = window.phi_deg + side * window.half_deg
+				if not angles.has(edge):
+					angles.append(edge)
+		angles.sort()
 	for i in profile.size() - 1:
 		var p0 := profile[i]
 		var p1 := profile[i + 1]
-		for j in AROUND_STEPS:
-			var f0 := -180.0 + j * dphi
-			if cut and window_at((p0.x + p1.x) * 0.5, f0 + dphi * 0.5) != "":
+		for j in angles.size() - 1:
+			var f0 := angles[j]
+			var f1 := angles[j + 1]
+			if cut and window_at((p0.x + p1.x) * 0.5, (f0 + f1) * 0.5) != "":
 				continue
-			var q := [_ring(p0, f0), _ring(p0, f0 + dphi), _ring(p1, f0 + dphi), _ring(p1, f0)]
+			var q := [_ring(p0, f0), _ring(p0, f1), _ring(p1, f1), _ring(p1, f0)]
 			# A ring of radius 0 is the centre of a disc: one triangle there.
 			var tris := []
 			if p0.y > 1e-6:
@@ -300,19 +333,24 @@ func _build_lights() -> void:
 
 
 ## COAS proxy at finite distance. The reticle is fixed to the spacecraft
-## and centred on the rendezvous window from the associated design eye.
+## and aligned from the associated design eye. Aim 38 mm aft of the
+## socket centre and 10 mm outboard to clear the taper for both eyes.
 func _build_sight(side: String, eye: Vector3) -> void:
-	var target := window_point(side + "Rendezvous", Vector2.ZERO)
+	var centre := window_point(side + "Rendezvous", Vector2.ZERO)
+	var radial := Vector3(0, centre.y, centre.z).normalized()
+	var along := (Vector3.RIGHT - radial * VESSEL_SLOPE).normalized()
+	var across := Vector3.RIGHT.cross(radial)
+	var target := centre - along * 0.038 + across * (-0.010 if side == "Left" else 0.010)
 	var reticle := Console.Fittings.new()
 	for r in [18.0, 36.0]:
 		reticle.turned([[r, 0], [r - 1.1, 0, Color.WHITE]], 64, Vector2.ZERO, false)
 	for i in 36:
 		var a := i * TAU / 36
 		var major := i % 9 == 0
-		var centre := Vector3(sin(a), cos(a), 0) * (25 if major else 39)
-		reticle.block(centre, Vector3(1, 40 if major else 4, 0.15), Color.WHITE, 0, -a)
+		var tick := Vector3(sin(a), cos(a), 0) * (25 if major else 39)
+		reticle.block(tick, Vector3(1, 40 if major else 4, 0.15), Color.WHITE, 0, -a)
 	var sight := reticle.mount(self, "COAS" + side, true)
-	sight.transform = Transform3D(Basis.looking_at(target - eye, FACE_BASIS.y), eye.lerp(target, 0.78))
+	sight.transform = Transform3D(Basis.looking_at(target - eye, FACE_BASIS.y), eye.lerp(target, 0.94))
 	sight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ink := StandardMaterial3D.new()
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

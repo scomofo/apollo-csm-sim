@@ -49,10 +49,10 @@ func _make_wall() -> Dictionary:
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_index = 0
 	_liners()
-	# Port pairs face one another across the upper aft corner of
+	# Port pairs face one another across the lower aft corner of
 	# the reveal. Both bundles terminate in metal strain reliefs.
-	var lower := _frame(0.462, 0.0, 0.022)
-	var upper := _frame(0.893, 21.9, 0.022)
+	var lower := _frame(0.462, -5.5, 0.022)
+	var upper := _frame(0.912, 13.3, 0.022)
 	_junction(lower, 226, 266, true)
 	_junction(upper, 306, 184, false)
 	for i in 2:
@@ -60,14 +60,14 @@ func _make_wall() -> Dictionary:
 		var start := _port(lower, u, 0.133)
 		var end := _port(upper, u, -0.092)
 		_loom(start, end, i)
-	_air_outlet(_frame(0.742, 37, 0.022))
-	_access(_frame(0.447, 37, 0.021), 189, 261)
-	_access(_frame(1.124, 36.5, 0.021), 305, 220)
+	_air_outlet(_frame(0.575, 34, 0.022))
+	_access(_frame(0.447, 20, 0.021), 189, 261)
+	_access(_frame(1.074, -4.1, 0.021), 305, 220)
 	_skin.index()
 	return {"Liners": _skin.commit(), "Equipment": _metal.commit(), "Harness": _wire.commit()}
 
 
-## X is the axial station in metres. Angle rises from the side glass
+## X is the axial station in metres. Angle rises from the lateral axis
 ## towards the hatch on either wall. Depth is measured radially inward.
 func _point(x: float, angle: float, depth: float) -> Vector3:
 	var a := deg_to_rad(angle)
@@ -88,21 +88,22 @@ func _frame(x: float, angle: float, depth: float) -> Transform3D:
 
 
 func _liners() -> void:
-	# The four parts bordering each socket stop short of the skirt,
-	# which runs 65 mm past the nominal opening on the pressure shell.
-	_panel(0.295, 0.626, -12.2, 10.5, 0.010, COVER)
-	_panel(0.631, 1.168, -12.2, -10.43, 0.012, EDGE)
-	_panel(1.173, 1.347, -12.2, 10.5, 0.010, COVER)
-	_panel(0.295, 0.654, 10.68, 28.0, 0.011, LINER)
-	_panel(0.659, 1.058, 10.68, 28.0, 0.011, COVER)
-	_panel(1.063, 1.347, 10.68, 28.0, 0.011, LINER)
-	_panel(0.295, 0.563, 28.18, 47.0, 0.012, COVER)
-	_panel(0.568, 0.923, 28.18, 47.0, 0.012, LINER)
-	_panel(0.928, 1.347, 28.18, 47.0, 0.012, COVER)
-	_panel(0.283, 0.303, -12.2, 47.8, 0.026, EDGE)
-	_panel(0.292, 1.347, 47.1, 48.4, 0.023, EDGE)
+	# The 65 mm side skirt spans x=0.775..1.305 and 19.5°..39.9°.
+	# Leave the upper strip clear of the forward window at 47.1°.
+	_panel(0.295, 0.626, -12.2, 5.2, 0.010, COVER)
+	_panel(0.631, 1.168, -12.2, 5.2, 0.012, LINER)
+	_panel(1.173, 1.347, -12.2, 5.2, 0.010, COVER)
+	_panel(0.295, 0.654, 5.38, 19.3, 0.011, LINER)
+	_panel(0.659, 1.058, 5.38, 19.3, 0.011, COVER)
+	_panel(1.063, 1.347, 5.38, 19.3, 0.011, LINER)
+	_panel(0.295, 0.46, 19.48, 40.2, 0.012, COVER)
+	_panel(0.465, 0.769, 19.48, 40.2, 0.012, LINER)
+	_panel(1.311, 1.347, 19.48, 40.2, 0.012, EDGE)
+	_panel(0.295, 1.347, 40.38, 45.2, 0.012, COVER)
+	_panel(0.283, 0.303, -12.2, 46.5, 0.026, EDGE)
+	_panel(0.292, 1.347, 45.35, 46.6, 0.023, EDGE)
 	for x in [0.324, 0.604, 0.687, 1.027, 1.101, 1.318]:
-		for angle in [11.3, 27.1, 46.1]:
+		for angle in [4.3, 18.4, 44.3]:
 			var head := Fittings.new()
 			head.turned([[5, 0], [4, 2, METAL]], 8)
 			head.block(Vector3(0, 0, 2), Vector3(6, 0.9, 0.4), SEAL, 0, x * angle)
@@ -232,7 +233,7 @@ func _port(pose: Transform3D, x: float, y: float) -> Transform3D:
 func _loom(start: Transform3D, end: Transform3D, index: int) -> void:
 	var path := Curve3D.new()
 	path.bake_interval = 0.006
-	var angle := 13.8 if index == 0 else 12.0
+	var angle := 6.2 if index == 0 else 4.6
 	var turn := _frame(start.origin.x + 0.124, angle, 0.052)
 	var heel := _frame(end.origin.x - 0.066, angle, 0.052)
 	path.add_point(start.origin, Vector3.ZERO, start.basis.z * 0.093)

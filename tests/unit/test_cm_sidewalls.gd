@@ -2,6 +2,7 @@
 extends GutTest
 
 const Wall := preload("res://src/cabin/cm_sidewalls.gd")
+const Insert := preload("res://src/cabin/cm_window.gd")
 
 
 func before_each() -> void:
@@ -55,6 +56,11 @@ func test_outboard_hardware_follows_the_cone_and_leaves_the_socket_clear() -> vo
 		var min_depth := INF
 		var max_depth := 0.0
 		var skirt_clear := true
+		var window := "LeftSide" if sign_y < 0 else "RightSide"
+		var start := CmCabin.window_point(window, Vector2(-1, -1), Insert.SIDE_SKIRT)
+		var end := CmCabin.window_point(window, Vector2(1, 1), Insert.SIDE_SKIRT)
+		var min_angle := atan2(start.z, start.y)
+		var max_angle := atan2(end.z, end.y)
 		for batch: MeshInstance3D in root.get_children():
 			assert_eq(batch.mesh.get_surface_count(), 1)
 			assert_true(batch.material_override.vertex_color_use_as_albedo)
@@ -64,8 +70,8 @@ func test_outboard_hardware_follows_the_cone_and_leaves_the_socket_clear() -> vo
 				var depth := CmCabin.wall_radius(v.x) - Vector2(v.y, v.z).length()
 				min_depth = minf(min_depth, depth)
 				max_depth = maxf(max_depth, depth)
-				# 65 mm oversize liner in cm_window.gd.
-				if v.x > 0.635 and v.x < 1.165 and absf(atan2(v.z, sign_y * v.y)) < deg_to_rad(10.1):
+				var angle := atan2(v.z, v.y)
+				if v.x > start.x and v.x < end.x and angle > min_angle and angle < max_angle:
 					skirt_clear = false
 		assert_true(skirt_clear, "retainer and liner unobstructed")
 		assert_gt(min_depth, 0.0, "inside pressure wall")
@@ -74,7 +80,7 @@ func test_outboard_hardware_follows_the_cone_and_leaves_the_socket_clear() -> vo
 		assert_lt(triangles, 15000)
 
 
-func test_cable_tubes_run_between_sockets_and_turn_above_the_window() -> void:
+func test_cable_tubes_run_between_sockets_and_turn_below_the_relocated_window() -> void:
 	var cabin := CmCabin.new()
 	add_child_autofree(cabin)
 	for side in ["Left", "Right"]:
@@ -102,7 +108,9 @@ func test_cable_tubes_run_between_sockets_and_turn_above_the_window() -> void:
 			var last := _centre(points, joins[i + 1] - n, n)
 			assert_lt(first.x, 0.63, "aft of reveal")
 			assert_gt(last.x, 0.75, "forward bend")
-			assert_lt(last.z, -0.30, "above reveal")
+			assert_lt(last.z, -0.14, "upper strain relief")
+			var opening := CmCabin.window_point(side + "Side", Vector2.ZERO)
+			assert_gt(last.z, opening.z + 0.25, "below the side reveal")
 			var bend := 0.0
 			var previous := first
 			var max_chord := 0.0

@@ -36,34 +36,36 @@ var _shot := ""
 
 # Name, seat, yaw, pitch and magnification. All shots share one frozen sim.
 const CABIN_VIEWS := [
-	["commander", "CDR", 0.066, 0.0, 2.12],
-	["sps-closed", "CDR", 0.15, -0.253, 3.42],
-	["sps-open", "CDR", 0.15, -0.253, 3.42],
-	["centre", "CMP", 0.0, 0.0, 2.0],
-	["electrical", "LMP", -0.066, 0.0, 2.12],
-	["isolated", "LMP", -0.066, 0.0, 2.12],
+	["commander", "CDR", 0.069, -0.055, 2.0],
+	["sps-closed", "CDR", 0.167, -0.271, 3.11],
+	["sps-open", "CDR", 0.167, -0.271, 3.11],
+	["centre", "CMP", 0.0, -0.056, 1.84],
+	["electrical", "LMP", -0.069, -0.055, 2.0],
+	["isolated", "LMP", -0.069, -0.055, 2.0],
 	["feeds", "LMP", 0.18, -0.12, 3.27],
 	["resources", "CMP", 0.30, -0.17, 3.36],
 	["quantity", "CMP", 0.30, -0.17, 3.36],
 	["environment", "CMP", -0.31, -0.18, 3.21],
 	["bay", "LEB", 0.0, -0.015, 1.02],
 	["navigation", "LEB", 0.0, 0.0, 1.79],
-	["overhead", "CMP", 0.0, 0.66, 1.65],
-	["sidewall-left", "CDR", 1.60, -0.03, 1.25],
-	["sidewall-right", "LMP", -1.60, -0.03, 1.25],
-	["window", "CDR", 0.17, 0.48, 2.65],
-	["coas", "CDR", 0.17, 0.48, 2.65],
-	["hatch", "CMP", 0.0, 1.37, 1.75],
+	["overhead", "CMP", 0.0, 0.90, 1.50],
+	["sidewall-left", "CDR", 1.20, 0.485, 1.25],
+	["sidewall-right", "LMP", -1.20, 0.485, 1.25],
+	["window", "CDR", 0.17, 1.02, 3.0],
+	["coas", "CDR", 0.17, 1.02, 3.0],
+	["hatch", "CMP", 0.0, 1.24, 1.75],
 	["hatch-down", "CMP", 0.0, -1.47, 1.0],
 	["footrests", "CMP", -2.84, -0.31, 1.0],
 	["crew", "CMP", -2.67, -0.302, 1.0],
+	["suit-hoses", "LMP", -1.74, -0.765, 1.0],
+	["bay-wiring", "LEB", 1.01, 0.405, 2.02],
 	["left", "CDR", 0.87, -0.12, 1.35],
 	["rcs-select", "CDR", 0.77, -0.138, 2.62],
 	["ordeal", "CDR", 0.84, 0.265, 4.3],
 	["right", "LMP", -0.80, -0.12, 1.35],
 	["compressors", "LMP", -0.765, -0.50, 3.85],
-	["tunnel", "CMP", 0.12, -0.57, 4.15],
-	["task", "CDR", 0.066, 0.0, 2.12],
+	["tunnel", "CMP", 0.18, -0.694, 3.45],
+	["task", "CDR", 0.069, -0.055, 2.0],
 	["dim", "CDR", -0.30, -0.12, 1.0],
 ]
 
@@ -281,12 +283,12 @@ func _stage_cabin(shot: Array) -> void:
 		return
 	# Offline single-frame rendering can capture the blank face before
 	# UPDATE_WHEN_VISIBLE notices the 3D surface. Prime the live view.
-	if key in ["bay", "navigation", "hatch-down", "footrests"] and not RenderingServer.is_render_loop_enabled():
+	if key in ["bay", "bay-wiring", "navigation", "hatch-down", "footrests"] and not RenderingServer.is_render_loop_enabled():
 		_main.cabin.items.LEB_OPTICS.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	for id in ["P1_DV_THRUST_A", "P1_DV_THRUST_B"]:
 		_main.cabin.items[id].guard_open = key == "sps-open"
 	_main.cabin.items.P15_COAS.position_index = int(key == "coas")
-	_main.card.visible = key not in ["bay", "footrests", "hatch-down", "overhead", "sidewall-left", "sidewall-right", "window", "coas", "crew", "hatch", "left", "navigation", "rcs-select", "ordeal", "tunnel", "right", "compressors"]
+	_main.card.visible = key not in ["bay", "bay-wiring", "suit-hoses", "footrests", "hatch-down", "overhead", "sidewall-left", "sidewall-right", "window", "coas", "crew", "hatch", "left", "navigation", "rcs-select", "ordeal", "tunnel", "right", "compressors"]
 	# Compare the same panel in two live states, without advancing GET.
 	if key in ["isolated", "feeds"]:
 		_main.cabin.items.P3_CB_FC1.actuate(1 if key == "isolated" else -1)

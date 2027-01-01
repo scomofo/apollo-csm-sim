@@ -63,6 +63,7 @@ func press() -> void:
 		return
 	pressed = true
 	_cap.position.z = _cap_rest_z - 0.003
+	handle_moved.emit()
 	value = (not value) if latching else true
 	_publish()
 	activated.emit()
@@ -73,6 +74,7 @@ func release() -> void:
 		return
 	pressed = false
 	_cap.position.z = _cap_rest_z
+	handle_moved.emit()
 	if not latching:
 		value = false
 		_publish()

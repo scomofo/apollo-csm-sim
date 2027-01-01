@@ -96,14 +96,17 @@ world around it.
 [Columbia's cabin](CABIN_FIDELITY.md) now has the stepped 14-section
 console, the lower navigation station, shaped windows, hatch fittings,
 three contoured couches and six footplates. The [CM-107 scan measurements](CM107_CALIBRATION.md)
-set the wing angles and tunnel radius and support the existing seat
-spacing. A star card, two angled racks and a fabric pocket surround the
-live optics and second DSKY. The four floodlights and two utility lamps
+set the 16.72° front console slope, 61° wing turns and tunnel radius.
+The window openings use mirrored exterior angles with estimated axial
+positions. A star card, two angled racks, a coiled cord and fabric
+pockets surround the live optics and second DSKY. Each seat carries a
+pair of stowed suit hoses and a communications lead. The four floodlights and two utility lamps
 have separate lit diffusers. The outboard bays include cable bundles,
 housings and vents. The removable overhead liner and lockers under the
 console are visual estimates. [Panel rendering](QUEST_STANDALONE.md#comparing-panel-rendering-costs)
-now batches stationary print and updates individual handles when a control
-moves. All 14 console sections have live hardware.
+groups fixed lettering, instrument scales and moving hardware. Each DSKY
+key moves its own cap and lettering. A single solar shadow map covers
+the CM cabin. All 14 console sections have live hardware.
 The four CM tables supply 184 control and display rows and 160 touch targets,
 including both DSKY keyboards. The optional CM auxiliary panels lesson covers
 each of the 11 smaller sections. The [Quest run](QUEST_STANDALONE.md#the-headset-pass)

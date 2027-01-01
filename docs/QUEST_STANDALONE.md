@@ -99,18 +99,24 @@ below finds them over it.
 
 The [panel batcher](../src/cabin/cabin_batches.gd) groups identical fixed
 bezels, switch sockets, breaker collars and fasteners within each panel.
-In Columbia it also groups handles by panel and mesh. Changing a selector,
-toggle or breaker updates that instance from its own pivot, including when
-a trip or a saved flight moves the handle. No frame loop polls the controls.
-The hit areas, switch guards, keycaps and lamp lenses stay independent.
+In Columbia it also groups handles, unlit button caps, panel joints and
+readout trim. A selector, toggle or breaker updates its own instance
+when the control moves, including after a trip or a saved flight loads.
+The hit areas, switch guards and lamp lenses stay independent.
 
-[Fixed panel lettering](../src/cabin/cm_print.gd) uses the same glyphs,
-line breaks and mounting depths as the individual labels. Fourteen panels
-share a font atlas. ORDEAL retains its dimmer and the instruments keep
-their own legends and live digits. Unsupported fonts and styles fall back
-to individual labels. The wall follows the same cone, with axial cuts
-only at window boundaries. Each sidewall has three cached meshes. The
-forward liner and its rails use two more.
+[Panel lettering](../src/cabin/cm_print.gd) shares a font atlas across
+14 panels. It preserves the individual glyphs, line breaks and mounting
+depths. Each DSKY keyboard has a set of 19 caps and a shared lettering
+mesh. A key press updates only the moving cap and its letters, which
+travel 3 mm together. The pressure and quantity scales use two cached
+faces per bank. ORDEAL keeps its own dimmer. Live digits, pointers and
+unsupported fonts or styles still draw separately.
+
+The sidewalls use three cached meshes apiece and the overhead liner
+and rails use two more. Both cabins use a 3 m solar shadow range.
+Columbia uses one orthographic shadow map inside the cabin to avoid
+drawing nearby hardware in multiple overlapping shadow cascades.
+Eagle and the external cameras retain four cascades.
 
 The four 128 × 128 surface finishes share colour and roughness in RGBA
 and store the two normal components in RG. Together the images occupy
@@ -132,24 +138,30 @@ gave the following results with the same camera and frozen GET.
 | Phase 11, hardware and lettering batched | 1,804 | 179,814 |
 | Phase 12, unbatched | 2,968 | 220,352 |
 | Phase 12, hardware and lettering batched | 1,711 | 224,428 |
+| Phase 13, unbatched | 1,679 | 253,386 |
+| Phase 13, hardware and lettering batched | 617 | 257,478 |
 
-Batching saves 1,257 visible draws (42.4%) in the Phase 12 overview.
-Of 1,440,000 pixels, 466 differ between the two renders. Only 43 differ
-by more than four levels in any 8-bit channel. Grouped geometry can
-submit parts outside the camera frustum.
+The Phase 13 overview uses 63.9% fewer visible draws and 14.7% more
+submitted primitives than Phase 12. Batching alone saves 1,062 draws
+(63.3%) compared with the same Phase 13 scene without batching. Of
+1,440,000 overview pixels, 551 differ between the two Phase 13 renders.
+67 differ by more than four levels in any 8-bit colour channel.
 
-Relative to Phase 11, the overview uses 5.2% fewer visible draws and
-24.8% more primitives. Across all 30 poses, 24 use more draws and six
-use fewer. Counting each pose once gives 18,219 draws compared with
-15,612 in Phase 11, an increase of 16.7%. Submitted primitives rise by
-22.8% across those same poses. The commander close-up goes from 368
-draws to 601. The three
-couches share a fabric mesh and a hardware mesh and add up to 28,974
-triangles. The bay has six stationary surfaces totalling 25,528
-triangles. The six local lamps remain unshadowed. Both cabins use
-a 3 m solar shadow range. Check the top of each wing, the star card and
-the couch shadows while turning your head on the device. Desktop counts
-alone cannot establish headset frame times or compositing quality.
+With equal weight for all 32 poses, visible draws went from 18,915 to
+7,447 (60.6% fewer). The renderer submitted 20.1% more primitives. Draw
+counts fell in all 32 views. The centre station went from 898 draws to
+332.
+
+For the Phase 12 comparison use the same Phase 13 capture script on both
+revisions. It adds the hose and wiring views and changes the camera angles
+to follow the new panel and window positions. Geometry grouped for a
+single draw can include parts outside the camera frustum. The suit hoses,
+fittings and wiring add 23,100 triangles in four static meshes.
+
+The six local lamps stay unshadowed. Check sunlight on the wing edges,
+star card and seat cushions as you turn your head on the device.
+These desktop counts do not establish headset frame time or compositing
+quality.
 
 ## The headset pass
 

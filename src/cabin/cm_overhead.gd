@@ -34,16 +34,18 @@ func build(cabin: CmCabin) -> void:
 func _make_parts() -> void:
 	_skin.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_metal.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Angles either side of the crown. Leave the tapered hatch rim,
-	# latches, and 65 mm skirts around both rendezvous sockets exposed.
+	# Each rendezvous skirt covers x=1.015..1.505 and about 22.8° to
+	# 42.8° from the crown. Leave the hatch latches free immediately
+	# inboard. Place the two handholds beyond the forward window edges.
 	for side: float in [-1, 1]:
-		_cover(0.315, 0.814, side * 23, side * 41.4)
-		_cover(0.819, 1.363, side * 23, side * 41.4)
-		_cover(1.371, 1.931, side * 0.15, side * 13.7)
-		_cover(1.371, 1.931, side * 14, side * 30.6)
-		_cover(1.371, 1.931, side * 59.4, side * 74)
-		_cover(1.936, 2.29, side * 0.15, side * 27.4)
-		_cover(1.936, 2.29, side * 27.7, side * 59)
+		_cover(0.315, 0.709, side * 0.15, side * 21.7)
+		_cover(0.315, 0.709, side * 22, side * 43.2)
+		_cover(0.716, 1.009, side * 22, side * 43.2)
+		_cover(1.513, 2.119, side * 0.15, side * 13.7)
+		_cover(1.513, 2.119, side * 14, side * 31.4)
+		_cover(1.513, 2.119, side * 31.7, side * 58.5)
+		_cover(2.126, 2.29, side * 0.15, side * 27.4)
+		_cover(2.126, 2.29, side * 27.7, side * 58.5)
 		_handhold(side * 28.4)
 		_strap(side * 13.85)
 	_skin.index()
@@ -107,7 +109,7 @@ func _handhold(angle: float) -> void:
 		rail.block(Vector3(0, s * 115, 80), Vector3(34, 9, 33), Fittings.POLISH, 3)
 	rail.block(Vector3(0, 0, 80), Vector3(31, 330, 30), RAIL, 9)
 	rail.block(Vector3(0, 0, 80), Vector3(35, 224, 35), GRIP, 11)
-	_mount(rail, 1.655, angle, 0.024)
+	_mount(rail, 1.816, angle, 0.024)
 
 
 func _strap(angle: float) -> void:
@@ -117,4 +119,4 @@ func _strap(angle: float) -> void:
 		binding.block(Vector3(0, y, 3), Vector3(42, 25, 10), CLIP, 2)
 		binding.block(Vector3(0, y, 7), Vector3(38, 21, 4), RAIL, 1)
 		binding.screw(Vector3(0, y, 9), 0.017 * y)
-	_mount(binding, 1.65, angle, 0.015)
+	_mount(binding, 1.816, angle, 0.015)

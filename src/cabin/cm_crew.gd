@@ -5,6 +5,8 @@
 ## still use HandControllerInput.
 extends RefCounted
 
+const Fittings := preload("res://scenes/controls/cm_hardware.gd")
+
 var _box := BoxMesh.new()
 var _tube := CylinderMesh.new()
 var _batches := {}
@@ -98,6 +100,23 @@ func _controller(y: float, rotation: bool) -> void:
 		_bar("dsky_case", Vector3(0.706, y - 0.061, 0.12), Vector3(0.706, y + 0.061, 0.12), 0.021)
 
 
+## Shared latch casting. Flange, recessed bail and pivot are estimated
+## around the installed rim. Each unit turns with the local shell normal.
+static func _latch_casting() -> ArrayMesh:
+	var part := Fittings.new()
+	part.block(Vector3(0, 0, -14), Vector3(98, 47, 23), Fittings.STEEL, 5)
+	part.block(Vector3(0, 0, 1), Vector3(92, 43, 10), Fittings.DARK, 3)
+	part.block(Vector3(-6, 0, 13), Vector3(70, 42, 20), Fittings.ALLOY, 4, 0, Fittings.POLISH)
+	part.block(Vector3(34, 0, 12), Vector3(28, 24, 10), Fittings.GRIP, 2)
+	part.turned([[17, 22], [17, 27, Fittings.STEEL], [13, 31, Fittings.POLISH],
+		[10, 31, Fittings.DARK], [10, 33, Fittings.STEEL]], 12)
+	part.turned([[8, 33], [8, 38, Fittings.ALLOY], [6, 39, Fittings.POLISH]], 6)
+	part.block(Vector3(0, 0, 39), Vector3(9, 1.8, 1), Fittings.DARK, 0, 0.3)
+	for y in [-11, 11]:
+		part.screw(Vector3(-29, y, 23), 0.27 * y)
+	return part.mesh()
+
+
 ## Closed unified crew hatch around window 3. The seal and stiffening
 ## ring hug the shell. Latches and grips stand proud of it, outside the
 ## clear opening. Their paths are schematic, not moving mechanisms.
@@ -113,6 +132,7 @@ func _hatch() -> void:
 		last = p
 	# AOH Vol 1 §1.3.2.6.1 p. 1-38 gives 15 peripheral latches.
 	# Spacing and linkage geometry are estimates based on fig. 1-23.
+	var casting := _latch_casting()
 	for i in 15:
 		var angle := TAU * i / 15.0
 		var d := Vector2(cos(angle), sin(angle))
@@ -121,9 +141,7 @@ func _hatch() -> void:
 		var inward := -(Vector3.RIGHT * CmCabin.VESSEL_SLOPE + radial).normalized()
 		var across := Vector3.RIGHT.cross(radial)
 		var latch := Basis(across.cross(inward), across, inward) * Basis(Vector3.BACK, angle)
-		_block("bulkhead", base, Vector3(0.098, 0.047, 0.058), latch)
-		_bar("fastener", base, base + inward * 0.037, 0.016)
-		_bar("dsky_case", base + inward * 0.037, base + inward * 0.041, 0.009)
+		_add("cm_fittings", casting, Transform3D(latch, base))
 	for side in [-1.0, 1.0]:
 		var a := CmCabin.window_point("Hatch", Vector2(-0.69, side), 0.113, -0.017)
 		var b := CmCabin.window_point("Hatch", Vector2(0.69, side), 0.113, -0.017)

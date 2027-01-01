@@ -108,7 +108,7 @@ P3_CB_MAIN_B,MDC3,breaker,MAIN BUS B BREAKER,192,-202,0,ctl.eps.cb_main_b,captio
 P3_BATT_BUS,MDC3,toggle,BATT TO BUS,-28,60,0,ctl.eps.batt_bus,,AOH §3,D,implemented,proxy
 P3_CM_POWER,MDC3,rotary,CM POWER,-230,-51,0,ctl.eps.cm_power,positions=3;labels=OFF|EMER|ALL;start_angle_deg=-45;detent_deg=45,estimated,D,implemented,proxy
 P3_LM_POWER,MDC3,toggle,LM PWR,-155,-51,0,ctl.eps.lm_power,labels=OFF|ON,estimated,D,implemented,proxy
-P3_SCE_POWER,MDC3,toggle,SCE PWR,-85,-51,0,ctl.sce.power,positions=3;labels=AUX|OFF|NORM;values=2|0|1,Apollo 12 LOC L1-5,D,implemented,historical
+P3_SCE_POWER,MDC3,toggle,SCE PWR,-80,-51,0,ctl.sce.power,positions=3;labels=AUX|OFF|NORM;values=2|0|1,Apollo 12 LOC L1-5,D,implemented,historical
 P3_MASTER_ALARM,MDC3,pushbutton,MASTER ALARM,10,-122,0,ctl.cw.master_alarm,lamp_channel=sys.master_alarm;lamp_colour=ff2a1a,AOH C&W 2.10,D,implemented,historical
 # Panel 3 DC instruments (sheet 5). Estimated 0-40 V sweeps show both buses
 # directly. The flown meter selector and current measurement are not simulated.

@@ -18,12 +18,22 @@ shows the cooler grey panel paint, pale bat tips and folded metal keepers
 beside the exposed switches. The red hinged guards need their full travel.
 The lower bay has separate protective returns.
 
-The [repeatable scan measurements](CM107_CALIBRATION.md) support a 61°
-turn for the two console wings, a 38 cm docking tunnel radius and the
-existing 62 cm couch spacing. The simulator keeps its front panels upright,
-its original window stations and its design eyes. The scan shows a 16.7°
-slope and different window locations. Changing those together would require
-moving the support frame, checking the sights and repeating the reach tests.
+The [scan measurements](CM107_CALIBRATION.md) put the top of the console
+farther from the crew. The front panels lean **16.72°**, a difference of
+14.4 cm over a 50 cm face. The support frame, flood housings, utility
+panels and lower centre racks follow that slope. The locker doors remain
+vertical. Each wing turns 61° toward its couch. The tunnel radius is
+38 cm and the seat spacing is 62 cm.
+
+To keep the upper switches in reach, the installation brings the front
+assembly 24 mm toward the original crew eyes at mid-height. The longest
+eye-to-target distance is now 69.5 cm on panel 2. Eye distance is a
+geometric check. From the commander's couch, a steep viewing angle
+can also put one control behind another. The CM POWER, LM POWER and
+SCE POWER centres now have 75 mm spacing so that the desktop pointer
+can select each one from that couch. Arm reach and reading comfort
+still need a headset trial.
+
 The documentation camera sits below the hatch. The photo and render have
 different lenses and framing. Colours and exposure are visual estimates.
 
@@ -134,7 +144,7 @@ electrical load and attitude.
 | CMP | 12 | Look left of panel 10. When docked, LM charges the simulated tunnel, ΔP reads its pressure relative to the CM, VENT discharges it and OFF isolates it. | The LM and unvented CM each supply a nominal 5 psi reference. The tunnel has an estimated 16 s time constant. The reading has no effect on hatch state, docking impulse, mission venting or oxygen inventory. |
 | LMP | 5 | Select a fuel-cell pump supply, then open its AC branch. Check the kW strips and the fan and pump circuits. | AC availability uses two branch breakers. Losing a pump takes that cell off load. This does not trip its contactor. |
 | LMP | 4 | Change the glycol feed or suit compressor selection. The counter reports running compressors. OFF at SPS GAUGE parks the propellant indicator. | The compressor count is a simulator readout. Electrical load changes by an estimated 70 W per compressor, with one running in the baseline. |
-| CDR, LMP | 15, 16 | Switch COAS on and look through the corresponding rendezvous window. UTILITY lights the local work area. Left uses main A, right main B. | The sight is a fixed, finite-distance reticle centred from the design eye. The utility socket drives an estimated lamp. The light and reticle have no separate electrical load. |
+| CDR, LMP | 15, 16 | Switch COAS on and look through the corresponding rendezvous window. UTILITY lights the local work area. Left uses main A, right main B. | The sight is a fixed, finite-distance reticle aligned to the wider part of the opening. The utility socket drives an estimated lamp. The light and reticle have no separate electrical load. |
 
 ![The tunnel valve and gauge alongside centre audio](images/cabin_tunnel.png)
 
@@ -207,13 +217,34 @@ openings are sockets behind the contoured retainers. Each window uses
 eight material surfaces including two batches for the twelve slotted
 fasteners.
 
+The side and rendezvous windows use angles from the exterior scan.
+[Placement along the hull](CM107_CALIBRATION.md#installation-in-the-simulator)
+uses the interior console as a reference. Because the hatch door is
+missing from the scan, its window position is an estimate. The checklist
+sits above the commander's left shoulder. Through the left side window,
+the ORDEAL housing covers the lower forward corner, three of 25 sample
+points from either eye. Both eyes see all 36 tick tips on each optical
+sight at the design stations.
+
 ![Looking back at the three couches, harnesses and hand controllers](images/cabin_crew.png)
 
 Each couch has a shaped fabric sling, a padded headrest inside an open
 arch, stitched shoulder belts and a waist release. Pivot fittings join the
 thigh and calf sections. Each foot rests on its own slotted plate.
-The flight configuration leaves the loose hoses in the museum display
-out of the crew area.
+The museum photograph shows loose hoses. In this unoccupied cabin the
+supply and return hoses park against each couch frame. The cloth jackets
+share three retaining straps with a dark communications lead. Coloured
+collars distinguish the hose couplings.
+
+![Paired suit hoses beside the right seat with a wiring harness below the sidewall](images/cabin_suit_hoses.png)
+
+Two lower wiring harnesses follow the shell to the sides of the equipment
+bay. At **LEB**, look up and left of the optics for a coiled lead between
+two sockets on the port rack. These are static details. Routing, colours,
+cuffs and stowage are estimates. They add no control targets, gas flow
+or electrical loads.
+
+![Coiled lead and connectors on the port navigation rack](images/cabin_bay_wiring.png)
 
 ![Looking back at the knee pivots, shin supports and individual footplates](images/cabin_footrests.png)
 
@@ -226,7 +257,7 @@ estimates. The existing keyboard, controller and headset inputs are unchanged.
 ![The commander's side window, paired cable bundles, junction boxes and vents](images/cabin_sidewall.png)
 
 Look left from **CDR** or right from **LMP**. Two bundles of six wires
-run from the housing aft of each side window to the case above it.
+run from the housing aft of each side window to the case below the glass.
 Follow the lacing past the hold-downs to the knurled connector shells.
 The bends follow the taper of the cabin and clear the window hardware.
 The vent grilles, access covers and lower console lockers are fixed.
@@ -302,7 +333,8 @@ shots use the RCS selector. Compare window and coas for the alignment
 sight. The rcs-select, ordeal, right, compressors and tunnel poses show
 the wing and centre racks. The `sidewall-left`, `sidewall-right` and
 `overhead` views show the window equipment, cable runs and handholds.
-The `crew` shot looks aft from the console. Compare `hatch-down` with
+The `crew` shot looks aft from the console. Use `suit-hoses` for the right
+seat and `bay-wiring` for the cord on the port rack. Compare `hatch-down` with
 the museum photo and `footrests` with the scanned supports. Use `bay`
 for the complete station and `navigation` to inspect the eyepieces.
 The checklist card is hidden for fixture and bay views. The `task` view
@@ -329,12 +361,17 @@ so that the recorded fields include the reticles and shaft angle.
 - [Auxiliary systems](../tests/unit/test_cm_aux_panels.gd), [power controls](../tests/unit/test_cm_power_panels.gd)
   and [station audio](../tests/unit/test_cm_audio_panels.gd) cover the
   instrument supplies, jet routing, communications and circuit interactions.
+- [Console alignment](../tests/unit/test_cm_console_alignment.gd) checks
+  the installed slope and its support frame. [Window tests](../tests/unit/test_cm_window_alignment.gd)
+  trace rays from both eyes through the glass and sight markings.
+  [Hose and wiring tests](../tests/unit/test_cm_services.gd) check routing,
+  fittings, leg and hand clearance and visibility of the controls.
 - [Sidewall tests](../tests/unit/test_cm_sidewalls.gd) trace both ends of
   each wire and check the views through the windows and to the panels.
   [Finish](../tests/unit/test_cabin_finishes.gd) and [wear](../tests/unit/test_cm_wear.gd)
   tests check texture seams, material sharing, fasteners and clearances.
   [Rendering tests](../tests/unit/test_cm_rendering.gd) check the liner,
-  print depth, ORDEAL dimmer and handle motion. Run under OpenGL to
+  print depth, ORDEAL dimmer, selector scales, key travel and handle motion. Run under OpenGL to
   verify the transforms sent to the renderer.
 - [Lettering tests](../tests/unit/test_cm_lettering.gd) project panel
   captions, headings and position legends against each other and the
@@ -360,6 +397,8 @@ take several minutes.
 ```sh
 python3 tools/cabin_csv_check.py
 python3 -B -m unittest discover -s tests -p test_quest_cabin_check.py
+godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \
+  -gtest=res://tests/unit/test_cm_console_alignment.gd,res://tests/unit/test_cm_window_alignment.gd,res://tests/unit/test_cm_services.gd -gexit
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \
   -gtest=res://tests/unit/test_cm_aux_panels.gd,res://tests/unit/test_cm_power_panels.gd,res://tests/unit/test_cm_audio_panels.gd -gexit
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \
