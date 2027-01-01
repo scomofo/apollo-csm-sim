@@ -95,6 +95,23 @@ Earth, Moon and sky and the lunar terrain have never been timed on a
 mobile GPU. They are cut to the headset's budget only where the pass
 below finds them over it.
 
+## Comparing panel rendering costs
+
+The [panel batcher](../src/cabin/cabin_batches.gd) groups identical fixed
+bezels, switch sockets, breaker collars and fasteners within each panel.
+It keeps hands, lamps, moving parts and physics shapes independent. A
+hidden cabin hides its batches. Paint, brushed metal and fabric use
+three shared, mipmapped 128 × 128 textures. The sky shader approximates
+reflected light in cabin views without a per-frame local reflection probe.
+
+Use the [capture command](CABIN_FIDELITY.md#repeat-the-comparison) twice,
+adding `--unbatched` after the argument separator on one run. Compare
+the visible draw and primitive counts logged for the same view. In the
+1600 × 900 Columbia overview on Godot 4.4.1 with Mesa software OpenGL,
+draw calls fell from 2,560 to 1,980 (22.7%) with 160,054 primitives in
+both captures. The two PNGs had identical pixels. This measurement
+describes one desktop camera. The headset pass measures actual frame time.
+
 ## The headset pass
 
 Rows Q1 to Q4 in `VR_ACCEPTANCE.md`. The headset recorder writes them

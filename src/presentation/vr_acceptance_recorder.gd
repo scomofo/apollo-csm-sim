@@ -65,6 +65,7 @@ var record := {
 	"recenters": [],
 	"origin_moves_outside_recenter": 0,
 	"seats": [],
+	"cm_right_breaker_touches": {},
 	"touch": {"count": 0, "channels": {}, "labels": []},
 	"switch_by_touch": {"channel": "", "label": "", "at_s": -1.0},
 	"dsky_by_touch": {"typed": "", "verb": "", "noun": "", "at_s": -1.0, "shown": false},
@@ -176,6 +177,12 @@ func _on_recenter(count: Variant) -> void:
 func _on_touch(_count: Variant) -> void:
 	var label := str(Bus.get_value("player.last_touch_label", ""))
 	var channel := str(Bus.get_value("player.last_touch_channel", ""))
+	# R6 requires a real crossing in Columbia. Eagle also calls its right
+	# station LMP, and a desktop click never increments touch_actuations.
+	if channel.begins_with("ctl.eps.cb_") and Bus.get_value("player.seat") == "LMP" \
+			and Bus.get_value("player.vehicle", "csm") == "csm":
+		var breakers: Dictionary = record["cm_right_breaker_touches"]
+		breakers[channel] = int(breakers.get(channel, 0)) + 1
 	var t: Dictionary = record["touch"]
 	t["count"] = int(t["count"]) + 1
 	if channel != "":
@@ -340,6 +347,7 @@ func markdown() -> String:
 	lines.append("| R5 | At the lower equipment bay (SEAT), the optics' eyepieces read, the right stick moves the optics, and MARK and the second DSKY are in reach | | tester; %s; the optics turned %.1f° by hand; `ctl.optics.mark` touched %d times |" % [
 		"at the lower equipment bay" if "LEB" in r["seats"] else "never at the lower equipment bay",
 		float(r["optics"]["manual_travel_deg"]), int(ch.get("ctl.optics.mark", 0))])
+	lines.append("| R6 | Reach the five feed breakers from Columbia's right couch (LMP) | | %d of 5 touched here. Confirm pull, white band and reset. |" % r["cm_right_breaker_touches"].size())
 	lines.append("")
 	lines.append("## Actuation")
 	lines.append("| # | Check | Pass? | Notes |")

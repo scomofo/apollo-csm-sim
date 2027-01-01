@@ -138,6 +138,26 @@ func test_at_the_lower_equipment_bay_the_optics_turned_by_hand_and_mark_count() 
 	assert_string_contains(line, "tester; at the lower equipment bay; the optics turned %.1f° by hand; `ctl.optics.mark` touched 1 times" % turned)
 
 
+func test_only_right_couch_fingertip_actuation_counts_for_r6() -> void:
+	var feeds: Dictionary = _rec.record["cm_right_breaker_touches"]
+	_touch(_main.cabin.items.P3_CB_FC1, Vector3.BACK)
+	assert_true(feeds.is_empty())
+	_main.cabin.set_seat("LMP")
+	_main.cabin.items.P3_CB_FC1.actuate_far(-1)
+	assert_true(feeds.is_empty())
+	await wait_seconds(0.30)
+	for suffix in ["FC1", "FC2", "FC3", "MAIN_A", "MAIN_B"]:
+		var cb: ControlBase = _main.cabin.items["P3_CB_" + suffix]
+		_touch(cb, Vector3.BACK)
+		assert_false(Bus.get_value(cb.channel))
+		assert_eq(feeds.get(cb.channel), 1)
+	assert_string_contains(_rec.markdown(), "5 of 5 touched here")
+	await wait_seconds(0.30)
+	Bus.set_value("player.vehicle", "lm")
+	_touch(_main.cabin.items.P3_CB_FC2, Vector3.FORWARD)
+	assert_eq(feeds.get("ctl.eps.cb_fc2"), 1)
+
+
 func test_thumbstick_response_and_the_time_rate_lock_are_measured() -> void:
 	var hci: Node = _main.get_node("HandControllerInput")
 	hci.set_process(false)
@@ -175,7 +195,7 @@ func test_the_record_is_written_as_json_and_tables() -> void:
 	for heading in ["## Session", "## Reach and cabin", "## Actuation", "## Comfort and pacing", "## Eagle's cabin",
 			"## Standalone headset (Quest 3)"]:
 		assert_string_contains(md, heading)
-	for row in ["S1", "S2", "S3", "S4", "S5", "S6", "R1", "R2", "R3", "R4", "R5", "A1", "A2", "A3", "A4", "A5", "A6", "A7",
+	for row in ["S1", "S2", "S3", "S4", "S5", "S6", "R1", "R2", "R3", "R4", "R5", "R6", "A1", "A2", "A3", "A4", "A5", "A6", "A7",
 			"C1", "C2", "C3", "C4", "C5", "E1", "E2", "E3", "E4", "E5", "Q1", "Q2", "Q3", "Q4"]:
 		assert_string_contains(md, "| %s |" % row)
 	assert_gt(int(d["frames_by"]["csm:lunar_orbit"]["count"]), 0, "the frames timed by where they were drawn too")

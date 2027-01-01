@@ -84,13 +84,27 @@ P2_CW_SM_RCS_B,MDC2,lamp,SM RCS B,-47,192,0,cw.sm_rcs_b,,AOH C&W 2.10-5 to 2.10-
 P2_CW_SM_RCS_C,MDC2,lamp,SM RCS C,-12,192,0,cw.sm_rcs_c,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
 P2_CW_SM_RCS_D,MDC2,lamp,SM RCS D,23,192,0,cw.sm_rcs_d,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
 P2_CW_FC_BUS_DISC,MDC2,lamp,FC BUS DISCONNECT,93,242,0,cw.fc_bus_disconnect,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_FLOOD,MDC2,rotary,FLOOD LIGHTS,206,-235,0,ctl.cabin.flood,positions=4;labels=OFF|DIM|MED|BRT;initial_position=3;start_angle_deg=-75;detent_deg=50,estimated,D,implemented,proxy
 P2_DSKY,MDC2,dsky,DSKY,0,-94,0,dsky,,AOH G&N,D,implemented,historical
 P2_UP_TLM_CM,MDC2,toggle,UP TLM CM,141,109,0,ctl.cmc.up_tlm,labels=BLOCK|ACCEPT,estimated,D,implemented,historical
 P2_UNDOCK,MDC2,pushbutton,UNDOCK,225,109,0,ctl.seq.undock,,AOH §3,D,implemented,proxy
 P2_PROBE_RETRACT,MDC2,pushbutton,PROBE RETRACT,283,109,0,ctl.seq.probe_retract,caption=RETRACT,AOH §3; Apollo 14 AFJ 004:39:02 (RETRACT PRIM 1),D,implemented,proxy
+P3_SPS_MASS,MDC3,strip,SPS PROPELLANT,-250,161,0,sps.prop_kg,power_channel=eps.bus_a_v;face_caption=PROP;units=QTY %;service_module=true,estimated SPS,D,implemented,proxy
+P3_SPS_CHAMBER,MDC3,strip,SPS CHAMBER,-207,161,0,sps.chamber_pct,power_channel=eps.bus_a_v;face_caption=CHAM;units=PCT;service_module=true,estimated SPS,D,implemented,proxy
+P3_FC1_POWER,MDC3,strip,FC 1 OUTPUT,-150,161,0,eps.fc1_kw,power_channel=eps.bus_b_v;face_caption=FC 1;units=KW;max_value=1.5;service_module=true,estimated EPS,D,implemented,proxy
+P3_FC2_POWER,MDC3,strip,FC 2 OUTPUT,-107,161,0,eps.fc2_kw,power_channel=eps.bus_b_v;face_caption=FC 2;units=KW;max_value=1.5;service_module=true,estimated EPS,D,implemented,proxy
+P3_FC3_POWER,MDC3,strip,FC 3 OUTPUT,-64,161,0,eps.fc3_kw,power_channel=eps.bus_b_v;face_caption=FC 3;units=KW;max_value=1.5;service_module=true,estimated EPS,D,implemented,proxy
 P3_FC1,MDC3,toggle,FC 1,-254,60,0,ctl.eps.fc1,,AOH §3,D,implemented,proxy
 P3_FC2,MDC3,toggle,FC 2,-181,60,0,ctl.eps.fc2,,AOH §3,D,implemented,proxy
 P3_FC3,MDC3,toggle,FC 3,-108,60,0,ctl.eps.fc3,,AOH §3,D,implemented,proxy
+P3_TB_FC1,MDC3,flag,FC 1 CONTACTORS,-222,60,0,eps.fc1_connected,caption=,MSC-01540 pp.18-20,D,implemented,proxy
+P3_TB_FC2,MDC3,flag,FC 2 CONTACTORS,-149,60,0,eps.fc2_connected,caption=,MSC-01540 pp.18-20,D,implemented,proxy
+P3_TB_FC3,MDC3,flag,FC 3 CONTACTORS,-76,60,0,eps.fc3_connected,caption=,MSC-01540 pp.18-20,D,implemented,proxy
+P3_CB_FC1,MDC3,breaker,FC 1 FEED BREAKER,-235,-202,0,ctl.eps.cb_fc1,caption=FC 1,estimated,D,implemented,proxy
+P3_CB_FC2,MDC3,breaker,FC 2 FEED BREAKER,-156,-202,0,ctl.eps.cb_fc2,caption=FC 2,estimated,D,implemented,proxy
+P3_CB_FC3,MDC3,breaker,FC 3 FEED BREAKER,-77,-202,0,ctl.eps.cb_fc3,caption=FC 3,estimated,D,implemented,proxy
+P3_CB_MAIN_A,MDC3,breaker,MAIN BUS A BREAKER,56,-202,0,ctl.eps.cb_main_a,caption=MAIN A,estimated,D,implemented,proxy
+P3_CB_MAIN_B,MDC3,breaker,MAIN BUS B BREAKER,192,-202,0,ctl.eps.cb_main_b,caption=MAIN B,estimated,D,implemented,proxy
 P3_BATT_BUS,MDC3,toggle,BATT TO BUS,-28,60,0,ctl.eps.batt_bus,,AOH §3,D,implemented,proxy
 P3_CM_POWER,MDC3,rotary,CM POWER,-230,-51,0,ctl.eps.cm_power,positions=3;labels=OFF|EMER|ALL;start_angle_deg=-45;detent_deg=45,estimated,D,implemented,proxy
 P3_LM_POWER,MDC3,toggle,LM PWR,-155,-51,0,ctl.eps.lm_power,labels=OFF|ON,estimated,D,implemented,proxy
@@ -112,3 +126,19 @@ LEB_MARK,LEB122,pushbutton,MARK,232,183,0,ctl.optics.mark,,estimated,D,implement
 LEB_MARK_REJECT,LEB122,pushbutton,MARK REJECT,232,128,0,ctl.optics.mark_reject,,estimated,D,implemented,historical
 LEB_DSKY,LEB122,dsky,DSKY,161,-105,0,dsky,,estimated,D,implemented,historical
 LEB_MASTER_ALARM,LEB122,pushbutton,MASTER ALARM,130,59,0,ctl.cw.master_alarm_reset,,AOH C&W §2.10 (LEB-122 switchlight),D,implemented,historical
+P2_RCS_A_METER,MDC2,strip,RCS A,-268,-59,0,rcs.quad_a_psia,max_value=250;power_channel=eps.bus_a_v;face_caption=RCS A;selector_channel=ctl.meter.rcs_qty;quantity_channel=rcs.quad_a_kg,AOH Fig 3-1 SM RCS,D,implemented,proxy
+P2_RCS_B_METER,MDC2,strip,RCS B,-227,-59,0,rcs.quad_b_psia,max_value=250;power_channel=eps.bus_a_v;face_caption=RCS B;selector_channel=ctl.meter.rcs_qty;quantity_channel=rcs.quad_b_kg,AOH Fig 3-1 SM RCS,D,implemented,proxy
+P2_RCS_C_METER,MDC2,strip,RCS C,-186,-59,0,rcs.quad_c_psia,max_value=250;power_channel=eps.bus_a_v;face_caption=RCS C;selector_channel=ctl.meter.rcs_qty;quantity_channel=rcs.quad_c_kg,AOH Fig 3-1 SM RCS,D,implemented,proxy
+P2_RCS_D_METER,MDC2,strip,RCS D,-145,-59,0,rcs.quad_d_psia,max_value=250;power_channel=eps.bus_a_v;face_caption=RCS D;selector_channel=ctl.meter.rcs_qty;quantity_channel=rcs.quad_d_kg,AOH Fig 3-1 SM RCS,D,implemented,proxy
+P2_O2_1_METER,MDC2,strip,O2 1,145,-25,0,eps.o2_tank1_psia,max_value=1000;power_channel=eps.bus_b_v;face_caption=O2 1;selector_channel=ctl.meter.cryo_qty;quantity_channel=eps.o2_tank1_kg;full_kg=145,AOH Fig 3-1 CRYO,D,implemented,proxy
+P2_O2_2_METER,MDC2,strip,O2 2,186,-25,0,eps.o2_tank2_psia,max_value=1000;power_channel=eps.bus_b_v;face_caption=O2 2;selector_channel=ctl.meter.cryo_qty;quantity_channel=eps.o2_tank2_kg;full_kg=145,AOH Fig 3-1 CRYO,D,implemented,proxy
+P2_H2_1_METER,MDC2,strip,H2 1,227,-25,0,eps.h2_tank1_psia,max_value=300;power_channel=eps.bus_b_v;face_caption=H2 1;selector_channel=ctl.meter.cryo_qty;quantity_channel=eps.h2_tank1_kg;full_kg=12.7,AOH Fig 3-1 CRYO,D,implemented,proxy
+P2_H2_2_METER,MDC2,strip,H2 2,268,-25,0,eps.h2_tank2_psia,max_value=300;power_channel=eps.bus_b_v;face_caption=H2 2;selector_channel=ctl.meter.cryo_qty;quantity_channel=eps.h2_tank2_kg;full_kg=12.7,AOH Fig 3-1 CRYO,D,implemented,proxy
+P2_CABIN_TEMP,MDC2,strip,TEMP,-265,-195,0,ecs.cabin_temp_f,max_value=100;power_channel=eps.bus_a_v;face_caption=TEMP;min_value=50;units=DEG F,estimated ECS,D,implemented,proxy
+P2_CABIN_CO2,MDC2,strip,CO2,-224,-195,0,ecs.co2_mmhg,max_value=15;power_channel=eps.bus_a_v;face_caption=CO2;units=MM HG,estimated ECS,D,implemented,proxy
+P2_RCS_QTY,MDC2,toggle,RCS METER,-159,-191,0,ctl.meter.rcs_qty,labels=PRESS|QTY;caption=RCS,estimated meter selector,D,implemented,proxy
+P2_CRYO_QTY,MDC2,toggle,CRYO METER,151,-124,0,ctl.meter.cryo_qty,labels=PRESS|QTY;caption=CRYO,estimated meter selector,D,implemented,proxy
+P2_CABIN_FAN,MDC2,toggle,CABIN FAN,211,-124,0,ctl.ecs.cabin_fan,initial_position=1;caption=FAN,estimated ECS,D,implemented,proxy
+P2_CABIN_FAN_FAIL,MDC2,lamp,FAN FAIL,211,-168,0,ecs.fan_fail,,estimated ECS,D,implemented,proxy
+P2_GLYCOL_PUMP,MDC2,toggle,GLYCOL PUMP,271,-124,0,ctl.ecs.glycol_pump,initial_position=1;caption=PUMP,estimated ECS,D,implemented,proxy
+P2_GLYCOL_PUMP_FAIL,MDC2,lamp,PUMP FAIL,271,-168,0,ecs.pump_fail,,estimated ECS,D,implemented,proxy

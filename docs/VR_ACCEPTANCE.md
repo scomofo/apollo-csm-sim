@@ -31,6 +31,7 @@ Index, Vive, Vive Focus 3, WMR, Pico and others).
 | R3 | Windows sit where the eyes expect them; nothing clips the headset | | |
 | R4 | The checklist card and the DSKY display read from the couch | | |
 | R5 | At the lower equipment bay (SEAT), the optics' eyepieces read, the right stick moves the optics, and MARK and the second DSKY are in reach | | |
+| R6 | From Columbia's right couch, reach, pull and reset each of the five feed breakers | | |
 
 ## Actuation
 
@@ -103,9 +104,10 @@ its own issue.
   - From the commander's couch, MDC1 should be in reach, and the DSKY
     probably isn't. SEAT moves to the centre couch, where the command
     module pilot worked the DSKY.
-  - Nothing on MDC3 (the EPS switches) is expected in reach from the left
-    couch. The headset has no far-field pointer yet, so record which
-    controls you couldn't reach rather than leaning across.
+  - Use the fourth station, LMP, to operate MDC3. Verify the toggles,
+    rotary and five feed breakers. Record any missed touches. The recorder
+    counts distinct breakers touched at this seat in Columbia only (R6).
+    The count alone cannot establish comfortable reach or correct reset.
   - SEAT's third station is the lower equipment bay, facing the optics'
     eyepieces, MARK and the second DSKY; there the right stick moves the
     optics. The recorder notes whether it was used, how far the optics

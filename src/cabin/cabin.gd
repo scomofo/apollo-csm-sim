@@ -159,16 +159,16 @@ func _add_panel_hardware(mount: Node3D, size: Vector2) -> void:
 		strip.material_override = edge
 		mount.add_child(strip)
 	var inset := 0.018
+	var screw_mesh := CylinderMesh.new()
+	screw_mesh.top_radius = 0.006
+	screw_mesh.bottom_radius = 0.006
+	screw_mesh.height = 0.003
+	screw_mesh.radial_segments = 12
 	var fastener_index := 0
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		var screw := MeshInstance3D.new()
 		screw.name = "Fastener%d" % fastener_index
 		fastener_index += 1
-		var screw_mesh := CylinderMesh.new()
-		screw_mesh.top_radius = 0.006
-		screw_mesh.bottom_radius = 0.006
-		screw_mesh.height = 0.003
-		screw_mesh.radial_segments = 12
 		screw.mesh = screw_mesh
 		# CylinderMesh points along Y; its cap must face along panel +Z.
 		screw.rotation.x = PI * 0.5

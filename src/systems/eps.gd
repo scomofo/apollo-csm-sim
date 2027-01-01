@@ -39,6 +39,12 @@
 ## cell's contactors. The CM's systems run on down to BROWNOUT_V, as Apollo
 ## 12's did at 24 V (sys.powered).
 ##
+## Panel 3 represents distribution with five feeder breakers [estimated].
+## Opening a fuel cell feed drops its contactors without resetting a trip.
+## Either main can carry the shared load. The fan runs on A and the pump
+## on B. With both mains isolated the CM load is shed, leaving the LM
+## charging path independent.
+##
 ## The failure catalog (data/failures.json, slice 9a) fails a part through
 ## fail(): an O2 tank, as above, or a fuel cell, whose output stops. The
 ## cryogenic tanks' pressures are published for the caution and warning
@@ -49,7 +55,8 @@
 ##
 ## Reads:  ctl.eps.fc1..3 (bool, connected), ctl.eps.batt_bus (bool: tie
 ##         entry batteries to the mains), ctl.eps.cm_power,
-##         ctl.eps.lm_power, dyn.config, lm.sys.powered
+##         ctl.eps.cb_fc1..3, ctl.eps.cb_main_a/b, ctl.ecs.cabin_fan,
+##         ctl.ecs.glycol_pump, ctl.eps.lm_power, dyn.config, lm.sys.powered
 ## Writes: eps.bus_a_v, eps.bus_b_v, eps.fc<n>_kw, eps.fc<n>_ok,
 ##         eps.fc<n>_tripped, eps.fc<n>_connected, eps.fc_bus_disconnect,
 ##         eps.o2_tank<n>_kg, eps.h2_tank<n>_kg, eps.o2_tank<n>_psia,
@@ -66,6 +73,9 @@ const H2_KG_PER_KWH := 0.045
 const O2_CABIN_KG_S := 0.10 / 3600.0
 const BATT_AH := 40.0
 const BASE_LOAD_W := 1900.0
+## Full-power baseline includes these two loads [estimated].
+const CABIN_FAN_W := 40.0
+const GLYCOL_PUMP_W := 60.0
 ## The CM alone on its entry batteries [derived: Apollo 13's gave 89 A-h
 ## from the CM's power-up to the landing, 2 h 45 min: 32 A at 28 V, and the
 ## jets' share over the entry].
@@ -128,6 +138,11 @@ func _exit_tree() -> void:
 	SimClock.remove_ticker(tick)
 
 
+func _connected(n: int) -> bool:
+	return not fc_tripped[n] and bool(Bus.get_value("ctl.eps.fc%d" % (n + 1), true)) \
+		and bool(Bus.get_value("ctl.eps.cb_fc%d" % (n + 1), true))
+
+
 ## The failure catalog's [param part] fails: "o2_tank_1" or "o2_tank_2"
 ## (fail_o2_tank()), "fc1" to "fc3", a fuel cell, or "trip", every cell on
 ## line tripped off it.
@@ -136,7 +151,8 @@ func fail(part: String) -> void:
 		fail_o2_tank(int(part.trim_prefix("o2_tank_")))
 	elif part == "trip":
 		for n in 3:
-			fc_tripped[n] = fc_ok[n] and bool(Bus.get_value("ctl.eps.fc%d" % (n + 1), true))
+			if fc_ok[n] and _connected(n):
+				fc_tripped[n] = true
 	elif part.begins_with("fc"):
 		fc_ok[clampi(int(part.trim_prefix("fc")), 1, 3) - 1] = false
 
@@ -165,9 +181,17 @@ func tick(dt: float) -> void:
 		if o2_fault_age > 150.0:
 			fc_ok[2] = false
 	var level := int(Bus.get_value("ctl.eps.cm_power", 2))
+	var main_a := bool(Bus.get_value("ctl.eps.cb_main_a", true))
+	var main_b := bool(Bus.get_value("ctl.eps.cb_main_b", true))
+	if not main_a and not main_b:
+		level = 0
 	var load := 0.0
 	if level >= 2:
 		load = BASE_LOAD_W if sm_attached else CM_ONLY_LOAD_W
+		if not main_a or not Bus.get_value("ctl.ecs.cabin_fan", true):
+			load -= CABIN_FAN_W
+		if not main_b or not Bus.get_value("ctl.ecs.glycol_pump", true):
+			load -= GLYCOL_PUMP_W
 	elif level == 1:
 		load = EMERGENCY_LOAD_W if sm_attached else minf(EMERGENCY_LOAD_W, CM_ONLY_LOAD_W)
 	if level > 0:
@@ -183,7 +207,7 @@ func tick(dt: float) -> void:
 		if sw and not _fc_switch_was[n]:
 			fc_tripped[n] = false
 		_fc_switch_was[n] = sw
-		if sm_attached and fc_ok[n] and sw and not fc_tripped[n] and o2_total > 0.0 and h2_total > 0.0:
+		if sm_attached and fc_ok[n] and _connected(n) and o2_total > 0.0 and h2_total > 0.0:
 			cells.append(n)
 	var fc_capacity := cells.size() * FC_MAX_KW * 1000.0
 	var fc_w := minf(load, fc_capacity)
@@ -250,16 +274,17 @@ func _draw(tanks: Array[float], kg: float) -> void:
 
 
 func publish_state(volts: float, load: float, kw_per_cell: float, cells: Array[int] = []) -> void:
-	Bus.set_value("eps.bus_a_v", volts)
-	Bus.set_value("eps.bus_b_v", volts)
+	Bus.set_value("eps.bus_a_v", volts if Bus.get_value("ctl.eps.cb_main_a", true) else 0.0)
+	Bus.set_value("eps.bus_b_v", volts if Bus.get_value("ctl.eps.cb_main_b", true) else 0.0)
 	Bus.set_value("eps.load_w", load)
 	Bus.set_value("sys.powered", volts > BROWNOUT_V)
+	var attached := SpacecraftData.sm_attached(str(Bus.get_value("dyn.config", "stack")))
 	var tripped := false
 	for n in 3:
 		Bus.set_value("eps.fc%d_kw" % (n + 1), kw_per_cell if cells.has(n) else 0.0)
 		Bus.set_value("eps.fc%d_ok" % (n + 1), fc_ok[n])
 		Bus.set_value("eps.fc%d_tripped" % (n + 1), fc_tripped[n])
-		Bus.set_value("eps.fc%d_connected" % (n + 1), bool(Bus.get_value("ctl.eps.fc%d" % (n + 1), true)) and not fc_tripped[n])
+		Bus.set_value("eps.fc%d_connected" % (n + 1), attached and _connected(n))
 		tripped = tripped or fc_tripped[n]
 	Bus.set_value("eps.fc_bus_disconnect", tripped)
 	for n in 2:

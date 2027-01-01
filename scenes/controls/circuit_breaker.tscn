@@ -19,7 +19,7 @@ albedo_color = Color(0.2, 0.2, 0.22, 1)
 albedo_color = Color(0.95, 0.95, 0.95, 1)
 
 [sub_resource type="BoxShape3D" id="touch_shape"]
-size = Vector3(0.02, 0.02, 0.03)
+size = Vector3(0.02, 0.02, 0.016)
 
 [node name="CircuitBreaker" type="Node3D"]
 script = ExtResource("1_cb")
@@ -38,7 +38,7 @@ mesh = SubResource("stem")
 material_override = SubResource("stem_mat")
 
 [node name="Touch" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.012)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.008)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Touch"]
 shape = SubResource("touch_shape")

@@ -45,6 +45,14 @@ ctl.rcs.quad_d,bool,,crew,SM RCS quad D enabled
 ctl.eps.fc1,bool,,crew,Fuel cell 1 on the main buses
 ctl.eps.fc2,bool,,crew,Fuel cell 2 on the main buses
 ctl.eps.fc3,bool,,crew,Fuel cell 3 on the main buses
+ctl.eps.cb_fc1,bool,,crew,Fuel cell 1 feeder breaker closed
+ctl.eps.cb_fc2,bool,,crew,Fuel cell 2 feeder breaker closed
+ctl.eps.cb_fc3,bool,,crew,Fuel cell 3 feeder breaker closed
+ctl.eps.cb_main_a,bool,,crew,Main bus A distribution breaker closed
+ctl.eps.cb_main_b,bool,,crew,Main bus B distribution breaker closed
+eps.fc1_connected,bool,,eps,Fuel cell 1 bus contactors closed
+eps.fc2_connected,bool,,eps,Fuel cell 2 bus contactors closed
+eps.fc3_connected,bool,,eps,Fuel cell 3 bus contactors closed
 ctl.eps.batt_bus,bool,,crew,Entry batteries tied to the main buses
 ctl.eps.cm_power,int,,crew,CM POWER: how much of the CM is powered: 0 OFF (dark) 1 EMER (the emergency power-down's loads) 2 ALL
 ctl.eps.lm_power,bool,,crew,LM PWR: the CM takes the docked LM's power through the umbilical (it charges the entry batteries)
@@ -165,3 +173,33 @@ lm.dsky.flash,bool,,lgc,LGC VERB and NOUN flash: the computer is asking
 lm.dsky.comp_acty,bool,,lgc,LGC COMP ACTY light
 lm.dsky.lamp.*,bool,,lgc,LGC DSKY status and caution lamps (with ALT and VEL)
 ctl.cw.master_alarm_reset,bool,,crew,MASTER ALARM pushbutton: press to reset the C&W alarm
+rcs.quad_a_kg,float,kg,rcs,RCS A mass remaining
+rcs.quad_a_psia,float,PSIA,rcs,RCS A pressure
+rcs.quad_b_kg,float,kg,rcs,RCS B mass remaining
+rcs.quad_b_psia,float,PSIA,rcs,RCS B pressure
+rcs.quad_c_kg,float,kg,rcs,RCS C mass remaining
+rcs.quad_c_psia,float,PSIA,rcs,RCS C pressure
+rcs.quad_d_kg,float,kg,rcs,RCS D mass remaining
+rcs.quad_d_psia,float,PSIA,rcs,RCS D pressure
+eps.o2_tank1_kg,float,kg,eps,O2 1 mass remaining
+eps.o2_tank1_psia,float,PSIA,eps,O2 1 pressure
+eps.o2_tank2_kg,float,kg,eps,O2 2 mass remaining
+eps.o2_tank2_psia,float,PSIA,eps,O2 2 pressure
+eps.h2_tank1_kg,float,kg,eps,H2 1 mass remaining
+eps.h2_tank1_psia,float,PSIA,eps,H2 1 pressure
+eps.h2_tank2_kg,float,kg,eps,H2 2 mass remaining
+eps.h2_tank2_psia,float,PSIA,eps,H2 2 pressure
+ecs.cabin_temp_f,float,DEG F,ecs,TEMP cabin reading
+ecs.co2_mmhg,float,MM HG,ecs,CO2 cabin reading
+ctl.meter.rcs_qty,bool,,crew,RCS meters select quantity instead of pressure
+ctl.meter.cryo_qty,bool,,crew,CRYO meters select quantity instead of pressure
+ctl.ecs.cabin_fan,bool,,crew,Enable cabin fan
+ecs.fan_fail,bool,,ecs,cabin fan not running with annunciator power available
+ctl.ecs.glycol_pump,bool,,crew,Enable glycol pump
+ecs.pump_fail,bool,,ecs,glycol pump not running with annunciator power available
+ctl.cabin.flood,int,,crew,CM flood lights 0 OFF 1 DIM 2 MED 3 BRT
+sps.prop_kg,float,kg,sps,Remaining service propulsion propellant
+sps.chamber_pct,float,%,sps,SPS chamber pressure as percent of rated
+eps.fc1_kw,float,kW,eps,Fuel cell 1 output power
+eps.fc2_kw,float,kW,eps,Fuel cell 2 output power
+eps.fc3_kw,float,kW,eps,Fuel cell 3 output power

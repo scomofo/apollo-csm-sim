@@ -4,7 +4,8 @@
 ## view's look, the chase camera or, in the cabin, the desktop rig's head.
 ## --zoom=<factor> magnifies the desktop cabin camera for detail captures.
 ## --cabin-set=<dir> adds CM reference views to a --view=2 capture.
-## The electrical view samples the LMP eye without adding a player seat.
+## --eagle-set=<dir> adds LM views to a --phase=lunar_descent capture.
+## --unbatched is a comparison run without fixed panel instancing.
 ## --guide=1 includes the cockpit walkthrough (normally hidden in captures).
 ## --guide-step=<index> stages a tour step and finds its control for a UI capture.
 ## --hud=0 leaves the HUD out. --menu=1 shows the wrist menu, and
@@ -14,7 +15,7 @@
 ## player moves to the LM as it undocks, and its start phases start in it).
 ## --optics=<code> opens the optics on navigation star <code> (octal, as
 ## the DSKY shows it), or on the CMC's first P52 star with 0. --seat=<name>
-## moves the cabin view to that seat (CDR, CMP, LEB). --p52=<hours> coasts
+## moves the cabin view to that seat (CDR, CMP, LEB, LMP). --p52=<hours> coasts
 ## that long in CMC MODE FREE, then starts P52 option 3 and shows the
 ## optics as the CMC drives them to its first star. --p23=<code> starts
 ## P23 on navigation star <code> (octal; 0 for the first 15° to 50° from
@@ -28,6 +29,7 @@ var _out := "user://screenshot.png"
 var _main: Node
 var _cabin_set := ""
 var _next := 0
+var _eagle := false
 
 # Name, seat, yaw, pitch and magnification. All shots share one frozen sim.
 const CABIN_VIEWS := [
@@ -35,13 +37,28 @@ const CABIN_VIEWS := [
 	["sps-closed", "CDR", 0.15, -0.253, 3.42],
 	["sps-open", "CDR", 0.15, -0.253, 3.42],
 	["centre", "CMP", 0.0, 0.0, 2.0],
-	["electrical", "CMP", -0.066, 0.0, 2.12],
+	["electrical", "LMP", -0.066, 0.0, 2.12],
+	["isolated", "LMP", -0.066, 0.0, 2.12],
+	["feeds", "LMP", 0.18, -0.12, 3.27],
+	["resources", "CMP", 0.30, -0.17, 3.36],
+	["quantity", "CMP", 0.30, -0.17, 3.36],
+	["environment", "CMP", -0.31, -0.18, 3.21],
 	["navigation", "LEB", 0.0, 0.0, 1.79],
 	["window", "CDR", 0.17, 0.48, 2.65],
 	["hatch", "CMP", 0.0, 1.37, 1.75],
 	["crew", "CMP", -2.67, -0.302, 1.0],
 	["left", "CDR", 0.87, -0.12, 1.35],
 	["dim", "CDR", -0.30, -0.12, 1.0],
+]
+
+
+const EAGLE_VIEWS := [
+	["eagle-cdr", "CDR", -0.91, -0.64, 1.45],
+	["eagle-lmp", "LMP", 0.91, -0.64, 1.45],
+	["eagle-deda", "LMP", -1.02, -0.92, 2.7],
+	["eagle-lgc", "CDR", -1.39, -1.04, 2.5],
+	["eagle-aot", "CDR", -1.30, 0.64, 2.1],
+	["eagle-window", "CDR", 0.0, -0.19, 1.0],
 ]
 
 
@@ -70,6 +87,9 @@ func _ready() -> void:
 			view_mode = int(a.trim_prefix("--view="))
 		elif a.begins_with("--cabin-set="):
 			_cabin_set = a.trim_prefix("--cabin-set=")
+		elif a.begins_with("--eagle-set="):
+			_cabin_set = a.trim_prefix("--eagle-set=")
+			_eagle = true
 		elif a.begins_with("--out="):
 			_out = a.trim_prefix("--out=")
 		elif a.begins_with("--yaw="):
@@ -108,14 +128,12 @@ func _ready() -> void:
 	add_child(_main)
 	_main.set_view(view_mode)
 	if not _cabin_set.is_empty():
-		if view_mode != 2 or not _main.cabin is CmCabin:
-			push_error("--cabin-set requires a CSM cabin view")
+		if view_mode != 2 or (_main.vehicles.vehicle == "lm") != _eagle:
+			push_error("The capture set requires the matching vehicle and --view=2")
 			get_tree().quit(1)
 			return
 		_main.tooltip.enabled = false
 	_main.guide.set_capture_visible(walkthrough)
-	if seat != "":
-		_main.cabin.set_seat(seat)
 	if view_mode == 2:
 		(_main.rig.get_node("Camera3D") as Camera3D).rotation = Vector3(pitch, yaw, 0.0)
 		_main.rig.set_zoom_factor(zoom)
@@ -141,6 +159,8 @@ func _ready() -> void:
 	_main.vehicles.update()
 	if vehicle != "" and _main.vehicles.vehicle != vehicle:
 		_main.vehicles.toggle()
+	if seat != "":
+		_main.cabin_for(_main.vehicles.vehicle).set_seat(seat)
 	var computer: AgcCore = _main.rt.lgc() if _main.vehicles.vehicle == "lm" else _main.rt.agc()
 	for k in ["VERB", "1", "6", "NOUN", "6", "2", "ENTR"]:
 		computer.dsky.press(k)
@@ -210,7 +230,7 @@ func _p23(agc: Agc, code: int) -> void:
 func _stage_cabin(shot: Array) -> void:
 	var key: String = shot[0]
 	_out = _cabin_set.path_join(key + ".png")
-	_main.cabin.set_seat(shot[1])
+	_main.cabin_for(_main.vehicles.vehicle).set_seat(shot[1])
 	var camera := _main.rig.get_node("Camera3D") as Camera3D
 	camera.rotation = Vector3(shot[3], shot[2], 0.0)
 	camera.position = Vector3.ZERO
@@ -218,15 +238,21 @@ func _stage_cabin(shot: Array) -> void:
 	# console. This is a documentation view only.
 	if key == "crew":
 		camera.position = Vector3(-0.425, 0.048, -0.47)
-	if key == "electrical":
-		camera.position.x = CmCabin.EYE_LMP.y - CmCabin.EYE_CMP.y
 	_main.rig.set_zoom_factor(shot[4])
+	if _eagle:
+		_main.card.visible = false
+		return
 	for id in ["P1_DV_THRUST_A", "P1_DV_THRUST_B"]:
 		_main.cabin.items[id].guard_open = key == "sps-open"
 	_main.card.visible = key not in ["window", "crew", "hatch", "left", "navigation"]
+	# Compare the same panel in two live states, without advancing GET.
+	if key in ["isolated", "feeds"]:
+		_main.cabin.items.P3_CB_FC1.actuate(1 if key == "isolated" else -1)
+		_main.rt.systems.eps.tick(0.0)
+	if key in ["quantity", "environment"]:
+		_main.cabin.items.P2_RCS_QTY.actuate(1 if key == "quantity" else -1)
 	if key == "dim":
-		for flood in _main.cabin.find_children("Flood*", "OmniLight3D", true, false):
-			flood.light_energy *= 0.2
+		_main.cabin.items.P2_FLOOD.set_position_index(1)
 
 
 func _process(_d: float) -> void:
@@ -236,6 +262,9 @@ func _process(_d: float) -> void:
 		return
 	# An occluded desktop window may skip drawing. Capture a rendered frame.
 	RenderingServer.force_draw()
+	if "--disable-render-loop" in OS.get_cmdline_args() and _next == 0:
+		# Allow dependent optics viewports to resolve on an offline run.
+		RenderingServer.force_draw()
 	var img := get_viewport().get_texture().get_image()
 	var path := ProjectSettings.globalize_path(_out)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
@@ -243,10 +272,14 @@ func _process(_d: float) -> void:
 		push_error("Failed to save " + path)
 		get_tree().quit(1)
 		return
-	print("saved ", path)
-	if _cabin_set.is_empty() or _next == CABIN_VIEWS.size():
+	var viewport := get_viewport()
+	print("saved ", path, "  draws=", viewport.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,
+		Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME), "  triangles=", viewport.get_render_info(
+		Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+	var views := EAGLE_VIEWS if _eagle else CABIN_VIEWS
+	if _cabin_set.is_empty() or _next == views.size():
 		get_tree().quit()
 		return
-	_stage_cabin(CABIN_VIEWS[_next])
+	_stage_cabin(views[_next])
 	_next += 1
 	_frames = 0

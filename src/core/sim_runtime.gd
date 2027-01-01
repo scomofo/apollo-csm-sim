@@ -80,6 +80,7 @@ const SCHEMA_VERSION := 36
 ## The CSM's systems (the S-IVB's among them, for the stack).
 const SYSTEMS := [
 	["eps", "res://src/systems/eps.gd"],
+	["ecs", "res://src/systems/ecs.gd"],
 	["agc", "res://src/systems/agc.gd"],
 	["ems", "res://src/systems/ems.gd"],
 	["scs", "res://src/systems/scs.gd"],
@@ -131,9 +132,14 @@ const CONTROL_DEFAULTS := {
 	"ctl.sps.gmbl_p1": 0, "ctl.sps.gmbl_y1": 0, "ctl.sps.gmbl_p2": 0, "ctl.sps.gmbl_y2": 0,
 	"ctl.scs.tvc_drive_p": 0, "ctl.scs.tvc_drive_y": 0, "ctl.scs.gpi_trim_p": 0, "ctl.scs.gpi_trim_y": 0,
 	"ctl.thc_cw": false,
+	"ctl.cabin.flood": 3,
 	"ctl.rhc": Vector3.ZERO, "ctl.thc": Vector3.ZERO,
 	"ctl.els.logic": false, "ctl.els.auto": false, "ctl.cw.master_alarm": false,
 	"ctl.eps.fc1": true, "ctl.eps.fc2": true, "ctl.eps.fc3": true, "ctl.eps.cm_power": 2, "ctl.eps.lm_power": false,
+	"ctl.eps.cb_fc1": true, "ctl.eps.cb_fc2": true, "ctl.eps.cb_fc3": true,
+	"ctl.eps.cb_main_a": true, "ctl.eps.cb_main_b": true,
+	"ctl.ecs.cabin_fan": true, "ctl.ecs.glycol_pump": true,
+	"ctl.meter.rcs_qty": false, "ctl.meter.cryo_qty": false,
 	"ctl.sce.power": 1,
 	"ctl.seq.csm_sep": false, "ctl.seq.undock": false, "ctl.seq.probe_retract": false, "ctl.seq.lm_jett": false,
 	"ctl.seq.cm_sm_sep": false,
@@ -269,8 +275,14 @@ func restore(d: Dictionary) -> String:
 			return "checkpoint missing 'vehicles.csm.%s'" % key
 	if str(d.get("mission_id", "")) != mission.id():
 		return "checkpoint is for mission '%s'" % d.get("mission_id", "")
-	for c in d.get("controls", {}):
-		var v = d["controls"][c]
+	# Older checkpoints predate the breakers, meter selectors and ECS.
+	# Never inherit a command from the flight we are replacing.
+	var controls: Dictionary = d.get("controls", {})
+	for c in CONTROL_DEFAULTS:
+		if not controls.has(c):
+			Bus.set_value(c, CONTROL_DEFAULTS[c])
+	for c in controls:
+		var v = controls[c]
 		Bus.set_value(c, Vector3(v[0], v[1], v[2]) if v is Array and v.size() == 3 else v)
 	SimClock.restore(d["clock"])
 	var lm: Dictionary = d["vehicles"].get("lm", {})
@@ -281,6 +293,10 @@ func restore(d: Dictionary) -> String:
 	# the stack's.
 	dynamics.publish_state()
 	sequencer.restore(d["mission"])
+	if not csm["systems"].has("ecs"):
+		# The sequencer has now restored the cabin vent state, even when
+		# loading a second vented flight produces no change event.
+		systems["ecs"].restore({"co2_mmhg": 0.0} if sequencer.cabin_vented else {})
 	failures.restore(d.get("failures", {}))
 	return ""
 

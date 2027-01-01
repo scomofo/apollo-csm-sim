@@ -460,7 +460,8 @@ jobs:
           shot --phase=lunar_orbit --view=2 --yaw=-0.3 --pitch=-0.12 --hud=0 --out="$PWD/compat/cabin.png" --cabin-set="$PWD/compat"
           shot --phase=lunar_orbit --view=1 --out="$PWD/compat/chase.png"
           shot --phase=lunar_descent --view=0 --out="$PWD/compat/descent.png"
-          for view in cabin commander sps-closed sps-open centre electrical navigation window hatch crew left dim chase descent; do
+          shot --phase=lunar_descent --view=2 --yaw=-0.75 --pitch=-0.75 --hud=0 --out="$PWD/compat/eagle.png" --eagle-set="$PWD/compat"
+          for view in cabin commander sps-closed sps-open centre electrical isolated feeds resources quantity environment navigation window hatch crew left dim chase descent eagle eagle-cdr eagle-lmp eagle-lgc eagle-deda eagle-aot eagle-window; do
             test -s "compat/$view.png"
           done
           if grep -E "SHADER ERROR|SCRIPT ERROR|^ERROR" compat/log.txt; then exit 1; fi

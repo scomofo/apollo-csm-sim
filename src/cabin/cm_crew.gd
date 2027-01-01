@@ -17,9 +17,9 @@ func build(cabin: Node3D) -> void:
 	_tube.top_radius = 1
 	_tube.bottom_radius = 1
 	_tube.height = 1
-	_finishes["Webbing"] = _fabric(Color(0.30, 0.26, 0.18))
-	_finishes["Canvas"] = _fabric(Color(0.64, 0.61, 0.51))
-	_finishes["Release"] = _fabric(Color(0.59, 0.105, 0.045))
+	_finishes["Webbing"] = CabinMaterials.fabric(Color(0.30, 0.26, 0.18))
+	_finishes["Canvas"] = CabinMaterials.fabric(Color(0.64, 0.61, 0.51))
+	_finishes["Release"] = CabinMaterials.fabric(Color(0.59, 0.105, 0.045))
 	for y in CmCabin.COUCH_Y:
 		_couch(y)
 	_finish(cabin, "CrewCouches")
@@ -30,13 +30,6 @@ func build(cabin: Node3D) -> void:
 	_finish(cabin, "CrewHatch")
 	_stowage()
 	_finish(cabin, "SideStowage")
-
-
-static func _fabric(colour: Color) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = colour
-	mat.roughness = 0.9
-	return mat
 
 
 ## Merge the repeated pads, rails and fittings by material at construction

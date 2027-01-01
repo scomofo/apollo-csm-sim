@@ -34,6 +34,9 @@ const TYPES := {
 	"pushbutton": {"scene": "res://scenes/controls/pushbutton.tscn", "control": true, "takes": ["bool"], "half_mm": Vector2(15, 25)},
 	"lamp": {"scene": "res://scenes/instruments/lamp.tscn", "control": false, "takes": ["bool", "float"], "half_mm": Vector2(15, 10)},
 	"numeric": {"scene": "res://scenes/instruments/numeric_display.tscn", "control": false, "takes": ["float", "int"], "half_mm": Vector2(25, 8)},
+	"breaker": {"scene": "res://scenes/controls/circuit_breaker.tscn", "control": true, "takes": ["bool"], "half_mm": Vector2(10, 10)},
+	"flag": {"scene": "res://scenes/instruments/flag_indicator.tscn", "control": false, "takes": ["bool"], "half_mm": Vector2(12, 8)},
+	"strip": {"scene": "res://scenes/instruments/cm_resource_strip.tscn", "control": false, "takes": ["float"], "half_mm": Vector2(19, 51)},
 	"clock": {"scene": "res://scenes/instruments/clock_display.tscn", "control": false, "takes": ["float"], "half_mm": Vector2(35, 8)},
 	"gauge": {"scene": "res://scenes/instruments/gauge_round.tscn", "control": false, "takes": ["float"], "half_mm": Vector2(30, 30)},
 	"fdai": {"scene": "res://scenes/instruments/fdai.tscn", "control": false, "takes": ["quat"], "half_mm": Vector2(55, 55)},
@@ -478,7 +481,9 @@ func _letter(panel: Node3D, node: Node3D, r: Dictionary, params: Dictionary) -> 
 	var cm := CmCabin.PANELS.has(r["panel"])
 	var caption := str(params.get("caption", r["label"])).replace("|", "\n")
 	match r["type"]:
-		"dsky", "deda", "gauge":
+		"breaker":
+			_caption(panel, r, caption, at + Vector3(0, -14, 1) * mm, 32 * mm, VERTICAL_ALIGNMENT_TOP)
+		"dsky", "deda", "gauge", "strip", "flag", "aot":
 			return # These instruments carry their own legends.
 		"lamp":
 			var engine := str(r["id"]).begins_with("P1_LV_ENG_")
@@ -497,6 +502,8 @@ func _letter(panel: Node3D, node: Node3D, r: Dictionary, params: Dictionary) -> 
 			if r["panel"] == "MDC1":
 				top.y = 31 if at.y > 0.15 else 25
 				offset = 18
+			elif r["panel"] == "P3" and at.y > 0.03:
+				top.y = 24
 			elif r["id"] == "LEB_OPTICS_MODE":
 				top = Vector3(-13, 22, 1)
 			_caption(panel, r, caption, at + top * mm, 45 * mm, VERTICAL_ALIGNMENT_BOTTOM)
@@ -520,11 +527,11 @@ func _letter(panel: Node3D, node: Node3D, r: Dictionary, params: Dictionary) -> 
 			var labels: PackedStringArray = node.get("labels")
 			for i in int(node.get("positions")):
 				var a := deg_to_rad(float(node.get("start_angle_deg")) + float(node.get("detent_deg")) * i)
-				_legend(panel, r, i, labels[i], at + Vector3(sin(a), cos(a), 0) * (30 if cm else 20) * mm + Vector3(0, 0, mm))
+				_legend(panel, r, i, labels[i], at + Vector3(sin(a), cos(a), 0) * (30 if cm else 26) * mm + Vector3(0, 0, mm))
 		"pushbutton":
 			_caption(panel, r, caption, at + Vector3(0, -16 if cm else -15, 1) * mm, 45 * mm, VERTICAL_ALIGNMENT_TOP)
 		"fdai":
-			_caption(panel, r, caption, at + Vector3(0, (-57 if cm else -50) * node.scale.x, 1) * mm, 100 * mm, VERTICAL_ALIGNMENT_TOP)
+			_caption(panel, r, caption, at + Vector3(0, (-57 if cm else -58) * node.scale.x, 1) * mm, 100 * mm, VERTICAL_ALIGNMENT_TOP)
 		_:
 			_caption(panel, r, caption, at + Vector3(0, -12, 1) * mm, 50 * mm, VERTICAL_ALIGNMENT_TOP)
 

@@ -4,6 +4,7 @@
 extends Node3D
 
 const Hardware := preload("res://scenes/controls/cm_hardware.gd")
+const LmMeter := preload("res://scenes/instruments/lm_meter.gd")
 const GPI_TRAVEL_MM := 18.0
 
 @export var channel: String = ""
@@ -17,6 +18,7 @@ const GPI_TRAVEL_MM := 18.0
 var value: float = 0.0
 var _powered: bool = true
 var _valid: bool = true
+var _lm_meter: LmMeter
 var _gpi_pointer: MeshInstance3D
 
 @onready var _label: Label3D = $Label
@@ -27,6 +29,9 @@ func _ready() -> void:
 		Hardware.readout($Window, _label)
 		if get_meta("row").panel == "MDC1" and channel in ["sps.gpi_p_deg", "sps.gpi_y_deg"]:
 			_build_gpi_scale()
+		elif Hardware.in_eagle(self) and channel in ["lm.dps.throttle_pct", "lm.rr.signal"]:
+			_lm_meter = LmMeter.new()
+			_lm_meter.build(self, channel == "lm.dps.throttle_pct")
 	if channel != "":
 		Bus.subscribe(channel, _on_value)
 	if power_channel != "":
@@ -80,6 +85,8 @@ func _on_valid(v: Variant) -> void:
 func _update() -> void:
 	if _label:
 		_label.text = text()
+	if _lm_meter:
+		_lm_meter.indicate(value, _powered and _valid)
 	if _gpi_pointer:
 		_gpi_pointer.visible = _powered and _valid
 		_gpi_pointer.position.x = clampf(deg_to_rad(value) / Scs.GIMBAL_MAX, -1.0, 1.0) * GPI_TRAVEL_MM * 0.001

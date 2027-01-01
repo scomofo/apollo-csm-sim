@@ -10,6 +10,7 @@
 class_name CabinDeda
 extends Node3D
 
+const Hardware := preload("res://scenes/controls/cm_hardware.gd")
 const PUSHBUTTON := preload("res://scenes/controls/pushbutton.tscn")
 const LAMP := preload("res://scenes/instruments/lamp.tscn")
 ## [key, column, row]: columns 0-4 from the left, rows down from the top.
@@ -49,6 +50,16 @@ func _ready() -> void:
 	body.mesh = case_mesh
 	body.material_override = CabinMaterials.get_material("dsky_case")
 	add_child(body)
+	Hardware.chamfer(body, 3)
+	var frame := Hardware.new()
+	for side in [-1, 1]:
+		for row in [-1, 1]:
+			frame.screw(Vector3(69 * side, row * 79, 4), row * side * 0.5)
+		frame.block(Vector3(72 * side, 0, 5), Vector3(4, 141, 3), Hardware.STEEL, 1.0)
+		frame.block(Vector3(0, 66 + side * 10, 5), Vector3(49, 2, 4), Hardware.STEEL, 0.65)
+		frame.block(Vector3(18, 38 + side * 10, 5), Vector3(88, 2, 4), Hardware.STEEL, 0.65)
+	frame.block(Vector3(0, 20, 5), Vector3(136, 2, 4), Hardware.ALLOY, 0.7)
+	frame.mount(self, "DedaFrame", true)
 	_build_windows()
 	_build_keys()
 	for f in ["addr", "data"]:
@@ -78,6 +89,7 @@ func _build_windows() -> void:
 	fields["data"] = _digits("Data", Vector3(0.018, 0.038, 0.0045))
 	opr_err = LAMP.instantiate()
 	opr_err.name = "Lamp_opr_err"
+	opr_err.set("cm_lens", true)
 	opr_err.set("channel", channel + ".opr_err")
 	opr_err.set("test_channel", "")
 	opr_err.set("colour", CAUTION_AMBER)
@@ -92,6 +104,7 @@ func _build_keys() -> void:
 		var key_name: String = k[0]
 		var b: Node3D = PUSHBUTTON.instantiate()
 		b.name = "Key_" + key_name.replace("+", "PLUS").replace("-", "MINUS")
+		b.set("cm_key", true)
 		b.set("label", key_name)
 		b.set("lamp_colour", Color(0.6, 0.6, 0.62))
 		# Keying stays open during time acceleration, as on the DSKY, and a

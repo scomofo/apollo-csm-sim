@@ -155,6 +155,28 @@ func _round_trip(p_layout: CockpitLayout, cabin: Cabin) -> void:
 					var needle: Node3D = node.get_node("Needle")
 					var angle := lerpf(-135.0, 135.0, volts / 40.0)
 					assert_almost_eq(needle.rotation_degrees.z, -angle, 0.001, "%s at %s volts" % [id, volts])
+			"breaker":
+				Bus.set_value(ch, true)
+				node.call("actuate", 1)
+				assert_eq(Bus.get_value(ch), false, "%s pulled" % id)
+				node.call("actuate", -1)
+				assert_eq(Bus.get_value(ch), true, "%s closed" % id)
+				Bus.set_value(ch, false)
+				assert_false(node.get("closed"), "%s follows the Bus" % id)
+			"flag":
+				for state in [true, false]:
+					Bus.set_value(ch, state)
+					assert_eq(node.get("shown"), state, "%s follows the contactor" % id)
+			"strip":
+				var power := str(node.get("power_channel"))
+				var selector := str(node.get("selector_channel"))
+				if not power.is_empty():
+					Bus.set_value(power, 28.0)
+				if not selector.is_empty():
+					Bus.set_value(selector, false)
+				var reading := (float(node.get("min_value")) + float(node.get("max_value"))) * 0.5
+				Bus.set_value(ch, reading)
+				assert_almost_eq(float(node.get("value")), reading, 0.001, "%s follows the Bus" % id)
 			"clock":
 				Bus.set_value("eps.bus_a_v", 28.0)
 				Bus.set_value(ch, 3723.0)
@@ -366,7 +388,7 @@ func test_the_desktop_rig_can_click_every_control_from_its_station() -> void:
 	# and the second DSKY from the lower equipment bay. Eagle's from the
 	# commander's station, the AOT's overhead among them, and panel 6's
 	# DEDA and AGS STATUS from the LM pilot's.
-	await _click_every_control(CmCabin.new(), layout, 47 + 19 + 6 + 19)
+	await _click_every_control(CmCabin.new(), layout, 57 + 19 + 6 + 19)
 	await _click_every_control(LmCabin.new(), CockpitLayout.load_lm(), 24 + 5 + 19 + 16)
 
 

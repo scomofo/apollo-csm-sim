@@ -38,6 +38,10 @@ func _ready() -> void:
 		_lamp_mat.metallic_specular = 0.2
 		if lamp_channel.is_empty():
 			_lamp_mat.albedo_color = Color("434747") if cm_key else Color("b8b5aa")
+	if Hardware.in_eagle(self) and channel in ["ctl.lm.abort", "ctl.lm.stage", "ctl.lm.eng_stop"]:
+		_lamp_mat.albedo_color = Hardware.SAFETY
+	if Hardware.in_eagle(self) and channel == "ctl.lm.eng_start":
+		_lamp_mat.albedo_color = Color("79b895")
 	if lamp_channel != "":
 		Bus.subscribe(lamp_channel, _on_lamp)
 	if channel != "" and Bus.has_channel(channel):

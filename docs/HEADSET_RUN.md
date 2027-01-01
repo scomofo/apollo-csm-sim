@@ -141,6 +141,11 @@ Work through these in order. The recorder notes the objective rows itself.
      sextant right). Set OPTICS MODE to MAN and move the optics with the
      right stick: the stars move across both views. Press MARK and MARK
      REJECT, and reach the second DSKY. Set OPTICS MODE back to CMC.
+   - **R6.** Press SEAT for Columbia's right couch. Reach all five
+     feed breakers at the foot of Panel 3. Pull and push one at a time,
+     checking the white band while open and the grey shutter on each
+     reconnected fuel cell. Restore each feed before moving to the next.
+     Note any need to lean or reach around other controls.
    - Press SEAT once more to go back to the commander's couch.
 9. **A7.** Press NEXT STEP on the wrist menu with a fingertip. The
    checklist card moves on a step.

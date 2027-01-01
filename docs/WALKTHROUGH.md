@@ -9,11 +9,11 @@ line shows PAUSED or the current time rate.
 ![CM cockpit walkthrough](images/cockpit_walkthrough.png)
 
 The CM tour covers the FDAI, wrist menu, centre couch, DSKY monitor entry,
-navigation station and optics MODE switch. The LM tour covers its DSKY, standing
-stations, DEDA and engine-arm switch. Flight checklists remain mission-specific;
-Apollo 8 has no LM tour. These are simulator orientation lessons, not transcribed
-Apollo flight documents. The remaining geometric fidelity work is tracked in
-[Cabin fidelity](CABIN_FIDELITY.md#next-interior-passes).
+navigation station, optics MODE switch and right couch. At the right couch,
+Find points to the first fuel-cell breaker without opening it. The LM tour covers its DSKY, standing
+stations, DEDA and engine-arm switch. Flight checklists remain mission-specific.
+Apollo 8 has no LM tour. See [Cabin fidelity](CABIN_FIDELITY.md) for the
+instrument bindings and the limits of the hardware models.
 
 ## Read, find, act, verify
 

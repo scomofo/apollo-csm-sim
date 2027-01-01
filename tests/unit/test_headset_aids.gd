@@ -148,7 +148,11 @@ func test_the_seat_moves_the_player_and_the_card_but_not_the_cabin() -> void:
 	assert_gt(from_cdr - from_cmp, 0.2, "and 0.2 m nearer than from the commander's")
 	assert_eq(Bus.get_value("player.seat"), "CMP")
 	cabin.set_seat("LMP")
-	assert_eq(cabin.seat, "CMP", "only the modelled seats")
+	assert_eq(cabin.seat, "LMP")
+	assert_eq(cabin.anchor.position, CmCabin.EYE_LMP)
+	assert_eq(Bus.get_value("player.seat"), "LMP")
+	cabin.set_seat("UNKNOWN")
+	assert_eq(cabin.seat, "LMP", "only the modelled seats")
 
 
 func test_wrist_menu_seat_and_comfort_buttons() -> void:
@@ -169,6 +173,8 @@ func test_wrist_menu_seat_and_comfort_buttons() -> void:
 	menu.activate("seat")
 	assert_eq(cabin.seat, "LEB", "to the lower equipment bay, away from the couch")
 	assert_true(cabin.anchor.basis.is_equal_approx(CmCabin.LEB_BASIS), "facing its panel")
+	menu.activate("seat")
+	assert_eq(cabin.seat, "LMP")
 	menu.activate("seat")
 	assert_eq(cabin.seat, "CDR")
 	assert_true(cabin.anchor.basis.is_equal_approx(CmCabin.FACE_BASIS), "back facing the console")

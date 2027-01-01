@@ -30,7 +30,7 @@ const EYE_LMP := Vector3(0.75, 0.62, -0.30)
 ## from the couch.
 const EYE_LEB := Vector3(1.05, 0.0, 0.72)
 ## Where the player can be.
-const SEATS := {"CDR": EYE_CDR, "CMP": EYE_CMP, "LEB": EYE_LEB}
+const SEATS := {"CDR": EYE_CDR, "CMP": EYE_CMP, "LEB": EYE_LEB, "LMP": EYE_LMP}
 ## Axes of a panel face and of the player anchor, in body axes: +X to the
 ## crew's right, +Y the crew's up (body -Z), +Z toward the crew (body -X).
 const FACE_BASIS := Basis(Vector3(0, 1, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0))
@@ -259,7 +259,28 @@ func _build_lights() -> void:
 		l.position = spot[1]
 		# [estimated] Task lighting calibrated for realistic panel visibility.
 		l.omni_range = 1.0 if spot[0] == "FloodNavigation" else 2.5
-		l.light_energy = 0.48 if spot[0] != "FloodNavigation" else 0.63
+		l.light_energy = 0.0
 		l.light_color = Color(1.0, 0.976, 0.93) if spot[0] != "FloodCentre" else Color(0.79, 0.88, 1.0)
 		l.shadow_enabled = false
 		add_child(l)
+	_update_floods(null)
+
+
+func _ready() -> void:
+	for channel in ["ctl.cabin.flood", "eps.bus_a_v", "eps.bus_b_v"]:
+		Bus.subscribe(channel, _update_floods)
+
+
+## Estimated split feeds and dimmer curve. A centre fixture can use
+## either bus. Brownouts warm and dim the lamps before they go dark.
+func _update_floods(_change: Variant) -> void:
+	var detent := clampi(int(Bus.get_value("ctl.cabin.flood", 3)), 0, 3)
+	var setting := [0.0, 0.20, 0.55, 1.0]
+	var a := clampf(float(Bus.get_value("eps.bus_a_v", 28.0)) / 28.0, 0.0, 1.0)
+	var b := clampf(float(Bus.get_value("eps.bus_b_v", 28.0)) / 28.0, 0.0, 1.0)
+	for lamp in [$FloodLeft, $FloodRight, $FloodCentre, $FloodNavigation]:
+		var feed := a if lamp == $FloodLeft else (b if lamp == $FloodRight else maxf(a, b))
+		var level := float(setting[detent]) * feed * feed
+		lamp.light_energy = (0.63 if lamp == $FloodNavigation else 0.48) * level
+		var bright := Color(0.79, 0.88, 1.0) if lamp == $FloodCentre else Color(1.0, 0.976, 0.93)
+		lamp.light_color = Color(1.0, 0.68, 0.42).lerp(bright, sqrt(level))

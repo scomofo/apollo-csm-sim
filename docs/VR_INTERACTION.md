@@ -69,10 +69,11 @@ the control's own axes decides what happens.
 
 | Control | In the cabin | Fingertip | Desktop pointer |
 |---|---|---|---|
-| Toggle switch, two to five positions | CMC MODE, UP TLM CM, the SCS's RATE, ATT DEADBAND and SCS TVC, the EMS's ΔV/EMS SET rocker (five positions, springing back to the middle), ELS LOGIC, ELS AUTO, the EDS's EDS AUTO, 2 ENG OUT and LV RATES, RCS QUAD A to D, FC 1 to 3, BATT TO BUS, OPTICS ZERO and OPTICS MODE at the lower equipment bay; in Eagle, LGC MODE, RNDZ RADAR, RCS SYS A and B, and DES RATE, which springs back to the middle | One position per crossing: up through the lever moves it up, down moves it down | A click cycles the positions; the scroll wheel moves it up or down |
+| Toggle switch, two to five positions | CMC MODE, UP TLM CM, the SCS's RATE, ATT DEADBAND and SCS TVC, the EMS's ΔV/EMS SET rocker (five positions, springing back to the middle), ELS LOGIC, ELS AUTO, the EDS's EDS AUTO, 2 ENG OUT and LV RATES, RCS QUAD A to D, RCS and CRYO metering, FAN, PUMP, FC 1 to 3, BATT TO BUS, OPTICS ZERO and OPTICS MODE at the lower equipment bay; in Eagle, LGC MODE, RNDZ RADAR, RCS SYS A and B, and DES RATE, which springs back to the middle | One position per crossing: up through the lever moves it up, down moves it down | A click cycles the positions; the scroll wheel moves it up or down |
 | Lever-locked toggle switch | ENG ARM, in Eagle | The first crossing pulls the lever out for 1.5 s, and a crossing within that time moves it | A click or a scroll pulls it out, and the next within 1.5 s moves it |
 | Guarded toggle switch | DELTA-V THRUST A and B | The first upward crossing lifts the guard and the next flips the lever. A downward crossing at OFF closes the guard | A click lifts the guard, then cycles the lever; scrolling down at OFF closes the guard |
-| Rotary switch | ATT SOURCE, EMS FUNCTION, OPTICS SPEED | One detent per crossing: left to right steps clockwise, right to left anticlockwise | A click steps clockwise and wraps round; the scroll wheel steps either way |
+| Breaker | FC 1–3 and MAIN A/B feeds on Panel 3 | Cross outwards to pull, inwards to close. A white band marks an open feed. | Click to toggle, wheel up to pull, down to close |
+| Rotary switch | ATT SOURCE, EMS FUNCTION, FLOOD LIGHTS, OPTICS SPEED | One detent per crossing: left to right steps clockwise, right to left anticlockwise | A click steps clockwise and wraps round; the scroll wheel steps either way |
 | Pushbutton | UNDOCK, GDC ALIGN, CSM/LV SEP, LM JETT, CM/SM SEP, DROGUE DEPLOY, MAIN DEPLOY, TWR JETT, ABORT (the translation controller's abort handle, turned counterclockwise while it is held), and MARK and MARK REJECT at the lower equipment bay; in Eagle, ABORT, ABORT STAGE, its two MASTER ALARMs, ENGINE STOP and ENGINE START | Pressed by a fingertip pushed into its face; pulling back out doesn't press it | A click |
 | DSKY key | The 19 keys of each DSKY: Columbia's two, on the main display console and at the lower equipment bay, and Eagle's | Like a pushbutton. The touch volumes are shallow, so a finger coming in at an angle presses the key it is on, not the next one | A click |
 | Wrist-menu button | §5 | Like a pushbutton | A click |
@@ -149,9 +150,8 @@ on the camera, and read the rates and attitude of the vehicle flown.
     PDI, ASCENT and CSI.
   - RATE -, RATE + and PAUSE set the clock.
   - RECENTRE, EYE +1cm and EYE -1cm set the eye point (§1).
-  - SEAT moves between the commander's couch, the centre couch and the
-    lower equipment bay, and in Eagle between the commander's station and
-    the LM pilot's.
+  - SEAT cycles through CDR, CMP, LEB, LMP and back to CDR in Columbia.
+    In Eagle it alternates between the commander and the LM pilot.
   - HIDE closes the menu.
   - CHECKLIST turns to the next checklist where it was left (a finished
     one starts again), NEXT STEP goes past a step without its check, and
@@ -195,7 +195,8 @@ on the camera, and read the rates and attitude of the vehicle flown.
   pilot aligned the platform: facing its navigation panel, head toward the
   apex, with the optics' eyepieces, their switches, MARK and the second
   DSKY within reach, and the right stick on the optics. SEAT moves the
-  player and the card, never the cabin. The right couch isn't a seat yet.
+  player and card together. From the right couch (LMP), work Panel 3's
+  electrical controls and read the propellant and fuel-cell instruments.
   In Eagle the crew stood: the commander on the left and the LM pilot on
   the right, each 1.6 m above the floor.
 - **Changing vehicles.** As the LM undocks the rig goes to Eagle's

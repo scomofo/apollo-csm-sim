@@ -36,8 +36,11 @@ and Quest exports.
 
 ![The CM cabin in lunar orbit: FDAI, DSKY and the main display console](docs/images/cabin_lunar_orbit.png)
 
-[Inspect Columbia's panels and crew stations](docs/CABIN_FIDELITY.md)
-for the instrument bindings, handbook references and repeatable close-ups.
+[Inspect Columbia and Eagle](docs/CABIN_FIDELITY.md) for live panel
+close-ups, the breaker and meter controls, and the hardware estimates.
+In Columbia, press **M** and use **SEAT** to cycle through the commander,
+centre couch, lower equipment bay and right couch. At the right couch,
+pull a fuel-cell breaker and watch the other two cells pick up the load.
 
 ![The checklist card with the TEI PAD and CAPCOM, and the wrist menu](docs/images/cabin_checklist.png)
 
@@ -1118,9 +1121,9 @@ PAD and CAPCOM's calls, and a green frame marks the control for the
 current step. The wrist menu's NEXT STEP goes past a step without a
 check. CHECKLIST turns to the next checklist where it was left, so you
 can fly a burn down the SPS burn checklist and come back to the phase's;
-a finished checklist starts again. SEAT moves you to the
-centre couch, where the DSKY is straight ahead and, in a headset, within
-reach, or in Eagle to the LM pilot's station.
+a finished checklist starts again. SEAT cycles through Columbia's three
+couches and navigation station. In Eagle it switches between the two
+standing stations.
 
 To reproduce the Apollo 13 failure, set `failures.o2_tank_2_get_s` in
 `data/missions/apollo_11/mission.json` (the flown time was 55:54:53 =

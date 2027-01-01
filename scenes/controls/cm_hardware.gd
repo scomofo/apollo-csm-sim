@@ -1,4 +1,4 @@
-## Small CM fittings. Profiles are estimated, in millimetres in the panel
+## Small fittings shared by Columbia and Eagle. Profiles are estimated, in millimetres in the panel
 ## frame (+Z towards the crew). Batch fixed detail into one coloured surface
 ## per moving part. No collision geometry, input state or signal bindings.
 extends RefCounted
@@ -22,7 +22,12 @@ func _init() -> void:
 
 static func installed(node: Node) -> bool:
 	var row: Dictionary = node.get_meta("row", {})
-	return row.get("panel", "") in ["MDC1", "MDC2", "MDC3", "LEB122"]
+	return row.get("panel", "") in ["MDC1", "MDC2", "MDC3", "LEB122"] or in_eagle(node)
+
+
+static func in_eagle(node: Node) -> bool:
+	var row: Dictionary = node.get_meta("row", {})
+	return row.get("panel", "") in ["P1", "P2", "P3", "P4", "P5", "P6", "AOT"]
 
 
 static func finish() -> StandardMaterial3D:

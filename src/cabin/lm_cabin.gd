@@ -1,9 +1,9 @@
-## Eagle's cabin blockout (docs/ROADMAP.md, slice 3f): the LM ascent
+## Eagle's cabin (docs/ROADMAP.md, slice 3f): the LM ascent
 ## stage's crew compartment, a cylinder 92 in across and 42 in deep lying
 ## fore and aft, and the midsection behind it under the docking tunnel; the
 ## two forward windows, the overhead docking window and the forward hatch;
 ## the commander's station on the left and the LM pilot's on the right,
-## where they stood, with their hand controllers; and panels 1 to 5, which
+## where they stood, with their hand controllers; and panels 1 to 6, which
 ## CockpitLayout fills from data/cockpit/lm_controls.csv. The commander's
 ## window carries the landing point designator's scale.
 ##
@@ -15,15 +15,18 @@
 ## where the space view draws the world from Eagle. The panels' identity
 ## follows the LM's: 1 the commander's flight displays and engine arming,
 ## 2 the LM pilot's, with the RCS, 3 between them, with the guidance mode,
-## 4 the LGC's DSKY, and 5 by the commander's left hand, with the engine
-## start and stop and the rate of descent switch; overhead between them the
-## alignment optical telescope's eyepiece (slice 11a), its detent knob and
-## the MARK X, MARK Y and REJECT buttons on its guard. Every dimension and
-## position is [estimated]: the shapes follow the LM in outline only.
+## 4 the LGC's DSKY, 5 by the commander's left hand with engine start,
+## stop and rate of descent, and 6 by the pilot with the DEDA. Overhead
+## between them is the alignment optical telescope's eyepiece (slice 11a),
+## its detent knob and the MARK X, MARK Y and REJECT buttons on its guard.
+## Dimensions, positions and surface finishes are estimated.
 ##
 ## Reads: lm.dyn.config
 class_name LmCabin
 extends Cabin
+
+const Console := preload("res://src/cabin/lm_console.gd")
+const Structure := preload("res://src/cabin/lm_structure.gd")
 
 ## Crew compartment: a cylinder along Z, its radius CC_R and its axis
 ## CC_AXIS_X below the port, from its aft end CC_AFT_Z to the front
@@ -100,6 +103,7 @@ func _init() -> void:
 	basis = Frames.LM_BODY_TO_GODOT
 	_build_shell()
 	_build_stations()
+	Structure.build(self)
 	_build_panels()
 	_build_lpd()
 	_build_lights()
@@ -117,6 +121,10 @@ static func create() -> LmCabin:
 			push_error("lm_controls.csv: " + e)
 	cabin.items = layout.build(cabin)
 	return cabin
+
+
+func _build_plate(mount: Node3D, size: Vector2) -> void:
+	Console.new().plate(mount, size)
 
 
 func panels() -> Dictionary:
@@ -303,7 +311,6 @@ func _build_tunnel(mat: Material) -> void:
 ## at the left. Not grabbed yet: the keys and thumbsticks fly them
 ## (HandControllerInput).
 func _build_stations() -> void:
-	var grip := CabinMaterials.get_material("dsky_case")
 	var frame := CabinMaterials.get_material("bulkhead")
 	for s in [["Commander", -1.0], ["Pilot", 1.0]]:
 		var side: float = s[1]
@@ -313,7 +320,7 @@ func _build_stations() -> void:
 			var y := side * float(c[1])
 			var prefix: String = str(s[0]) + str(c[0])
 			Cabin._box(self, prefix + "Mount", Vector3(-2.26, y, 1.44), Vector3(0.05, 0.07, 0.16), Basis.IDENTITY, frame)
-			Cabin._box(self, prefix, Vector3(-2.15, y, 1.40), Vector3(0.14, 0.04, 0.05), Basis.IDENTITY, grip)
+			Structure.grip(self, prefix, Vector3(-2.15, y, 1.40), c[0] == "ACA")
 
 
 ## Floodlights overhead, so the panels and the card are lit; otherwise

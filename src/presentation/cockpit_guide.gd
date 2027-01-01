@@ -130,7 +130,7 @@ func station_for(node: Node3D) -> String:
 	var row: Dictionary = node.get_meta("row", {})
 	match str(row.get("panel", "")):
 		"LEB122": return "LEB"
-		"P6": return "LMP"
+		"MDC3", "P6": return "LMP"
 		"MDC2": return "CMP"
 	return "CDR"
 

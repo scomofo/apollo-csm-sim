@@ -190,6 +190,10 @@ func _ready() -> void:
 	lm_cabin.visible = false
 	add_child(lm_cabin)
 	lm_cabin.connect_runtime(rt)
+	if not "--unbatched" in OS.get_cmdline_user_args():
+		const Batches := preload("res://src/cabin/cabin_batches.gd")
+		Batches.build(cabin)
+		Batches.build(lm_cabin)
 	_place_rig()
 	book = ChecklistBook.load_default(mission_id)
 	lm_book = ChecklistBook.load_lm(mission_id)
@@ -573,6 +577,7 @@ func set_view(mode: int) -> void:
 	var in_cabin := mode == VIEW_CABIN
 	var lm := vehicles != null and vehicles.vehicle == "lm"
 	view.view_mode = mode
+	view.sky_material.set_shader_parameter("cabin", in_cabin)
 	cabin.visible = in_cabin and not lm
 	lm_cabin.visible = in_cabin and lm
 	hud.set_cabin_view(in_cabin)

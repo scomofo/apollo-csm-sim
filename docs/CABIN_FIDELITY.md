@@ -1,23 +1,25 @@
-# Inside Columbia
+# Inside Columbia and Eagle
 
 From a flight in Godot, press **C** to enter the cabin. **M → SEAT**
-moves between the commander, centre couch and lower equipment bay.
+moves through CDR (commander), CMP (centre couch), LEB (lower equipment
+bay) and LMP (right couch) in Columbia. Eagle has CDR and LMP stations.
 **Z** inspects the control under the cursor. **F2** opens the walkthrough.
 
 ![Commander looking across the Apollo 11 main display console in lunar orbit](images/cabin_lunar_orbit.png)
 
 ## What works
 
-The [control table](../data/cockpit/controls.csv) has 93 rows. All 91
-previous IDs keep their control types, full labels and channels. The two
-new DC voltmeters repeat the existing bus voltages. Each DSKY has its own
-19 keys. Both keyboards talk to the same command module computer.
+The [Columbia table](../data/cockpit/controls.csv) defines 123 controls
+and instruments. There are 101 individual touch targets including two
+19-key DSKYs. Both keyboards talk to the same command module computer.
+The [Eagle table](../data/cockpit/lm_controls.csv) supplies another 64
+touch targets including the LGC and DEDA keyboards.
 
 | Station | What to try | Fidelity limits |
 | --- | --- | --- |
 | Commander, MDC1 | Inspect the five launch lamps. Lift each red ΔV THRUST cover, then move its lever. Watch the pitch and yaw indices over the gimbal readouts. | The gimbal scales use the simulator's ±4.5° stops. The trim switches stand in for thumbwheels. |
 | Centre, MDC2 | Key V16 N62 on the DSKY. Compare both attitude indicators as the vehicle turns. | The second FDAI keeps its original ID `P3_FDAI`. Both balls show the selected attitude reference. The rate tracks use the HUD's ±2°/s range. |
-| Right, MDC3 | Compare the two DC needles with their numeric readings. The CM POWER selector can blank both DSKYs. | The 0–40 V meters are proxies for the original selectable instruments. The desktop pointer reaches the right bank. The right couch remains a reference eye only. |
+| Right, MDC3 | Compare the two DC needles with their numeric readings. The CM POWER selector can blank both DSKYs. | The 0–40 V meters are proxies for the original selectable instruments. Use SEAT for the right couch. The guide identifies this station as LMP. |
 | Lower equipment bay, LEB122 | Use MODE, ZERO, MARK and MARK REJECT. Read the same V16 N62 on the second DSKY. | The eyepiece rims surround the existing telescope and sextant display. The simulator still renders both fields on one surface. |
 
 ![Commander station with the entry monitor above the FDAI](images/cabin_commander.png)
@@ -30,6 +32,47 @@ caption suppresses the duplicate on the face. Find control, the checklist
 and the gaze tooltip use the full name.
 
 ![The service propulsion system switches with both covers raised](images/cabin_material_detail.png)
+
+### Power distribution and the right couch
+
+![Panel 3 at the right couch with fuel-cell output, contactor flags and five feed breakers](images/cabin_electrical.png)
+
+On a normal lunar orbit start, note the three kW readings. Pull **FC 1**
+in the lower left bank. A white band appears, the contactor shutter
+uncovers stripes, output falls to zero and FC 2 and FC 3 share the load.
+Push it back in to reconnect. A tripped contactor is different. In Apollo
+12's launch the first lightning strike trips the contactors. Cycle each
+FC switch OFF and ON to reset it. Cycling the breaker cannot clear a trip.
+
+The three fuel-cell feeds and two main feeds group multiple circuits
+into five controls. They model isolation and load sharing. The original
+A/B contactor pair on each cell remains a single switch. Individual
+thermal trip curves, exact wire routing and AC meter readings are outside
+this model. The SPS strips show remaining propellant as a fraction of
+mission loading and chamber pressure as a percentage of rated pressure.
+
+### Resources and environmental controls
+
+![Centre couch with four RCS and four cryogenic meters flanking the DSKY](images/cabin_resources.png)
+
+* **RCS** and **CRYO** change their respective banks between pressure
+  in psia and quantity as a percentage of loaded mass. A pointer below
+  its scale indicates an unpowered meter or a detached service module.
+* **FAN** on main A controls CO₂ removal. **PUMP** on main B controls
+  heat removal. Switching either off sheds its estimated 40 W or 60 W
+  load. The corresponding lamp lights while either bus can power it.
+  The instruments change over simulation time. With both mains isolated,
+  the failure lamps go dark.
+* The [News Reference, p. 41](https://apollojournals.org/alsj/CSM06_Command_Module_Overview_pp39-52.pdf#page=3)
+  gives a nominal 75°F. [The simplified ECS](../src/systems/ecs.gd) uses
+  estimated time constants and CO₂ rates. It does not model suit loops,
+  scrubber exhaustion or crew physiology. Older saves of the current
+  schema start with nominal values and account for a vented cabin.
+* **FLOOD LIGHTS** offers OFF, DIM, MED and BRT. The left and right
+  fixtures use A and B respectively. Either bus can feed the centre
+  and navigation lights. Dimmer levels, wiring, colour and the voltage
+  response are estimates. The knob changes lighting only. It adds no
+  separate electrical load.
 
 ### Console construction
 
@@ -87,6 +130,29 @@ The rotation and translation grips, four stowage bags, hatch fittings
 and restraints are static. Their shapes, fabric, paint and lighting are
 estimates. The existing keyboard, controller and headset inputs are unchanged.
 
+The three finishes use small repeating textures. Brushed metal responds
+to the view direction through the sky radiance map, with cabin and window
+light estimated separately from the visible sky. The reflection carries
+no live image of the crew or console. See the
+[draw call comparison](QUEST_STANDALONE.md#comparing-panel-rendering-costs).
+
+## Eagle
+
+![Eagle on the descent orbit, looking toward the commander's flight instruments](images/eagle_cabin.png)
+
+Start in **Lunar descent**. Look left of the commander's attitude
+indicator for the landing scale on the window. On Panel 1 the thrust
+tape follows the descent engine indication. Panel 3 shows normalized
+rendezvous radar signal strength. Both attitude instruments use the LM
+crew axes. Look down to use the LGC keyboard and switch to LMP to reach
+the DEDA on Panel 6. Look up between the stations for the alignment
+optical telescope.
+
+Formed panel faces, bezels, window retainers, overhead frame, hatch,
+floor rails, grips, lockers and restraint straps are estimated. The
+window markings, keys, switches and instrument readings retain their
+existing channels. The fixed hardware adds no new input volumes.
+
 ## Repeat the comparison
 
 Use an imported Godot 4.4.1 checkout with a display. The CI
@@ -99,13 +165,19 @@ godot --path . --resolution 1600x900 --rendering-driver opengl3 \
   tools/screenshot.tscn -- --phase=lunar_orbit --view=2 --hud=0 \
   --yaw=-0.3 --pitch=-0.12 --out=/tmp/columbia/cabin.png \
   --cabin-set=/tmp/columbia
+godot --path . --resolution 1600x900 --rendering-driver opengl3 \
+  --rendering-method gl_compatibility --audio-driver Dummy \
+  tools/screenshot.tscn -- --phase=lunar_descent --view=2 --hud=0 \
+  --yaw=-0.75 --pitch=-0.75 --out=/tmp/eagle/eagle.png \
+  --eagle-set=/tmp/eagle
 ```
 
 The [capture list](../tools/screenshot.gd) specifies seat, yaw and pitch
 in radians and zoom. Apollo 11 stays in lunar orbit with V16 N62 on the
 computer and the simulation clock frozen. The normal and raised guard
-views change only the covers. The electrical shot uses the right eye
-point. The crew shot looks aft from just in front of the console.
+views change only the covers. The electrical and isolated shots compare
+a closed and open FC 1 feed at the right couch. The resources and quantity
+shots use the RCS selector. The crew shot looks aft from the console.
 The card is hidden for unobstructed fixture and bay views. The final
 `dim` view reduces the four local floodlights to 20% for a contrast
 check. It does not simulate an eclipse.
@@ -114,6 +186,13 @@ check. It does not simulate an eclipse.
 
 - `python3 tools/cabin_csv_check.py` checks row types, footprints,
   signal names and mission data.
+- [Electrical](../tests/unit/test_cm_electrical.gd) and
+  [resource tests](../tests/unit/test_cm_resources.gd) cover load transfer,
+  lightning recovery, the oxygen leak, power loss, venting and saved flights.
+  [Station checks](../tests/unit/test_cabin_stations.gd) check the light
+  selector, panel instancing and all 101 CM touch targets. Run with a
+  renderer for the instance transforms. [Eagle checks](../tests/unit/test_lm_detail.gd)
+  cover keyboard travel, instrument response and window clearance.
 - [Lettering tests](../tests/unit/test_cm_lettering.gd) project panel
   captions, headings and position legends against each other and the
   live hardware at the design eye and 32 mm to either side. They exercise
@@ -137,6 +216,8 @@ take several minutes.
 
 ```sh
 python3 tools/cabin_csv_check.py
+godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \
+  -gtest=res://tests/unit/test_cm_electrical.gd,res://tests/unit/test_cm_resources.gd,res://tests/unit/test_cabin_stations.gd,res://tests/unit/test_lm_detail.gd -gexit
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \
   -gtest=res://tests/unit/test_cockpit_layout.gd,res://tests/unit/test_cm_hardware.gd,res://tests/unit/test_cm_lettering.gd,res://tests/unit/test_cabin_instruments.gd -gexit
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \

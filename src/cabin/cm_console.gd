@@ -128,24 +128,6 @@ func _covered_bank(text: String, x: float, y: float, w: float, n: int) -> void:
 	_breakers(x, y - 5, n, (w - 20) / n)
 
 
-## Black instrument slots and engraved edge ticks. The channels which
-## would drive pointers for these quantities are not modelled.
-func _meter_case(x: float, y: float, w: float, h: float, count: int) -> void:
-	_parts.block(Vector3(x, y, 3), Vector3(w, h, 6), FRAME, 2.0)
-	var step := (w - 6) / count
-	for i in count:
-		var cx := x + (i - (count - 1) * 0.5) * step
-		_parts.block(Vector3(cx, y, 6.2), Vector3(step - 2, h - 9, 1.8), DARK, 0.6)
-		for j in 13:
-			var len_mm := 5.0 if j % 3 == 0 else 2.5
-			_parts.block(Vector3(cx - step * 0.5 + 3 + len_mm / 2.0, y + (j - 6) * (h - 21) / 12, 7.2),
-				Vector3(len_mm, 0.9, 0.2), LIGHT)
-		_parts.block(Vector3(cx + 2, y, 7.2), Vector3(2, h - 18, 0.2), GRAPHITE)
-		for side in [-1, 1]:
-			_parts.block(Vector3(cx + step * 0.5 - 5, y + side * (h * 0.5 - 16), 7.2),
-				Vector3(1.7, 12, 0.3), Color("a66846"))
-
-
 func _commander() -> void:
 	# Sheet 2. The two guarded banks and their lettering use the live
 	# switch extents in CockpitLayout. Leave clearance for both throws.
@@ -181,23 +163,24 @@ func _centre() -> void:
 	_title("GUIDANCE   /   NAVIGATION", 12, 47, 171)
 	_field(-207, -55, 179, 141)
 	_title("SM RCS     PRESS   /   QTY", -207, 3, 152)
-	_meter_case(-207, -59, 152, 102, 4)
-	_covered_bank("HELIUM   1", -207, -157, 179, 5)
-	_covered_bank("HELIUM   2", -207, -212, 179, 5)
+	_field(-207, -190, 179, 122)
+	_title("CABIN", -245, -133, 66)
 	_field(206, -18, 177, 137)
 	_title("CRYOGENIC TANKS", 206, 36, 149)
-	_meter_case(206, -25, 154, 103, 4)
-	_covered_bank("CABIN FAN    /    HEATERS", 206, -119, 177, 6)
-	_covered_bank("GLYCOL PUMP", 206, -175, 177, 5)
-	_covered_bank("HIGH GAIN ANTENNA", 206, -231, 177, 4)
+	_field(206, -138, 177, 100)
+	_field(206, -235, 177, 78)
+	for x in [143, 269]:
+		_parts.block(Vector3(x, -235, 1.2), Vector3(26, 48, 2), FRAME)
+		for slot in 8:
+			_parts.block(Vector3(x, -252.5 + slot * 5, 2.4), Vector3(20, 2, 1), DARK)
 	_title("2", 0, -249, 172, 1, 11)
 
 
 func _electrical() -> void:
 	# Sheet 5. Fuel cell controls, DC instruments and communications.
 	_field(-159, 168, 249, 125)
-	_title("SPS PROPELLANT       FUEL CELL", -159, 216, 218)
-	_meter_case(-159, 157, 226, 86, 5)
+	_title("SPS", -229, 222, 79)
+	_title("FUEL CELLS", -107, 222, 117)
 	_field(-142, 62, 283, 80)
 	_title("FUEL CELLS", -199, 12, 151)
 	_field(-164, -51, 239, 96)
@@ -205,8 +188,11 @@ func _electrical() -> void:
 	_field(157, -86, 212, 158, GRAPHITE)
 	_title("DC VOLTS", 157, -16, 184)
 	_covered_bank("VOICE    /    S-BAND", -156, -137, 254, 8)
-	_covered_bank("TAPE RECORDER     /     PCM", -156, -200, 254, 8)
-	_covered_bank("AC INVERTER", 124, -200, 272, 7)
+	# Estimated feeder groups, with a white stem band visible when pulled.
+	_field(-156, -202, 254, 66)
+	_title("FUEL CELL FEEDS", -156, -180, 220)
+	_field(124, -202, 272, 66)
+	_title("MAIN BUS FEEDS", 124, -180, 238)
 	# The two unused AC instrument places have graduation marks and
 	# sealed sockets only. There are no simulated AC readings.
 	_field(90, 55, 146, 99)

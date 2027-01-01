@@ -26,6 +26,7 @@ extends Node3D
 ## reverses its pitch and yaw and keeps its roll: the inside view.
 const INSIDE_VIEW: Basis = Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1))
 
+const LmFace := preload("res://scenes/instruments/lm_fdai.gd")
 const CmFace := preload("res://scenes/instruments/cm_fdai.gd")
 
 @onready var _ball: MeshInstance3D = $Ball
@@ -36,7 +37,8 @@ func _ready() -> void:
 		CmFace.build(self, _ball)
 		Bus.subscribe("dyn.omega", _on_rates)
 	else:
-		_build_lm_ball()
+		LmFace.build(self, _ball)
+		Bus.subscribe("lm.dyn.omega", _on_lm_rates)
 	Bus.subscribe(channel, _on_attitude)
 
 
@@ -48,30 +50,13 @@ func _on_rates(rates: Variant) -> void:
 		$YawRate.position.x = travel.z
 
 
-func _build_lm_ball() -> void:
-	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode cull_back;
-varying vec3 p;
-void vertex() { p = normalize(VERTEX); }
-void fragment() {
-	// Ball +Y = "up" (away from nadir), +Z = nose direction in the reference frame.
-	float pitch = degrees(asin(clamp(p.y, -1.0, 1.0)));
-	float yaw = degrees(atan(p.x, p.z));
-	vec3 col = p.y > 0.0 ? vec3(0.55, 0.55, 0.58) : vec3(0.05, 0.05, 0.05);
-	float pl = abs(fract(pitch / 30.0 + 0.5) - 0.5) * 30.0;
-	float yl = abs(fract(yaw / 30.0 + 0.5) - 0.5) * 30.0 * cos(radians(pitch));
-	float line = 1.0 - min(smoothstep(0.0, 1.2, pl), smoothstep(0.0, 1.2, yl));
-	float horizon = 1.0 - smoothstep(0.0, 1.0, abs(pitch));
-	col = mix(col, vec3(0.95), max(line * 0.7, horizon));
-	ALBEDO = col;
-	ROUGHNESS = 0.4;
-}
-"""
-	var mat := ShaderMaterial.new()
-	mat.shader = sh
-	_ball.material_override = mat
+func _on_lm_rates(rates: Variant) -> void:
+	if rates is Vector3:
+		var crew := Fdai.crew_axes(rates, "lm")
+		var travel := (crew / deg_to_rad(2.0)).clampf(-1.0, 1.0) * LmFace.RATE_TRAVEL
+		$RollTape.position.x = travel.x
+		$PitchTape.position.y = travel.y
+		$YawTape.position.x = travel.z
 
 
 func _on_attitude(q: Variant) -> void:
