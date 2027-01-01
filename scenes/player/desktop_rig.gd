@@ -2,7 +2,8 @@
 ## parent). Left click actuates the control under the cursor (cycle); plain
 ## scroll pushes it up or down. Shift-scroll magnifies the view. Z inspects a
 ## pointed control, or the current look direction, and Z/Esc returns to the
-## original view. The "recenter" action (Home) resets the view.
+## original view. After landing, U leans back to look for Earth through
+## Eagle's overhead window. The "recenter" action (Home) resets the view.
 ## This desktop camera's FOV never changes the XR rig.
 ## Adapted from gemini-capsule at 40e449c (README.md lists the port). Its
 ## keyboard head movement is left out: W/A/S/D/Q/E fly the rotation
@@ -16,6 +17,7 @@ const NORMAL_FOV := 90.0
 const MIN_FOV := 12.0
 const INSPECTION_ZOOM := 2.5
 const WHEEL_ZOOM_STEP := 1.2
+const EarthSightline := preload("res://src/presentation/earth_sightline.gd")
 
 @export var look_sensitivity: float = 0.002
 @export var click_range: float = 1.5
@@ -24,6 +26,8 @@ const WHEEL_ZOOM_STEP := 1.2
 
 ## Seated-height calibration, metres above the design eye (same as the XR rig).
 var height_offset := 0.0
+var earth: MeshInstance3D
+var _earth_view := false
 var _yaw := 0.0
 var _pitch := 0.0
 var _captured := false
@@ -41,6 +45,7 @@ func _ready() -> void:
 
 func recenter() -> void:
 	_inspecting = false
+	_earth_view = false
 	_yaw = 0.0
 	_pitch = 0.0
 	_camera.position = Vector3(0, height_offset, 0)
@@ -91,25 +96,63 @@ func reset_zoom() -> void:
 	set_zoom_factor(1.0)
 
 
-## Checklist Find uses the installed touch centre and never moves the head,
-## the control, or the simulation. Repeated Finds retain the first view.
+func _earth_cabin() -> LmCabin:
+	if not is_inside_tree() or not is_instance_valid(earth) or not earth.is_visible_in_tree():
+		return null
+	var cabin := get_parent().get_parent() as LmCabin
+	if cabin == null or cabin.seat != "CDR" or not cabin.is_visible_in_tree() \
+			or not Bus.get_value("lm.dyn.landed", false) or Bus.get_value("lm.dyn.primary", "") != "moon":
+		return null
+	return cabin
+
+
+func _process(_delta: float) -> void:
+	# Changing station, vehicle, view or lifting off ends the temporary lean.
+	if _earth_view and _earth_cabin() == null:
+		end_inspection()
+
+
+## Take one sighting. Subsequent mouse look and zoom remain in the player's hands.
+func inspect_earth(zoom := 1.7) -> bool:
+	var cabin := _earth_cabin()
+	if cabin == null:
+		return false
+	var eye := EarthSightline.eye(cabin.to_local(earth.global_position))
+	if not eye.is_finite():
+		return false
+	_begin_inspection()
+	_earth_view = true
+	_camera.global_position = cabin.to_global(eye)
+	_look_along(to_local(earth.global_position) - _camera.position)
+	set_zoom_factor(zoom)
+	return true
+
+
+## Return from any overhead lean, then aim at the installed touch centre
+## from the station. Repeated Finds retain the first view.
 func focus_control(control: Node3D) -> bool:
 	if not is_instance_valid(control) or not control.is_inside_tree() \
 			or control.get_viewport() != get_viewport():
 		return false
 	var touch := control.get_node_or_null("Touch") as Node3D
 	var target := touch.global_position if touch else control.global_position
+	if _earth_view:
+		end_inspection()
 	var direction := to_local(target) - _camera.position
 	if direction.length_squared() < 0.000001:
 		return false
 	_begin_inspection()
+	_look_along(direction)
+	set_zoom_factor(INSPECTION_ZOOM)
+	return true
+
+
+func _look_along(direction: Vector3) -> void:
 	var horizontal := Vector2(direction.x, direction.z).length()
 	if horizontal > 0.000001:
 		_yaw = atan2(-direction.x, -direction.z)
 	_pitch = atan2(direction.y, horizontal)
 	_camera.rotation = Vector3(_pitch, _yaw, 0)
-	set_zoom_factor(INSPECTION_ZOOM)
-	return true
 
 
 func end_inspection() -> void:
@@ -120,6 +163,7 @@ func end_inspection() -> void:
 	_yaw = _saved_yaw
 	_pitch = _saved_pitch
 	_inspecting = false
+	_earth_view = false
 	_publish_inspection()
 
 
@@ -186,7 +230,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if get_viewport().gui_get_focus_owner():
 			return
-		if code == KEY_Z and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:
+		if code == KEY_U and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:
+			if _earth_view:
+				end_inspection()
+			elif not inspect_earth():
+				return
+			get_viewport().set_input_as_handled()
+		elif code == KEY_Z and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:
 			if _inspecting:
 				end_inspection()
 			else:

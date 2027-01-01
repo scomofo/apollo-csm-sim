@@ -263,7 +263,15 @@ headset, controllers, date and OpenXR runtime in
    window reflections leave the landing scale legible. On a separate
    powered descent check both eyes at the P64 window chevron, read ALT
    and RATE as the scales change, and watch the cross-pointers in P66.
-   Check the probe indication before the footpads touch.
+   Check the probe indication before the footpads touch. Watch the
+   shadow grow in the landing scale and the surface detail fade under
+   the dust. Pause and lean left and right. Check that rocks stay put
+   in both eyes, the dust stops moving and neither effect covers cabin
+   hardware. Resume through touchdown and check the small settling
+   motion for comfort. From LUNAR SURFACE, look through the overhead
+   window at the commander station. Try a slight lean inboard and aft
+   only if comfortable. U and the exterior orbit are desktop controls.
+   Record frame time and any hitches as terrain updates near the site.
 5. **Q4.** Compare the Earth, Moon, sky and terrain with a PC run.
    Confirm stereo readability and note visible judder or discomfort.
 6. Quit normally from the headset menu to write both files. Reconnect

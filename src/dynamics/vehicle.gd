@@ -25,7 +25,8 @@ var landed: bool = false
 var landed_pos: Vector3 = Vector3.ZERO
 var landed_q: Quaternion = Quaternion.IDENTITY
 ## Its touchdown: {"get_s", "vertical_mps" (down), "horizontal_mps",
-## "lat_deg", "lon_deg", "hard"}; empty until it lands.
+## "lat_deg", "lon_deg", "hard", "dps_thrust_n" (optional in old saves)}.
+## Empty until it lands.
 var touchdown: Dictionary = {}
 ## Landed, how long its engine has pushed it up harder than its weight, s.
 var lift_s: float = 0.0

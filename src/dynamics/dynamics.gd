@@ -537,6 +537,7 @@ func _check_surface() -> void:
 	var at := Bodies.fixed_to_selenographic(lm.landed_pos)
 	lm.touchdown = {"get_s": lm.traj.t, "vertical_mps": down, "horizontal_mps": across,
 		"lat_deg": at.x, "lon_deg": at.y,
+		"dps_thrust_n": float(Bus.get_value("lm.dps.thrust_n", 0.0)),
 		"hard": down > float(gear["vertical_max_mps"]) or across > float(gear["horizontal_max_mps"])}
 	Bus.set_value("lm.touchdown", lm.touchdown)
 	lm_touchdown.emit(lm.touchdown)

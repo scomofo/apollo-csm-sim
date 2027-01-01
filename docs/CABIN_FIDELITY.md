@@ -472,6 +472,67 @@ The recorded pilot inputs stop at the checkpoint. Pause with P if you
 need to inspect the controls before continuing. Older saves without radar
 measurements start with invalid flags until the next radar step.
 
+### Surface and touchdown
+
+![Eagle and its long shadow after landing, seen from the sunlit side](images/eagle_shadow.png)
+
+Start **Lunar surface** for a daylight inspection. On desktop, use **C**
+to cycle to chase view and right-drag around Eagle. Below 300 m the
+camera orbits 11.8 m from the centre of mass. Look for the four
+telescoping legs, three folded probes, ladder, porch and descent engine.
+On ascent the descent stage disappears when the simulator drops it.
+
+![A sheet of dust under Eagle at probe contact, before touchdown](images/eagle_probe.png)
+
+From a powered approach, watch the shadow move across the ground as
+the distance to the surface decreases. Sun direction, eclipse, height
+and attitude determine the projection. Small craters and stones
+stay in Moon-fixed coordinates as you change views. The rocks have
+geometry and cast local shadows. Smaller craters use shading. The
+radar and gear still use the mission height maps.
+
+Below 45 m of footpad clearance, descent thrust raises a shallow
+sheet of dust. Look for streaks sweeping outward and a loss of contrast
+behind the landing scale. Pause to freeze both the motion and the gear.
+The contact light comes on before the pads reach the ground. At impact
+the simulator records the remaining descent thrust. The dust fades
+over 0.85 s, with no exhaust sheet for an unpowered touchdown.
+
+![The commander's view in P68 after the dust clears](images/eagle_landed.png)
+
+The landing legs settle according to the recorded vertical speed at
+touchdown. In the example Apollo 11 flight the pads touched 2.10 s after
+the contact light. A 0.780 m/s descent gave 8.7 cm of compression over
+0.22 s. The viewpoint remains under player control as the terrain rises
+relative to the cabin. The model assumes constant deceleration of
+3.5 m/s² up to 36 cm of travel. A separate allowance of up to 60 cm per
+pad fits local slopes. These are visual estimates, as are the exterior
+dimensions, projected silhouette, soil detail and dust. They do not
+predict stability, rock strikes, damage or dust transport.
+
+![Earth through Eagle's overhead docking window](images/eagle_earth.png)
+
+In the landed **CDR** cabin, press **U** to lean toward the overhead
+docking window. Shift-scroll to magnify, then press **U**, **Z** or
+**Esc** to return. This points at the same Earth already in the scene.
+The lean requires a clear centreline within 50 cm of the design eye.
+In a headset, look up and move naturally. On this flight the centreline
+passes about 15 cm inboard and 41 cm aft of the commander.
+
+To reproduce these frames from the eight checkpoints above, run the
+[surface review](../tools/surface_review.gd) with a renderer.
+
+```sh
+godot --path . --disable-render-loop --fixed-fps 60 --resolution 1600x900 \
+  --rendering-driver opengl3 --rendering-method gl_compatibility \
+  --audio-driver Dummy tools/surface_review.tscn -- \
+  --saves=/tmp/eagle17 --out-dir=/tmp/eagle18
+```
+
+Add `--movie` after the output path for a sequence of 91 PNGs from probe
+contact at 25 frames per second. Each frame advances two physics ticks.
+Use a separate directory for the sequence.
+
 ## Repeat the comparison
 
 Use an imported Godot 4.4.1 checkout with a display. The CI
@@ -549,6 +610,13 @@ use `--phase=lunar_surface --yaw=-0.27 --pitch=-0.35` in the Eagle
 command, set `--out=/tmp/eagle/eagle-surface.png` and omit `--eagle-set`.
 
 ### Regression checks
+
+- [Ground](../tests/unit/test_lunar_ground.gd),
+  [surface effects](../tests/unit/test_lm_surface.gd),
+  [landing gear](../tests/unit/test_lm_gear.gd) and
+  [Earth sightline](../tests/unit/test_earth_sightline.gd) check rock
+  placement, sunlight, scale changes, probe motion, terrain fit, dust
+  decay, save replay and desktop inspection. Use OpenGL for pixel checks.
 
 - [Landing data](../tests/unit/test_lm_landing_data.gd),
   [instrument geometry](../tests/unit/test_lm_landing_display.gd),

@@ -350,6 +350,7 @@ event, rather than at a GET.
 | `[` `]`, P | Time rate slower/faster (1× to 10,000×), pause |
 | C | Window, chase or cabin view (Columbia's or Eagle's) |
 | Right-drag | Look around (window and chase views) |
+| U | At Eagle's landed commander station, lean to the overhead window for Earth. Shift-scroll magnifies. U, Z or Esc returns. |
 | In the cabin view: click, scroll | Work the control under the cursor: a click cycles a switch or presses a key, scrolling moves a switch up or down |
 | In the cabin view: right-click, Z, Home | Mouse look on and off; inspect the control under the cursor; recentre |
 | In the cabin view: M | Wrist menu: PAD requests, time rate, pause, recentre, eye height, seat (the couches, and the lower equipment bay with the optics), checklist, comfort aids, the sound's level, and FLIGHT, the flight menu |
@@ -1094,9 +1095,14 @@ flies free, **L** changes vehicles. The HUD becomes Eagle's:
   Control's LM PADs: DOI, PDI, ASCENT and CSI.
 - The FDAI, on Eagle's attitude and rates and its LGC's errors.
 
-The hand controllers fly its ACA and TTCA. The view is out of its
-forward windows, or a chase view above 40 km, and near the Moon the
-ground below Eagle is drawn from the same height maps its gear lands on.
+The hand controllers fly its ACA and TTCA. The desktop chase camera is
+available above 40 km and again below 300 m over the ground. Right-drag
+to orbit Eagle during the landing. From the commander's window, watch
+the shadow approach and the descent engine sweep dust across the site.
+Start at `lunar_surface` to inspect the landed vehicle or press U in
+the commander's cabin to look for Earth through the docking window.
+See the [surface and touchdown guide](docs/CABIN_FIDELITY.md#surface-and-touchdown)
+for pictures and a repeatable descent.
 
 **Eagle's cabin.** C's third view, and the only view in a headset, puts
 you standing at the commander's station in Eagle's cabin
@@ -1990,9 +1996,11 @@ ones:
   panels: the LGC's DSKY and the switches the LM's burns and landing
   need, with the abort guidance section's attitude hold and ΔV counter
   (Apollo 13's) but none of its guidance. The window view from Eagle is
-  from its centre of mass, and its chase view gives way to the window
-  view below 40 km, where a camera beside it would see the scaled Moon
-  from the wrong place.
+  from its centre of mass. From 40 km down to the last 300 m the chase
+  view uses the forward window because the Moon is drawn at a reduced
+  scale. The close chase camera uses full-scale terrain. The exterior,
+  small craters, rocks, shadows, dust and gear movement are estimates.
+  The original height maps still determine landing and radar returns.
 - **Eagle's cabin.** It is a blockout, like the CM's: the shell and the
   stations follow the LM in outline, and every panel position is
   estimated. The panels carry only the controls and displays the

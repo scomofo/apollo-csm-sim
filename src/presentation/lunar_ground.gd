@@ -7,7 +7,8 @@
 ## its height out (MIN_RING_M at the least), each farther out by the same
 ## factor, to past the horizon, where RELIEF_M of relief could still show
 ## above it. Its heights are Terrain.height()'s, the ones the LM's gear
-## lands on.
+## lands on. A separate surface adds rocks at low altitude. These visual
+## estimates and the shader's smaller craters never change Terrain.height().
 ##
 ## A grid is built on a worker thread for where the LM is, and the last
 ## one is drawn, in its place on the Moon, until the new one is ready. A
@@ -21,6 +22,7 @@
 class_name LunarGround
 extends MeshInstance3D
 
+const Relief := preload("res://src/presentation/lunar_relief.gd")
 const RINGS := 96
 const SEGMENTS := 96
 const MIN_RING_M := 2.0
@@ -43,6 +45,7 @@ var frame: Basis = Basis.IDENTITY
 var built_h: float = 0.0
 ## The drawn grid's points, in its axes (as build() returns them).
 var points: PackedVector3Array = PackedVector3Array()
+var _radii := PackedFloat64Array()
 
 var _material: ShaderMaterial
 var _task: int = -1
@@ -55,8 +58,13 @@ func _init() -> void:
 	visible = false
 
 
+## Soil and rocks share a material in the same metre grid.
+func set_effect(uniform_name: StringName, value: Variant) -> void:
+	_material.set_shader_parameter(uniform_name, value)
+
+
 func set_sun(direction: Vector3, fraction: float) -> void:
-	_material.set_shader_parameter("local_sun", Vector4(direction.x, direction.y, direction.z, fraction))
+	set_effect("local_sun", Vector4(direction.x, direction.y, direction.z, fraction))
 
 
 func _exit_tree() -> void:
@@ -106,6 +114,7 @@ func place(eye_mf: PackedFloat64Array, mf_to_view: Basis, s: float, at: Vector3 
 	var e := frame.transposed() * d
 	var b := mf_to_view * frame
 	transform = Transform3D(b * s, at - (b * e) * s)
+	set_effect("grid_eye", e)
 
 
 func _stale(eye_mf: PackedFloat64Array, h: float) -> bool:
@@ -124,11 +133,21 @@ func _apply(b: Dictionary) -> void:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b["arrays"])
 	m.surface_set_material(0, _material)
+	if not b["rocks"].is_empty():
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b["rocks"])
+		m.surface_set_material(1, _material)
+	set_effect("soil_chart", b["chart"])
 	mesh = m
 	centre = b["centre"]
 	frame = b["frame"]
 	built_h = float(b["h"])
 	points = b["arrays"][Mesh.ARRAY_VERTEX]
+	_radii = b["radii"]
+
+
+## The same interpolated soil height used to place the stones.
+func soil_height(point: Vector2) -> float:
+	return Relief.ring_height(points, _radii, SEGMENTS, point)
 
 
 ## Where the LM's centre of mass is in the Moon-fixed frame, in doubles:
@@ -171,7 +190,8 @@ static func ring_radii(h: float, r_ground: float) -> PackedFloat64Array:
 
 ## A grid around the Moon-fixed unit vector [param up] for an eye
 ## [param h] m above the ground: {"arrays": the mesh's, "centre": up,
-## "frame": its axes, "h": h}. Points are in the grid's axes (X up, Y
+## "frame": its axes, "h": h, "chart": the soil coordinates under the
+## eye, "rocks": the optional second surface}. Points are in the grid's axes (X up, Y
 ## east, Z north) from the reference sphere's point below the centre, and
 ## UV is each one's latitude and east longitude (rad). Point 0 is the
 ## centre, then ring by ring, each from east round through north.
@@ -231,7 +251,9 @@ static func build(up: PackedFloat64Array, h: float) -> Dictionary:
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	arrays[Mesh.ARRAY_INDEX] = _triangles()
 	var frame_mf := Basis(Vector3(up[0], up[1], up[2]), Vector3(ex, ey, 0.0), Vector3(nx, ny, nz))
-	return {"arrays": arrays, "centre": up, "frame": frame_mf, "h": h}
+	var chart := Relief.chart(lat0, lon0, h0)
+	var rocks := Relief.rocks(chart, h, pos, radii, SEGMENTS, uv[0])
+	return {"arrays": arrays, "centre": up, "frame": frame_mf, "h": h, "chart": chart, "rocks": rocks, "radii": radii}
 
 
 ## Each point's normal, across its neighbours out and round its ring.

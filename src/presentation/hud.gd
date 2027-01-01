@@ -22,7 +22,7 @@ L             fly the LM / the CSM, while the LM flies free
 [  ]  P       time rate slower / faster, pause
 C             window / chase / cabin view   (right-drag: look)
 Cabin view    click a control, scroll to move it; right-click: mouse look,
-              Z: inspect, Home: recentre, M: wrist menu
+              Z: inspect, U: Earth (landed CDR), Home: recentre, M: wrist menu
 O             the optics (sextant and telescope): W/S A/D move them,
               X MARK, Y MARK REJECT; flying the LM, the AOT: the LM
               turns on the ACA, X MARK X, Y MARK Y, Z REJECT,

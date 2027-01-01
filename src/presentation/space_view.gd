@@ -43,7 +43,9 @@ const LM_RENDER_MAX := 1000.0
 ## The LM's body axes in the render axes: +X (up) is +Y, +Y (right) is +X
 ## and +Z (forward, out of the windows) is -Z.
 const LM_BODY_TO_GODOT: Basis = Frames.LM_BODY_TO_GODOT
-## Below this height the LM's chase view gives way to its window view.
+const Gear := preload("res://src/presentation/lm_gear.gd")
+const Surface := preload("res://src/presentation/lm_surface.gd")
+## Between the orbital chase and the low surface view, use the window.
 const CHASE_MIN_ALT_M := 40000.0
 ## Below this height the LM's view draws the ground (LunarGround).
 const GROUND_MAX_ALT_M := 400000.0
@@ -57,8 +59,7 @@ const NEAR_MIN := 0.0005
 const CABIN_GROUND_M := 2.2
 const CABIN_CSM_M := 2.8
 ## How far from the camera the Sun casts shadows (m). Inside either craft only
-## the cabin itself, so its shell, at true scale, casts none on the ground
-## drawn at another [simplified: Eagle casts no shadow on the ground].
+## the cabin itself. The lunar surface uses a separate projected silhouette.
 const SHADOW_M := 100.0
 const CABIN_SHADOW_M := 3.0
 ## Above this height the sky is black.
@@ -90,6 +91,7 @@ var solar_visibility := 1.0
 var _last_sun := Vector3.ZERO
 var _last_visibility := -1.0
 var _last_eagle := false
+var _last_surface_chase := false
 var _last_bounce := 0.0
 var _window_normals: Array[Vector3] = []
 
@@ -98,6 +100,9 @@ var csm: Node3D
 var lm_free: Node3D
 ## The ground below the LM, drawn from it near the Moon.
 var ground: LunarGround
+var surface := Surface.new()
+var gear_stroke := 0.0
+var surface_chase := false
 ## 0 window, 1 chase, 2 cabin: the CM cabin (src/cabin/cm_cabin.gd) is
 ## drawn in place of the CM, or Eagle's in place of the LM, and the
 ## player's rig has the camera.
@@ -145,6 +150,7 @@ func _ready() -> void:
 	lm_free.visible = false
 	add_child(lm_free)
 	ground = LunarGround.new()
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
 	launch_ground = MeshInstance3D.new()
 	var plain := PlaneMesh.new()
@@ -231,9 +237,11 @@ func _lighting(inside: bool, sd: Vector3, to_earth: Vector3, to_moon: Vector3,
 		# At simultaneous transits use the larger occultation.
 		fraction = minf(visible_sun(to_earth, Bodies.R_EARTH, sd),
 			visible_sun(to_moon, moon_radius, sd))
-		if _last_eagle == eagle and is_equal_approx(_last_visibility, fraction) and \
+		if _last_eagle == eagle and _last_surface_chase == surface_chase and \
+				is_equal_approx(_last_visibility, fraction) and \
 				absf(_last_bounce - bounce) < 0.0001 and _last_sun.distance_squared_to(sun_body) < 0.00000001:
 			return
+	_last_surface_chase = surface_chase
 	_last_eagle = eagle
 	_last_bounce = bounce
 	_last_visibility = fraction if inside else -1.0
@@ -250,6 +258,12 @@ func _lighting(inside: bool, sd: Vector3, to_earth: Vector3, to_moon: Vector3,
 	sky_material.set_shader_parameter("sunlight", fraction)
 	if not inside:
 		environment.ambient_light_color = FILL
+		return
+	if surface_chase:
+		# The exterior sees a much larger solid angle of illuminated ground
+		# than either crew station. Preserve the dark sky above the terminator.
+		var fill := sqrt(bounce) * fraction
+		environment.ambient_light_color = Color(Color(0.025, 0.030, 0.042) + Color(0.75, 0.72, 0.67) * fill, 1.0)
 		return
 	if eagle:
 		var forward := maxf(0, sun_body.z)
@@ -403,21 +417,14 @@ func _build_csm() -> Node3D:
 ## model's axes. Its descent stage is the child "Descent".
 func _build_lm() -> Node3D:
 	var lm := Node3D.new()
-	var asc := MeshInstance3D.new()
-	var ab := BoxMesh.new()
-	ab.size = Vector3(2.8, 4.0, 4.0)
-	asc.mesh = ab
-	asc.material_override = _mat(Color(0.7, 0.7, 0.68), 0.5, 0.6)
-	asc.position = Vector3(5.0, 0, 0)
+	var asc := Node3D.new()
+	asc.name = "Ascent"
+	var desc := Gear.new()
+	asc.transform = _lm_docked()
+	desc.transform = asc.transform
 	lm.add_child(asc)
-	var desc := MeshInstance3D.new()
-	var db := BoxMesh.new()
-	db.size = Vector3(1.7, 4.2, 4.2)
-	desc.mesh = db
-	desc.material_override = _mat(Color(0.85, 0.65, 0.25), 0.9, 0.35)
-	desc.position = Vector3(7.3, 0, 0)
-	desc.name = "Descent"
 	lm.add_child(desc)
+	preload("res://src/presentation/lm_hull.gd").build(asc, desc)
 	return lm
 
 
@@ -550,6 +557,10 @@ func _process(_delta: float) -> void:
 	# From the LM near the Moon: the eye's height over the ground below it,
 	# the sphere through that ground, and the ground itself in its place.
 	var near_moon := from_lm and primary == "moon"
+	gear_stroke = Gear.drop_at(t)
+	surface_chase = false
+	var close := false
+	var centre_h := INF
 	var limb_radius := Bodies.R_MOON
 	var agl := INF
 	var s_moon := RENDER_DIST / to_moon.length()
@@ -558,7 +569,11 @@ func _process(_delta: float) -> void:
 	if near_moon:
 		var mf_to_view := eci_to_cabin * Bodies.moon_fixed(t)
 		var eye := LunarGround.lm_moon_fixed()
-		var off := mf_to_view.inverse() * eye_at
+		centre_h = LunarGround.height_over_ground(eye)
+		close = centre_h < Surface.LIMIT_M
+		surface_chase = close and view_mode == 1
+		var up := Vector3(eye[0], eye[1], eye[2]).normalized()
+		var off := mf_to_view.inverse() * eye_at - up * gear_stroke
 		eye = PackedFloat64Array([eye[0] + off.x, eye[1] + off.y, eye[2] + off.z])
 		agl = LunarGround.height_over_ground(eye)
 		var ground_r := sqrt(eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2]) - agl
@@ -568,7 +583,11 @@ func _process(_delta: float) -> void:
 		var local_radius := to_moon.length() - maxf(agl, 0.0)
 		limb_radius = lerpf(local_radius, Bodies.R_MOON, smoothstep(5000.0, 10000.0, agl))
 		_place(moon, eci_to_cabin * to_moon, ground_r)
-		if cabin_view:
+		if surface_chase:
+			# Keep terrain, pads and camera in true metres in the low chase.
+			ground_scale = 1.0
+			moon.visible = false
+		elif cabin_view:
 			ground_scale = maxf(s_moon, CABIN_GROUND_M / maxf(agl, 1.0))
 			# Low down, the sphere at its scale would come into the cabin.
 			if agl * s_moon < CABIN_GROUND_M:
@@ -594,7 +613,12 @@ func _process(_delta: float) -> void:
 	moon.basis = (eci_to_cabin * Basis(mf.y, mf.z, mf.x)).scaled(Vector3.ONE * moon.scale.x)
 	var sd := Bodies.sun_direction(t)
 	sun.basis = eci_to_cabin * Basis.looking_at(-sd, Vector3(0, 0, 1) if absf(sd.z) < 0.99 else Vector3(1, 0, 0))
-	_lighting(single, sd, to_earth, to_moon, cabin_view, limb_radius)
+	_lighting(single or close, sd, to_earth, to_moon, cabin_view or close, limb_radius)
+	if drawn and close and Bus.get_value("lm.dyn.config", "lm") == "lm":
+		surface.update(ground, eye_at, ground_scale, sun.basis.z, solar_visibility, centre_h, gear_stroke, t)
+	else:
+		surface.clear(ground)
+	(lm_free.get_node("Descent") as Gear).update_pose(t, surface.pad_offsets)
 	(earth_glow.material_override as ShaderMaterial).set_shader_parameter("sun_dir", eci_to_cabin * sd)
 	sky_material.set_shader_parameter("cabin_to_eci", eci_to_cabin.inverse())
 	# The day sky in the Earth's air: bluer the more air there is overhead
@@ -635,7 +659,7 @@ func _process(_delta: float) -> void:
 		var far := LM_RENDER_MAX
 		if cabin_view:
 			far = clampf(0.5 * agl * ground_scale, CABIN_CSM_M, LM_RENDER_MAX) if near_moon else LM_RENDER_MAX
-		elif near_moon:
+		elif near_moon and not surface_chase:
 			far = clampf(0.5 * agl * s_moon, 2.0 * camera.near, LM_RENDER_MAX)
 		_place_csm_from_lm(far, eye_at)
 		var lm_cfg := str(Bus.get_value("lm.dyn.config", "lm"))
@@ -704,6 +728,19 @@ func _lm_camera(body: Basis) -> void:
 	csm.visible = true
 	var up := body * Vector3(1, 0, 0)
 	var fwd := body * Vector3(0, 0, 1)
+	if surface_chase:
+		# Orbit the LM near touchdown without crossing the local ground
+		# even if the vehicle is pitched during the approach.
+		var r: Array = Bus.get_value("lm.dyn.r_m")
+		var zenith := eci_to_cabin * Vector3(r[0], r[1], r[2]).normalized()
+		var ahead := fwd.slide(zenith).normalized()
+		if ahead.length_squared() < 0.5:
+			ahead = up.slide(zenith).normalized()
+		var elevation := clampf(chase_pitch, -0.10, 1.35)
+		var offset := ahead.rotated(zenith, chase_yaw) * cos(elevation) + zenith * sin(elevation)
+		camera.transform = Transform3D(Basis.IDENTITY, offset * 11.8).looking_at(Vector3.ZERO, zenith)
+		camera.near = NEAR
+		return
 	if view_mode == 1 and float(Bus.get_value("lm.dyn.alt_m", 0.0)) >= CHASE_MIN_ALT_M:
 		var around := Basis(Vector3(1, 0, 0), chase_yaw) * Basis(Vector3(0, 1, 0), chase_pitch)
 		var off := body * (around * Vector3(0, 0, -1))

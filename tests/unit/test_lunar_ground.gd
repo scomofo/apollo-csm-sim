@@ -136,3 +136,77 @@ func _built(eye: PackedFloat64Array, h: float) -> bool:
 			return true
 		await wait_process_frames(1)
 	return false
+
+
+## Find a tall facet above the same small patch of mare on successive grids.
+func _crest(b: Dictionary, east: float) -> PackedFloat64Array:
+	var rocks: Array = b["rocks"]
+	var vertices: PackedVector3Array = rocks[Mesh.ARRAY_VERTEX]
+	var marks: PackedVector2Array = rocks[Mesh.ARRAY_TEX_UV2]
+	var top := 0.0
+	var p := Vector3.ZERO
+	for i in vertices.size():
+		if marks[i].y > top and Vector2(vertices[i].y + east, vertices[i].z).length() < 7.0:
+			top = marks[i].y
+			p = vertices[i]
+	assert_gt(top, 0.12, "a rock extending above the ground")
+	return _moon_fixed(b["centre"], b["frame"], p)
+
+
+func test_rocks_stay_on_the_moon_through_a_grid_rebuild_and_stop_at_altitude() -> void:
+	var b := LunarGround.build(_unit(_eye(LAT, LON, 5.0)), 5.0)
+	var moved := LunarGround.build(_unit(_eye(LAT, _east(2.0), 9.0)), 9.0)
+	var a := _crest(b, 0.0)
+	var c := _crest(moved, 2.0)
+	for i in 3:
+		assert_almost_eq(a[i], c[i], 0.02, "same crest within 2 cm in Moon-fixed axes")
+	var high := LunarGround.build(_unit(_eye(LAT, LON, 500.0)), 500.0)
+	assert_true(high["rocks"].is_empty(), "no extra geometry at altitude")
+
+
+func _mean_difference(a: Image, b: Image) -> float:
+	var delta := 0.0
+	for y in a.get_height():
+		for x in a.get_width():
+			delta += absf(a.get_pixel(x, y).r - b.get_pixel(x, y).r)
+	return delta / (a.get_width() * a.get_height())
+
+
+func test_sunlight_rotates_across_the_same_soil_after_a_grid_rebuild() -> void:
+	# The dummy renderer can check the light shared by rocks and soil,
+	# but only a real viewport can verify the resulting pixel changes.
+	var site := _eye(LAT, LON, 5.0)
+	ground.follow(site, 5.0, Basis.IDENTITY, 1.0)
+	ground.set_sun(Vector3.LEFT, 0.75)
+	assert_eq(ground.mesh.get_surface_count(), 2)
+	for i in 2:
+		var material := ground.mesh.surface_get_material(i) as ShaderMaterial
+		assert_eq(material.get_shader_parameter("local_sun"), Vector4(-1, 0, 0, 0.75))
+	if DisplayServer.get_name() == "headless":
+		return
+	var vp := SubViewport.new()
+	vp.size = Vector2i(160, 160)
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child_autofree(vp)
+	var camera := Camera3D.new()
+	camera.set_orthogonal(12.0, 0.05, 16.0)
+	vp.add_child(camera)
+	ground.reparent(vp)
+	var turn := Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP) * ground.frame.transposed()
+	var samples: Array[Image] = []
+	for i in 3:
+		if i == 1:
+			ground.follow(_eye(LAT, _east(2.0), 5.0), 5.0, turn, 1.0)
+		# Hold the camera over the same patch as the underlying grid moves.
+		ground.place(site, turn, 1.0)
+		ground.set_sun(Vector3(-1 if i == 2 else 1, 0, 0.2).normalized(), 1.0)
+		await get_tree().process_frame
+		RenderingServer.force_draw()
+		RenderingServer.force_draw()
+		samples.append(vp.get_texture().get_image())
+	var drift := _mean_difference(samples[0], samples[1])
+	var light := _mean_difference(samples[1], samples[2])
+	gut.p("Soil brightness change on recenter %.4f, on sun reversal %.4f" % [drift, light])
+	assert_lt(drift, 0.02, "the detail stays in place")
+	assert_gt(light, maxf(0.02, 3.0 * drift), "the terrain responds to the Sun")

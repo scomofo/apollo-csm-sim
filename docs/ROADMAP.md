@@ -673,8 +673,9 @@ Slice 3f's second part puts the player in Eagle:
   LGC's errors. The hand controllers fly its ACA and TTCA, about and
   along its axes.
 - **The view from Eagle** is out of its forward windows, or a chase view
-  above 40 km. Near the Moon the ground below the LM, drawn from the
-  height maps (`src/presentation/lunar_ground.gd`), takes the place of
+  above 40 km. [Close chase](CABIN_FIDELITY.md#surface-and-touchdown)
+  also works within 300 m of the ground. The terrain drawn from the
+  height maps (`src/presentation/lunar_ground.gd`) takes the place of
   the Moon's sphere. The sphere's flat facets lie up to 2 km under the
   surface they stand for, and within 1,927 m of the site the LM is inside
   the sphere, so the Moon wasn't drawn at all. The ground is a grid of
