@@ -56,7 +56,13 @@ static func _surface(mat: StandardMaterial3D, finish: String) -> StandardMateria
 
 
 static func fabric(colour: Color) -> StandardMaterial3D:
-	return _surface(_plain(colour, 0.92), "weave")
+	var cloth := _surface(_plain(colour, 0.95), "weave")
+	cloth.metallic_specular = 0.24
+	# Soft highlights at grazing angles on the cloth fibres.
+	cloth.rim_enabled = true
+	cloth.rim = 0.15
+	cloth.rim_tint = 0.82
+	return cloth
 
 
 static func get_material(role: String) -> Material:
@@ -86,9 +92,9 @@ static func _built(role: String) -> Material:
 		"cable":
 			return _batch("paint", 0.0, 0.91)
 		"cm_enamel":
-			return _surface(_metal(Color("717c88"), 0.0, 0.68), "paint")
+			return _surface(_metal(Color("7a8493"), 0.025, 0.73), "paint")
 		"cm_fittings":
-			return _batch("paint", 0.045, 0.64)
+			return _batch("paint", 0.065, 0.70)
 		"bezel":
 			return _surface(_metal(Color(0.15, 0.16, 0.18), 0.48, 0.45), "metal")
 		"wall":

@@ -22,7 +22,8 @@ func test_sidewall_triangles_clear_the_panel_controls_and_window_views() -> void
 		seats[panel] = CmCabin.AUX[panel].seat
 	for item: Node3D in cabin.items.values():
 		var eye: Vector3 = CmCabin.SEATS[seats[item.get_meta("row").panel]]
-		assert_false(_blocked(faces, eye, cabin.to_local(item.global_position)), item.name)
+		for offset: float in [-0.032, 0.0, 0.032]:
+			assert_false(_blocked(faces, eye + Vector3.UP * offset, cabin.to_local(item.global_position)), item.name)
 	for side in ["Left", "Right"]:
 		var eye := CmCabin.EYE_CDR if side == "Left" else CmCabin.EYE_LMP
 		for offset in [-0.032, 0.032]:
@@ -133,3 +134,62 @@ func _centre(points: PackedVector3Array, first: int, n: int) -> Vector3:
 	for i in range(first, first + n):
 		p += points[i]
 	return p / n
+
+
+## The hose assembly and walls are all in body axes. A box per face
+## also tests panel corners with a long edge straddling the hose run.
+func test_both_outboard_bays_clear_the_parked_suit_hoses() -> void:
+	var cabin := CmCabin.new()
+	add_child_autofree(cabin)
+	var hoses := cabin.get_node("CrewServices/Sleeves") as MeshInstance3D
+	var zone := hoses.get_aabb().grow(0.05)
+	for side in ["LeftSidewall", "RightSidewall"]:
+		for batch: MeshInstance3D in cabin.get_node(side).get_children():
+			var points := batch.mesh.get_faces()
+			var overlaps := 0
+			for i in range(0, points.size(), 3):
+				var box := AABB(points[i], Vector3.ZERO).expand(points[i + 1]).expand(points[i + 2])
+				if zone.intersects(box):
+					overlaps += 1
+			assert_eq(overlaps, 0, "%s %s leaves 50 mm around the sleeves" % [side, batch.name])
+
+
+## Return the visible height in the tangent frame, in mm. Work in mm
+## so small holes and latch tips survive the triangle hit tolerance.
+func _visible_height(points: PackedVector3Array, mount: Transform3D, x: float, y: float) -> float:
+	var front := mount * (Vector3(x, y, 100) * 0.001)
+	var back := mount * (Vector3(x, y, -10) * 0.001)
+	var highest := -INF
+	for i in range(0, points.size(), 3):
+		var hit: Variant = Geometry3D.segment_intersects_triangle(front * 1000, back * 1000,
+			points[i] * 1000, points[i + 1] * 1000, points[i + 2] * 1000)
+		if hit != null:
+			highest = maxf(highest, 100 - (front * 1000).distance_to(hit))
+	return highest
+
+
+func test_port_slots_and_starboard_lockers_have_real_depth() -> void:
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var walls := Wall.new()
+	walls.build(root)
+	for side in ["Left", "Right"]:
+		var surface := root.get_node(side + "Sidewall/Equipment") as MeshInstance3D
+		var faces := surface.mesh.get_faces()
+		walls._side = -1 if side == "Left" else 1
+		var shelf := walls._bay_mount(Wall.COVER_X, Wall.SHELF_ANGLE, 0.023)
+		var door := walls._bay_mount(Wall.COVER_X, Wall.COVER_ANGLE, 0.037)
+		if side == "Left":
+			for y in [-30, -10, 10, 30]:
+				var web := _visible_height(faces, shelf, 0, y)
+				var hole := _visible_height(faces, shelf, 10, y)
+				assert_between(hole, 13.9, 14.1)
+				assert_gt(web - hole, 10.0, "perforated strip returns to a darker back")
+			assert_gt(_visible_height(faces, door, -56, 28), _visible_height(faces, door, -56, 16) + 2,
+				"recessed centre of the fastener")
+		else:
+			var lid := _visible_height(faces, shelf, 10, 30)
+			assert_between(lid, 67.9, 68.1)
+			assert_gt(_visible_height(faces, shelf, 127, 6), lid + 12, "retaining clip over the lid")
+			assert_gt(_visible_height(faces, door, 83, 44), 64.9, "folded catch stands proud of the door")
+			assert_lt(_visible_height(faces, door, 83, 27), 40.0, "space between its arms")

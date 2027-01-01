@@ -50,9 +50,11 @@ to see the two fabric suit hoses and the communications lead. From the
 centre couch, look up past the inclined console to the handholds between
 the two triangular windows. Set **FLOOD LIGHTS** to
 DIM and switch **UTILITY** on at panel 15 to light the commander's work
-area. In the lower bay, the star card above the eyepieces lists the
-navigation codes. See [how we measured Columbia](docs/CM107_CALIBRATION.md)
-for the Smithsonian scan comparison.
+area. As you move your head, watch the window reflections shift across
+the glass of the attitude indicator. In the lower bay, use the star card
+to find a target and compare the telescope and sextant views. See
+[how we measured Columbia](docs/CM107_CALIBRATION.md) for the Smithsonian
+scan comparison.
 
 ![The checklist card with the TEI PAD and CAPCOM, and the wrist menu](docs/images/cabin_checklist.png)
 
@@ -1854,8 +1856,10 @@ ones:
   the docked LM in the way; the sextant's landmark line shows only the
   Earth and the Moon. The telescope names its stars, which the flown one
   didn't; NAMES turns that off. P22's landmark is ringed, since the
-  view's Moon is a plain disc. In the cabin the eyepieces are one
-  screen on the lower equipment bay. The LM's AOT shows the same sky,
+  view's Moon is a plain disc. In the lower bay the telescope and sextant
+  have separate eyecups. Each field appears at the lens surface. Moving
+  your head changes the view of the rim, with no optical collimation or
+  focus adjustment. The LM's AOT shows the same sky,
   without the LM's own structure or the docked CSM in its fields, or the
   sunlight that washed out its rear detents on the surface. Its pair of
   spirals is drawn as a double line, its reticle knob is a rocker that

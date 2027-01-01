@@ -1,10 +1,11 @@
 ## LEB 122, millimetres in the navigator's frame. NASM2013-02663 shows
 ## the bronze oval around the paired eyepieces, flanking supports, ribbed
 ## port cover and starboard equipment racks. Dimensions, colours and trim
-## are estimates adapted to the existing shared SCT/SXT viewing surface.
+## are estimates. Each instrument has its own live circular focal plane.
 ## CockpitLayout retains the instruments, switches, DSKY and touch areas.
 extends RefCounted
 
+const Eyepiece := preload("res://scenes/instruments/optics_eyepiece.gd")
 const Fittings := preload("res://scenes/controls/cm_hardware.gd")
 const BLACK := Color("101217")
 const RUBBER := Color("28262a")
@@ -17,6 +18,7 @@ const BUFF := Color("ded2b7")
 const TAPE := Color("b79866")
 
 static var _meshes := {}
+static var _casting: StandardMaterial3D
 var _face: Fittings
 var _frame := Fittings.new()
 var _hardware := Fittings.new()
@@ -39,7 +41,13 @@ func build(console) -> void:
 			"PortBay": _rack(-1).mesh(), "StarboardBay": _rack(1).mesh(),
 			"StowagePocket": _pocket()}
 	_star_card(_install(mount, "NavigationFrame"))
-	_install(mount, "OpticsHardware", "bare_alloy")
+	# The anodized casting is less reflective than the bare rails.
+	# Keep the panel light from washing out the marks between the bores.
+	if _casting == null:
+		_casting = CabinMaterials.get_material("bare_alloy").duplicate()
+		_casting.roughness = 0.68
+		_casting.metallic = 0.53
+	_install(mount, "OpticsHardware").material_override = _casting
 	_install(mount, "StowagePocket", "liner")
 	for side in [-1, 1]:
 		var batch := _install(mount, "PortBay" if side < 0 else "StarboardBay")
@@ -92,7 +100,7 @@ func _controls(console) -> void:
 		for i in range(1, 7 - row):
 			var x := -235.0 + i * 256.0 / (7 - row)
 			_face.block(Vector3(x, y - 5, 4), Vector3(2, 22, 8), IRON, 0.65, 0, ALLOY)
-	# Fixed instrument identification, separate from the live angle strip.
+	# Fixed instrument identification, separate from the live windows.
 	_face.block(Vector3(-107, -178, 1.5), Vector3(95, 38, 2.5), RUBBER, 1)
 	console._title("122", -107, -178, 72, 3, 10)
 	for i in 2:
@@ -102,66 +110,52 @@ func _controls(console) -> void:
 		console._title(["SCT    1X", "SXT    28X"][i], x, -186, 62, 3, 4)
 		for s in [-1, 1]:
 			_face.screw(Vector3(x + 34 * s, -178, 2.8), 0.71 * s)
+	for side: int in [-1, 1]:
+		var x := -90 + side * 85
+		_face.block(Vector3(x, 200, 11), Vector3(66, 14, 5), RUBBER, 1)
+		console._title("SCT   60°" if side < 0 else "SXT   1.8°", x, 200, 38, 13.8, 5.2)
 
 
 func _optics() -> void:
-	# OpticsView places the centres at (160,174), (480,174) on a 640 by
-	# 360 texture. Keep the top identifiers and the angle strip clear.
-	var cy := 123.16667
-	# Fill between the two openings with a continuous brass web. Follow
-	# the inner semicircles out from their common waist in both directions.
-	for s in [-1, 1]:
-		var prev := PackedVector3Array()
-		for i in 21:
-			var a := PI * 0.5 * i / 20.0
-			var dx := 85.0 - 84.1 * cos(a)
-			var y: float = cy + s * 84.1 * sin(a)
-			var edge := PackedVector3Array([Vector3(-90 - dx, y, 4.55), Vector3(-90 + dx, y, 4.55)])
-			if i > 0:
-				var patch := PackedVector3Array([prev[0], prev[1], edge[1], edge[0]])
-				if s < 0:
-					patch.reverse()
-				_hardware._lid(patch, BRASS)
-			prev = edge
-	for x in [-175, -5]:
-		# The casting wraps around the outer edge of each barrel.
-		var side := -1 if x < -90 else 1
-		var inner := PackedVector3Array()
-		var outer := PackedVector3Array()
-		for i in 80:
-			var axis := Vector2.from_angle(i * TAU / 80)
-			var width := 84.8 + 2.9 * maxf(axis.x * side, 0)
-			inner.append(Vector3(x + 84.0 * axis.x, cy + 84.0 * axis.y, 4.4))
-			outer.append(Vector3(x + width * axis.x, cy + 84.25 * axis.y, 4.4))
-		_hardware._join(outer, inner, BRASS)
-		_eyecup(Vector2(x, cy))
-		for sy in [-1, 1]:
-			for sx in [-1, 1]:
-				var at := Vector2(x + 68 * sx, cy + 65 * sy)
-				_hardware.turned([[6, 4], [6, 5, IRON], [5, 6, BRASS, BUFF]], 10, at)
-				_hardware.screw(Vector3(at.x, at.y, 6), 0.73 * sx + sy)
-	for sy in [-1, 1]:
-		var centre := Vector2(-90, cy + 62 * sy)
-		_hardware.turned([[11, 4.5], [11, 6, RUBBER], [10, 7, ALLOY], [8, 7, BRASS], [7, 6, IRON]], 16, centre)
-		_hardware.screw(Vector3(centre.x, centre.y, 6), 0.64 * sy)
-
-
-## The tapered barrels point at the design eye 480 mm from the panel.
-## The clear bore has an extra 1.45 mm beyond the 80.75 mm field radius
-## at the screen. This covers perspective across a 64 mm stereo baseline.
-func _eyecup(centre: Vector2) -> void:
-	var previous := PackedVector3Array()
-	for step in [[85, 4.15], [85, 5.5, BRASS], [84.4, 6.2, BRASS, BUFF],
-			[84.4, 9.8, RUBBER], [84.9, 10.4, IRON], [84.9, 14, RUBBER],
-			[84.1, 15, ALLOY, BUFF], [82.9, 15, RUBBER], [82.2, 13.8, BLACK],
-			[82.2, 4.1, BLACK]]:
+	# The bronze casting sits on a dark perimeter gasket. Wrap the
+	# chamfer around both semicircular ends in one continuous profile.
+	var last := PackedVector3Array()
+	for step in [[90, 0], [90, 4, BLACK], [88, 6, IRON], [85, 6, IRON],
+			[85, 8, BRASS], [83, 10, BRASS, BUFF]]:
 		var ring := PackedVector3Array()
-		for i in 80:
-			var p := (centre + Vector2.from_angle(i * TAU / 80) * float(step[0])) * ((480 - float(step[1])) / 476)
-			ring.append(Vector3(p.x, p.y, step[1]))
-		if not previous.is_empty():
-			_hardware._join(previous, ring, step[2], step[3] if step.size() > 3 else Color.TRANSPARENT, 0.7)
-		previous = ring
+		for side: int in [1, -1]:
+			for j in 21:
+				var d := Vector2.from_angle(PI * (j / 20.0 - 0.5)) * side
+				ring.append(Vector3(-90 + side * 82 + d.x * step[0], 120 + d.y * step[0], step[1]))
+		if not last.is_empty():
+			_hardware._join(last, ring, step[2], step[3] if step.size() > 3 else Color.TRANSPARENT)
+		last = ring
+	_hardware._lid(last, BRASS)
+	for i in Eyepiece.ROWS_MM.size():
+		var y: float = 120 + Eyepiece.ROWS_MM[i]
+		_hardware.block(Vector3(-90, y + 5.5, 11), Vector3(60, 34, 5), RUBBER, 2)
+		_hardware.block(Vector3(-90, y, 13), Vector3(54, 17, 2), BLACK)
+	for side: int in [-1, 1]:
+		for j in range(1, 8):
+			var a := PI * (j / 8.0 - 0.5)
+			var point := Vector2(-90, 120) + side * (Vector2(82, 0) + Vector2.from_angle(a) * 80.5)
+			_fastener(point, 10, 2.2)
+		for i in 2:
+			_fastener(Vector2(-90 + side * 35, 120 + (2 * i - 1) * 67), 10, 3.1)
+	for x: float in Eyepiece.CENTRES_MM:
+		var p := Vector2(-90 + x, 120)
+		# Wide mounting feet, a stepped seal, and two radial hold-downs.
+		_hardware.turned([[52, 9], [52, 11, IRON], [51, 13, ALLOY, BUFF],
+			[48, 13, IRON], [48, 10, BLACK]], 40, p, false)
+		for side: int in [-1, 1]:
+			var lug := p + Vector2(0, side * 59).rotated(0.27 if x < 0 else -0.27)
+			_hardware.turned([[10, 9.5], [10, 14, IRON], [8, 16, BRASS]], 12, lug)
+			_fastener(lug, 16, 5)
+
+
+func _fastener(at: Vector2, z: float, radius: float) -> void:
+	_hardware.turned([[radius, z - 0.3], [radius * 0.86, z + 1.2, BUFF]], 8, at)
+	_hardware.stroke(Vector3(at.x, at.y, z + 1.24), Vector2(radius * 1.3, 0.75), IRON, 0.12 * at.x)
 
 
 func _structure() -> void:

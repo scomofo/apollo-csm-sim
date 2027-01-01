@@ -9,11 +9,11 @@ const ALLOY := Color("b5b5aa")
 const SILVER := Color("e2dfd4")
 const STEEL := Color("686965")
 const DARK := Color("312f2b")
-const CANVAS := Color("cabda8")
+const CANVAS := Color("cfbfac")
 const PIPING := Color("eedec6")
 const SEAM := Color("957b63")
-const STRAP := Color("9c4422")
-const BINDING := Color("d4905b")
+const STRAP := Color("893420")
+const BINDING := Color("bc825d")
 const SIDES := [-1.0, 1.0]
 const THIGH := Vector3(0.8, 0, 0.6)
 const CALF := Vector3(-0.28, 0, 0.96)
@@ -25,6 +25,11 @@ const HEEL := KNEE + CALF * 287
 # three stations reuse both meshes, leaving the individual seats cullable.
 static var _cache := {}
 static var _weave: StandardMaterial3D
+# Two millimetres per texel across the back cushion. Project the
+# stationary webbing path onto this surface only.
+const BACK_ORIGIN := Vector2(272, 392)
+const BACK_SPAN := Vector2(544, 696)
+var _contact: Image
 var _cloth := SurfaceTool.new()
 var _metal := SurfaceTool.new()
 
@@ -36,8 +41,15 @@ func build(cabin: Node3D) -> void:
 		_weave.vertex_color_is_srgb = true
 		_cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_metal.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_contact = Image.create(int(BACK_SPAN.x / 2), int(BACK_SPAN.y / 2), false, Image.FORMAT_R8)
+		_contact.fill(Color.WHITE)
 		_cushions()
 		_harness()
+		_contact.generate_mipmaps()
+		_weave.ao_enabled = true
+		_weave.ao_on_uv2 = true
+		_weave.ao_texture = ImageTexture.create_from_image(_contact)
+		_weave.ao_light_affect = 0.82
 		_frame()
 		_cloth.index()
 		_cloth.generate_normals()
@@ -58,7 +70,7 @@ func build(cabin: Node3D) -> void:
 # Dimensions below in mm. Each closed section runs from left to right
 # across the front, returning along the underside. Dark piping follows
 # the crease in the cloth. Both ends turn under the supporting frame.
-func _loft(rows: Array, colours: PackedColorArray) -> void:
+func _loft(rows: Array, colours: PackedColorArray, back := false) -> void:
 	var count := colours.size()
 	for i in range(1, rows.size()):
 		var a: PackedVector3Array = rows[i - 1]
@@ -67,19 +79,41 @@ func _loft(rows: Array, colours: PackedColorArray) -> void:
 			var k := (j + 1) % count
 			for p in [j, count + j, count + k, j, count + k, k]:
 				_cloth.set_color(colours[p % count])
-				_cloth.add_vertex((a[p] if p < count else b[p - count]) * 0.001)
+				_vertex(a[p] if p < count else b[p - count], back)
 	for end in [0, -1]:
 		var ring: PackedVector3Array = rows[end]
 		for i in range(1, count - 1):
 			for j in ([0, i, i + 1] if end == 0 else [0, i + 1, i]):
 				_cloth.set_color(colours[j])
-				_cloth.add_vertex(ring[j] * 0.001)
+				_vertex(ring[j], back)
+
+
+func _vertex(p: Vector3, back: bool) -> void:
+	_cloth.set_uv2((Vector2(p.y, p.z) + BACK_ORIGIN) / BACK_SPAN if back else Vector2.ZERO)
+	_cloth.add_vertex(p * 0.001)
+
+
+func _webbing_contact(path: PackedVector3Array, width: float) -> void:
+	var radius := width * 0.25
+	var reach := Vector2.ONE * (radius + 10.0)
+	for i in range(1, path.size()):
+		var a := (Vector2(path[i - 1].y, path[i - 1].z) + BACK_ORIGIN) * 0.5
+		var b := (Vector2(path[i].y, path[i].z) + BACK_ORIGIN) * 0.5
+		var lo := Vector2i((a.min(b) - reach).floor()).max(Vector2i.ZERO)
+		var hi := Vector2i((a.max(b) + reach).ceil()).min(_contact.get_size())
+		for y in range(lo.y, hi.y):
+			for x in range(lo.x, hi.x):
+				var p := Vector2(x + 0.5, y + 0.5)
+				var dist := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
+				var light := lerpf(0.32, 1.0, smoothstep(radius - 3.0, radius + 10.0, dist))
+				if light < _contact.get_pixel(x, y).r:
+					_contact.set_pixel(x, y, Color(light, 0, 0))
 
 
 # Stations give distance along the pad, half width, crown height, and
 # edge bolster height above the crown. The transverse sections sag at
 # centre, then roll over a seam to meet the darker underside.
-func _pad(origin: Vector3, along: Vector3, rows: Array, dark := false) -> void:
+func _pad(origin: Vector3, along: Vector3, rows: Array, dark := false, back := false) -> void:
 	var face := Vector3.UP.cross(along)
 	var sections := []
 	var colours := PackedColorArray()
@@ -98,11 +132,17 @@ func _pad(origin: Vector3, along: Vector3, rows: Array, dark := false) -> void:
 				[0.947, h + rise, PIPING], [0.968, h + rise, PIPING],
 				[0.995, h + rise - 5, CANVAS], [1.0, 3, SEAM],
 				[0.92, -5, SEAM], [-0.92, -5, SEAM]]:
-			cross.append(p + Vector3.UP * w * pair[0] + face * pair[1])
+			# Compression folds get stronger towards the bound edges.
+			# Keep the crown and the fastener rows at their design height.
+			var u: float = pair[0]
+			var wrinkle := sin(p.z * 0.092 + p.x * 0.031 + u * 8.0) * sin(p.z * 0.044 + u * 2.0)
+			var rise_mm := 3.8 * wrinkle * smoothstep(0.50, 0.87, absf(u)) if pair[1] > 4 and not dark else 0.0
+			cross.append(p + Vector3.UP * w * u + face * (pair[1] + rise_mm))
 			if sections.is_empty():
-				colours.append(pair[2] if not dark else Color(pair[2]).darkened(0.77))
+				var shade := 0.15 * smoothstep(0.60, 0.94, absf(u)) if pair[2] == CANVAS else 0.0
+				colours.append(Color(pair[2]).darkened(0.77 if dark else shade))
 		sections.append(cross)
-	_loft(sections, colours)
+	_loft(sections, colours, back)
 
 
 # A three-dimensional ribbon with a woven selvedge and a darker return
@@ -110,7 +150,8 @@ func _pad(origin: Vector3, along: Vector3, rows: Array, dark := false) -> void:
 func _belt(path: PackedVector3Array, width: float, normal := Vector3.RIGHT) -> void:
 	var sections := []
 	var edge := STRAP.darkened(0.35)
-	var colours := PackedColorArray([edge, BINDING, STRAP, STRAP, BINDING, edge, edge, edge])
+	var colours := PackedColorArray([edge, BINDING, STRAP.darkened(0.18), STRAP,
+		BINDING, edge, edge, edge])
 	for i in path.size():
 		var tangent := (path[mini(i + 1, path.size() - 1)] - path[maxi(0, i - 1)]).normalized()
 		var across := tangent.cross(normal).normalized()
@@ -149,7 +190,7 @@ func _cushions() -> void:
 		[-200, 260, 37, 16], [-164, 256, 36, 15], [-110, 253, 35, 17],
 		[-45, 246, 34, 16], [32, 242, 35, 17], [104, 242, 38, 18],
 		[174, 241, 37, 16], [240, 237, 32, 16], [270, 226, 26, 15],
-		[285, 215, 18, 10], [288, 212, 13, 4]])
+		[285, 215, 18, 10], [288, 212, 13, 4]], false, true)
 	# Split folds at hip and knee. The lower canvas is narrower than
 	# the seat pan, with a gap before the independently formed footplates.
 	_pad(HIP, THIGH, [[24, 195, 19, 6], [34, 212, 40, 12], [65, 220, 42, 14],
@@ -283,6 +324,7 @@ func _harness() -> void:
 			Vector3(536, side * 59, 86), Vector3(547, side * 43, 126),
 			Vector3(548, side * 29, 150)])
 		_belt(path, 41)
+		_webbing_contact(path, 41)
 		_fold(side)
 		_slide(slide, Vector3.BACK)
 		# Lap webbing rides over the two edges of the canvas and
@@ -293,6 +335,7 @@ func _harness() -> void:
 			Vector3(532, side * 120, 205), Vector3(545, side * 79, 195),
 			Vector3(548, side * 40, 186)])
 		_belt(lap, 45)
+		_webbing_contact(lap, 45)
 		_slide(lap[5], Vector3(0, -side, -0.22).normalized())
 		_rod(lap[0] - Vector3.BACK * 30, lap[0] + Vector3.BACK * 30, 22, ALLOY)
 	# Interlocking metal tongues under the centre release.
@@ -333,4 +376,4 @@ func _fold(side: float) -> void:
 		var strip := (b - a).cross(Vector3.RIGHT).normalized() * 0.7
 		for p in [a - strip, b - strip, b + strip, a - strip, b + strip, a + strip]:
 			_cloth.set_color(Color("deb693"))
-			_cloth.add_vertex(p * 0.001)
+			_vertex(p, false)

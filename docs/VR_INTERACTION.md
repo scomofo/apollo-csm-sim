@@ -83,9 +83,11 @@ the SPS THRUST ON lamp, the launch's lamps (the LV ENG lights, LIFTOFF,
 S-II SEP, and the EDS's ABORT, LV RATE and LV GUID), the DSKY's display and the optics' eyepieces show
 their Bus channels and take no input, and so do Eagle's range, range
 rate and thrust readouts, LUNAR CONTACT lamps and caution and warning
-lights (LGC, ISS, DES QTY, DES REG, RCS A and B REG). The eyepieces are one
-screen on the lower equipment bay, the telescope's view beside the
-sextant's [simplified: the crew looked into two eyepieces].
+lights (LGC, ISS, DES QTY, DES REG, RCS A and B REG). In the lower bay
+the telescope sits on the left and the sextant on the right. They share
+one viewport with the three readouts between the eyecups. Loss of system
+power stops the drive and blanks those readouts. The passive fields
+continue to show the sky along the last selected line of sight.
 
 Rules:
 

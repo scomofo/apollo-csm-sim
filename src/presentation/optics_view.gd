@@ -106,7 +106,8 @@ func _draw() -> void:
 		str(Bus.get_value("optics.mode", "")).to_upper()], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.85, 0.85, 0.85))
 
 
-func _field(c: Vector2, r: float, fov: float, axes: Array, near: Array, named: bool, landmark: Array = []) -> void:
+func _field(c: Vector2, r: float, fov: float, axes: Array, near: Array, named: bool,
+		landmark: Array = [], crosshair_width := 1.0) -> void:
 	draw_circle(c, r, SKY)
 	var half := deg_to_rad(fov) / 2.0
 	var los: Vector3 = axes[2]
@@ -121,7 +122,11 @@ func _field(c: Vector2, r: float, fov: float, axes: Array, near: Array, named: b
 	# Reticle: crosshairs with a gap at the centre, where the star is set.
 	var gap := r * 0.06
 	for dir in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-		draw_line(c + dir * gap, c + dir * r, RETICLE, 1.0)
+		# Wider strokes in the downsampled eyepieces. A dark keyline
+		# keeps the reticle distinct against the illuminated lunar disk.
+		if crosshair_width > 1.0:
+			draw_line(c + dir * gap, c + dir * r, SKY, crosshair_width + 2.0)
+		draw_line(c + dir * gap, c + dir * r, RETICLE, crosshair_width)
 	# The stars, but not behind the Earth or the Moon; bigger in the
 	# sextant's magnified view.
 	var grow := 1.6 if fov < 10.0 else 1.0

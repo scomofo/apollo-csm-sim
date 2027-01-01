@@ -173,9 +173,19 @@ At **LEB**, look above the lamp for the 37 navigation star codes. The
 card uses the same names and octal codes as the guidance software.
 The surrounding racks, handholds, retaining rings and pleated pocket
 are fixed. The operator uses the existing MODE and ZERO toggles, MARK
-buttons, optics drive and DSKY. The gold-toned fitting is shaped around
-the simulator's two circular fields. Their centres remain 17 cm apart to
-fit the shared screen, compared with roughly 24 cm in the scan.
+buttons, optics drive and DSKY. The telescope and sextant have separate
+rubber eyecups on a common metal plate. The bases sit 22 cm apart, close
+to the 23.62 cm lateral spacing between samples from the museum scan.
+The two bores angle toward the navigator. Each field is 70 mm across.
+
+![Telescope and sextant trained on Mirfak near the Moon](images/cabin_eyepieces.png)
+
+The left field spans **60°**. The right spans **1.8°** and includes the
+fainter landmark image. The shot above places Mirfak at the crosshairs
+with the lunar limb close to the star. The two fields share a single
+768 × 384 texture with the SHAFT, TRUNNION and OPTICS readouts. If power
+fails, the drive stops and the three readouts go dark. The sky remains
+visible. Focus, eye relief and optical collimation are simplified.
 
 ![The lower equipment bay with both optics fields and the second DSKY](images/cabin_navigation_station.png)
 
@@ -260,8 +270,19 @@ Look left from **CDR** or right from **LMP**. Two bundles of six wires
 run from the housing aft of each side window to the case below the glass.
 Follow the lacing past the hold-downs to the knurled connector shells.
 The bends follow the taper of the cabin and clear the window hardware.
-The vent grilles, access covers and lower console lockers are fixed.
-They add no controls, electrical paths or air flow to the simulation.
+Turn farther aft to compare the equipment beside each shoulder.
+
+![Port bay with a perforated strip and central lock](images/cabin_port_detail.png)
+
+On the **port** side, follow the perforated strip down to the pressed
+rim, hinged pull and centre lock. The recessed plug sits below the door.
+
+![Starboard bay with the stowage locker and stepped cover](images/cabin_starboard_detail.png)
+
+On the **starboard** side, look below the stowage locker for the stepped
+door, dark instruction plates and two rows of fittings. The side bays
+are fixed scenery. The labels and latches are estimates. They add no
+controls, electrical paths or air flow to the simulation.
 
 ![Looking up from the centre couch between the rendezvous windows](images/cabin_overhead.png)
 
@@ -282,9 +303,27 @@ and the rubbed edges of the switch fittings and attitude indicator rims.
 Wear is illustrative. The patterns do not reproduce particular marks on
 the museum spacecraft.
 
-Brushed metal responds
-to the view direction through the sky radiance map, with cabin and window
-light estimated separately from the visible sky. The reflection carries
+![Curved glass over the commander's attitude indicator](images/cabin_fdai.png)
+
+Move sideways while looking at the commander's attitude indicator. A
+highlight crosses the curved glass while the pitch marks stay on the ball.
+The voltmeters have shallower domes. The strip gauges, clocks and number
+windows have almost flat covers. Together the 27 covers use five meshes.
+
+![DC instrument glass on the right panel](images/cabin_volts.png)
+
+The [glass shader](../src/cabin/cm_instrument_glass.gdshader) uses the
+view direction for each eye, the approximate shapes of the windows and
+the position and colour of the local floodlight. The reflections are
+estimates. They cannot show passing terrain or the actual cabin interior.
+A 29% opacity limit protects the contrast of fine lettering. Separate
+contact masks darken the enamel around the fixed bases of the controls
+and the canvas beneath the harnesses. Lifting a guard leaves the shadow
+at its stationary mount. Raised seams and softer folds follow the sides
+of the cushions.
+
+Brushed metal responds to the view direction through the sky radiance
+map, with cabin and window light estimated separately from the visible sky. The reflection carries
 no live image of the crew or console. See the
 [draw call comparison](QUEST_STANDALONE.md#comparing-panel-rendering-costs).
 
@@ -313,6 +352,7 @@ Use an imported Godot 4.4.1 checkout with a display. The CI
 ```sh
 mkdir -p /tmp/columbia
 godot --path . --resolution 1600x900 --rendering-driver opengl3 \
+  --disable-render-loop --fixed-fps 60 \
   --rendering-method gl_compatibility --audio-driver Dummy \
   tools/screenshot.tscn -- --phase=lunar_orbit --view=2 --hud=0 \
   --yaw=-0.3 --pitch=-0.12 --out=/tmp/columbia/cabin.png \
@@ -336,7 +376,12 @@ the wing and centre racks. The `sidewall-left`, `sidewall-right` and
 The `crew` shot looks aft from the console. Use `suit-hoses` for the right
 seat and `bay-wiring` for the cord on the port rack. Compare `hatch-down` with
 the museum photo and `footrests` with the scanned supports. Use `bay`
-for the complete station and `navigation` to inspect the eyepieces.
+for the complete station and `navigation` for the DSKY and optics.
+The `eyepieces` close-up temporarily aims at star 10 (Mirfak) and restores
+the previous setting before the next view. Compare `fdai` with `fdai-lean`
+for a 100 mm shift to the right, then inspect the meter covers in `volts`.
+Use `port` and `starboard` for the side bays and add `-detail` to either
+name for the lock and door hardware.
 The checklist card is hidden for fixture and bay views. The `task` view
 uses the commander close-up with the left utility lamp on and floods
 at 20%. The final `dim` view returns to the overview with only the floods
@@ -373,6 +418,12 @@ so that the recorded fields include the reticles and shaft angle.
   [Rendering tests](../tests/unit/test_cm_rendering.gd) check the liner,
   print depth, ORDEAL dimmer, selector scales, key travel and handle motion. Run under OpenGL to
   verify the transforms sent to the renderer.
+- [Glass tests](../tests/unit/test_cm_instrument_glass.gd) check lens
+  clearance and powered lighting. Under OpenGL they sample the same
+  points on the glass from two different eye positions. [Panel finish
+  tests](../tests/unit/test_cm_panel_finish.gd) check the contact masks.
+  [Lower bay tests](../tests/unit/test_cm_lower_bay.gd) check both fields
+  and the three readouts from the centre and both eyes.
 - [Lettering tests](../tests/unit/test_cm_lettering.gd) project panel
   captions, headings and position legends against each other and the
   live hardware at the design eye and 32 mm to either side. They exercise
@@ -412,7 +463,7 @@ godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 \
   -gtest=res://tests/unit/test_cockpit_layout.gd -gunit_test_name=window -gexit
 godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 \
   --audio-driver Dummy -s addons/gut/gut_cmdln.gd -gdir= \
-  -gtest=res://tests/unit/test_cm_rendering.gd,res://tests/unit/test_cm_sidewalls.gd,res://tests/unit/test_cabin_finishes.gd,res://tests/unit/test_cm_wear.gd -gexit
+  -gtest=res://tests/unit/test_cm_rendering.gd,res://tests/unit/test_cm_instrument_glass.gd,res://tests/unit/test_cm_panel_finish.gd,res://tests/unit/test_cm_sidewalls.gd,res://tests/unit/test_cabin_finishes.gd,res://tests/unit/test_cm_wear.gd -gexit
 ```
 
 **Hardware acceptance remains open.** Follow [VR acceptance](VR_ACCEPTANCE.md)

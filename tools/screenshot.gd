@@ -33,9 +33,19 @@ var _cabin_set := ""
 var _next := 0
 var _eagle := false
 var _shot := ""
+var _saved_optics := {}
+var _saved_mode := 1
 
 # Name, seat, yaw, pitch and magnification. All shots share one frozen sim.
 const CABIN_VIEWS := [
+	["fdai", "CDR", 0.075, 0.067, 4.25],
+	["fdai-lean", "CDR", 0.25, 0.067, 4.25],
+	["volts", "LMP", -0.343, -0.125, 5.25],
+	["eyepieces", "LEB", 0.21, 0.255, 3.45],
+	["port", "CDR", 1.66, 0.23, 1.16],
+	["starboard", "LMP", -1.66, 0.23, 1.16],
+	["port-detail", "CDR", 1.84, 0.46, 1.74],
+	["starboard-detail", "LMP", -1.84, 0.46, 1.74],
 	["commander", "CDR", 0.069, -0.055, 2.0],
 	["sps-closed", "CDR", 0.167, -0.271, 3.11],
 	["sps-open", "CDR", 0.167, -0.271, 3.11],
@@ -269,9 +279,10 @@ func _stage_cabin(shot: Array) -> void:
 	var camera := _main.rig.get_node("Camera3D") as Camera3D
 	camera.rotation = Vector3(shot[3], shot[2], 0.0)
 	camera.position = Vector3.ZERO
-	# Photograph the backs of all three stations from just inside the
-	# console. This is a documentation view only.
-	if key == "crew":
+	# Documentation offsets from the selected seat, in metres.
+	if key == "fdai-lean":
+		camera.position = Vector3.RIGHT * 0.10
+	elif key == "crew":
 		camera.position = Vector3(-0.425, 0.048, -0.47)
 	elif key == "hatch-down":
 		camera.position = Vector3(0, 0.88, -0.14)
@@ -281,14 +292,31 @@ func _stage_cabin(shot: Array) -> void:
 	if _eagle:
 		_main.card.visible = false
 		return
+	# Mirfak (10) sits just above the lunar limb at the lunar_orbit start.
+	# Show the two fields at the same aim, then restore the frozen setup.
+	var optics: Optics = _main.rt.systems["optics"]
+	if key == "eyepieces":
+		_saved_mode = int(Bus.get_value("ctl.optics.mode", 1))
+		_saved_optics = optics.snapshot()
+		Bus.set_value("ctl.optics.mode", 0)
+		optics.aim(Basis(Bus.get_value("dyn.att_q") as Quaternion).inverse() * Stars.direction(10))
+	elif not _saved_optics.is_empty():
+		Bus.set_value("ctl.optics.mode", _saved_mode)
+		optics.restore(_saved_optics)
+		_saved_optics = {}
 	# Offline single-frame rendering can capture the blank face before
 	# UPDATE_WHEN_VISIBLE notices the 3D surface. Prime the live view.
-	if key in ["bay", "bay-wiring", "navigation", "hatch-down", "footrests"] and not RenderingServer.is_render_loop_enabled():
+	if (shot[1] == "LEB" or key in ["hatch-down", "footrests"]) and not RenderingServer.is_render_loop_enabled():
 		_main.cabin.items.LEB_OPTICS.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	for id in ["P1_DV_THRUST_A", "P1_DV_THRUST_B"]:
 		_main.cabin.items[id].guard_open = key == "sps-open"
 	_main.cabin.items.P15_COAS.position_index = int(key == "coas")
-	_main.card.visible = key not in ["bay", "bay-wiring", "suit-hoses", "footrests", "hatch-down", "overhead", "sidewall-left", "sidewall-right", "window", "coas", "crew", "hatch", "left", "navigation", "rcs-select", "ordeal", "tunnel", "right", "compressors"]
+	_main.card.visible = key not in [
+		"bay", "bay-wiring", "navigation", "eyepieces", "crew", "footrests", "hatch-down",
+		"suit-hoses", "overhead", "sidewall-left", "sidewall-right", "window", "coas",
+		"hatch", "left", "rcs-select", "ordeal", "tunnel", "right", "compressors",
+		"port", "starboard", "port-detail", "starboard-detail",
+	]
 	# Compare the same panel in two live states, without advancing GET.
 	if key in ["isolated", "feeds"]:
 		_main.cabin.items.P3_CB_FC1.actuate(1 if key == "isolated" else -1)

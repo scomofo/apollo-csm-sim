@@ -453,22 +453,28 @@ jobs:
         run: |
           mkdir -p compat
           shot() {
-            timeout 300 xvfb-run -a -s "-screen 0 1600x900x24" ~/godot/godot --path . \
-              --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy \
+            # The CM set forces each frame after posing the camera and
+            # priming the live optics. Skip automatic draws between poses.
+            local -a render=()
+            if [[ "$*" == *"--cabin-set="* ]]; then
+              render=(--disable-render-loop --fixed-fps 60)
+            fi
+            timeout 600 xvfb-run -a -s "-screen 0 1600x900x24" ~/godot/godot --path . \
+              "${render[@]}" --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy \
               tools/screenshot.tscn -- "$@" 2>&1 | tee -a compat/log.txt
           }
           shot --phase=lunar_orbit --view=2 --yaw=-0.3 --pitch=-0.12 --hud=0 --out="$PWD/compat/cabin.png" --cabin-set="$PWD/compat"
           shot --phase=lunar_orbit --view=1 --out="$PWD/compat/chase.png"
           shot --phase=lunar_descent --view=0 --out="$PWD/compat/descent.png"
           shot --phase=lunar_descent --view=2 --yaw=-0.75 --pitch=-0.75 --hud=0 --out="$PWD/compat/eagle.png" --eagle-set="$PWD/compat"
-          for view in cabin commander sps-closed sps-open centre electrical isolated feeds resources quantity environment bay navigation overhead sidewall-left sidewall-right window coas hatch hatch-down footrests crew suit-hoses bay-wiring left rcs-select ordeal right compressors tunnel task dim chase descent eagle eagle-cdr eagle-lmp eagle-lgc eagle-deda eagle-aot eagle-window; do
+          for view in cabin fdai fdai-lean volts eyepieces port starboard port-detail starboard-detail commander sps-closed sps-open centre electrical isolated feeds resources quantity environment bay navigation overhead sidewall-left sidewall-right window coas hatch hatch-down footrests crew suit-hoses bay-wiring left rcs-select ordeal right compressors tunnel task dim chase descent eagle eagle-cdr eagle-lmp eagle-lgc eagle-deda eagle-aot eagle-window; do
             test -s "compat/$view.png"
           done
           # The headless renderer returns identity for every instance.
-          # Check the real batch transforms before and after actuation.
+          # Check the real batch transforms, lens reflections and plate masks.
           timeout 180 xvfb-run -a ~/godot/godot --path . --disable-render-loop \
             --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy \
-            -s addons/gut/gut_cmdln.gd -gdir= -gtest=res://tests/unit/test_cm_rendering.gd -gexit \
+            -s addons/gut/gut_cmdln.gd -gdir= -gtest=res://tests/unit/test_cm_rendering.gd,res://tests/unit/test_cm_instrument_glass.gd,res://tests/unit/test_cm_panel_finish.gd -gexit \
             2>&1 | tee -a compat/log.txt
           if grep -E "SHADER ERROR|SCRIPT ERROR|^ERROR" compat/log.txt; then exit 1; fi
 

@@ -145,8 +145,10 @@ Work through these in order. The recorder notes the objective rows itself.
      and altitude.
    - **R5.** Press SEAT again: you're at the lower equipment bay, facing
      its panel. Read the optics' eyepieces (the telescope left, the
-     sextant right). Set OPTICS MODE to MAN and move the optics with the
-     right stick: the stars move across both views. Press MARK and MARK
+     sextant right). Check that both reticles and the three small
+     readouts between the rubber rims are clear to each eye. Set OPTICS
+     MODE to MAN and move the optics with the right stick. The view
+     should move faster in the narrower field. Press MARK and MARK
      REJECT, and reach the second DSKY. Set OPTICS MODE back to CMC.
    - **R6.** Press SEAT for Columbia's right couch. Reach all five
      feed breakers at the foot of Panel 3. Pull and push one at a time,

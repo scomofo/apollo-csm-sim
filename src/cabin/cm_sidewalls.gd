@@ -11,9 +11,27 @@ const COVER := Color("b4b5aa")
 const METAL := Color("c5c5b7")
 const LINER := Color("d8d5bf")
 const COLLAR := Color("967847")
+const IVORY := Color("e0e0ce")
+const INK := Color("313538")
+const MARK := Color("b83220")
+const BRONZE := Color("be9361")
+const BUCKLE := Color("406556")
+const COVER_X := 0.545
+const COVER_ANGLE := 26.7
+const SHELF_ANGLE := 39.35
 const LOOM_RADIUS := 0.0105
-const RADIAL_SIDES := 6
+const RADIAL_SIDES := 5
 const FINISH := {"Liners": "liner", "Equipment": "bare_alloy", "Harness": "cable"}
+
+## Estimated legends on the worn plates. The stroke paths use grid
+## points 0,1,2 on the top row through 6,7,8 on the bottom row.
+const LETTERS := {
+	"A": ["630258", "35"], "C": ["2068"], "E": ["2068", "35"],
+	"F": ["602", "35"], "G": ["206854"], "I": ["02", "17", "68"],
+	"K": ["06", "23", "38"], "L": ["068"], "N": ["6082"],
+	"O": ["02860"], "P": ["60253"], "S": ["203586"], "T": ["02", "17"],
+	"U": ["0682"], "W": ["06482"],
+}
 
 # Two static assemblies shared by all cabin instances. Three surfaces
 # per side let the wall lining, metal fittings and jackets be culled
@@ -60,8 +78,7 @@ func _make_wall() -> Dictionary:
 		var start := _port(lower, u, 0.133)
 		var end := _port(upper, u, -0.092)
 		_loom(start, end, i)
-	_air_outlet(_frame(0.575, 34, 0.022))
-	_access(_frame(0.447, 20, 0.021), 189, 261)
+	_equipment_bay()
 	_access(_frame(1.074, -4.1, 0.021), 305, 220)
 	_skin.index()
 	return {"Liners": _skin.commit(), "Equipment": _metal.commit(), "Harness": _wire.commit()}
@@ -150,14 +167,15 @@ func _junction(pose: Transform3D, w: float, h: float, tall: bool) -> void:
 		for sign_y in [-1, 1]:
 			_screw(part, Vector3(sign_x * (w / 2 - 13), sign_y * (h / 2 - 13), 58.5), sign_x * 0.4)
 	if tall:
-		# Recessed circular grille with seven horizontal vanes.
+		# Six-spoke circular cover visible on both Smithsonian side bays.
 		var centre := Vector2(0, -_side * 26)
-		part.turned([[83, 58], [83, 61, EDGE], [80, 66, CAST], [74, 66, METAL],
-			[70, 63, EDGE], [67, 60, SEAL]], 36, centre)
-		for i in range(-3, 4):
-			var y := 17.0 * i
-			var width := 2.0 * sqrt(68.0 * 68.0 - y * y)
-			part.block(Vector3(0, centre.y + y, 63), Vector3(width, 6, 6), CAST)
+		part.turned([[66, 58], [66, 63, EDGE], [62, 69, INK],
+			[57, 69, EDGE], [56, 61, INK], [54, 61, CAST]], 20, centre)
+		for i in 6:
+			var a := TAU * i / 6 + 0.18
+			var spoke := centre + Vector2.from_angle(a) * 34
+			part.block(Vector3(spoke.x, spoke.y, 65), Vector3(45, 8, 8), INK, 0, a)
+		part.turned([[21, 61], [19, 69, INK], [8, 70, EDGE]], 12, centre)
 		for x in [-43, 43]:
 			var at := Vector2(x, _side * 82)
 			part.turned([[26, 58], [26, 62, EDGE], [23, 64, METAL], [19, 64, SEAL]], 18, at)
@@ -195,18 +213,209 @@ func _access(pose: Transform3D, w: float, h: float) -> void:
 	_metal.append_from(part.mesh(), 0, pose)
 
 
-func _air_outlet(pose: Transform3D) -> void:
-	var part := Fittings.new()
-	part.block(Vector3(0, 0, 4), Vector3(303, 315, 24), EDGE, 8)
-	part.block(Vector3(0, 0, 24), Vector3(288, 303, 37), CAST, 12)
-	part.block(Vector3(0, 0, 45), Vector3(251, 237, 9), SEAL, 3)
-	for i in range(-6, 7):
-		part.block(Vector3(0, 17 * i, 52), Vector3(244, 6, 10), EDGE)
+## Rotate the right drawing so that markings stay upright when facing
+## the outboard wall. Both assemblies use +Z toward their respective seats.
+func _bay_mount(x: float, angle: float, depth: float) -> Transform3D:
+	var mount := _frame(x, angle, depth)
+	if _side > 0:
+		mount.basis = Basis(-mount.basis.x, -mount.basis.y, mount.basis.z)
+	return mount
+
+
+## The Smithsonian Hull and Graffiti meshes show different doors at
+## the crew's shoulders, a vent strip on the left, dark plates and red
+## fasteners. See docs/CM107_CALIBRATION.md. Mechanisms, inscriptions
+## and mounting points on the simulator's cone are estimates.
+func _equipment_bay() -> void:
+	var plate := Fittings.new()
+	var gear := Fittings.new()
+	var shelf := Fittings.new()
+	var foot := Fittings.new()
+	var pose := _bay_mount(COVER_X, COVER_ANGLE, 0.037)
+	# The dark return and pale pressed rim make the edge visible along
+	# the taper. Keep the larger painted covers in the liner batch.
+	plate.block(Vector3(0, 0, -4), Vector3(458, 438, 15), EDGE, 5)
+	plate.block(Vector3(0, 0, 4), Vector3(451, 430, 9), SEAL, 3)
+	if _side < 0:
+		_port_door(plate, gear)
+		_perforated_rail(shelf)
+		_recessed_plug(foot)
+	else:
+		_starboard_door(plate, gear)
+		_locker(shelf)
+		_socket_row(foot)
+	_skin.append_from(plate.mesh(), 0, pose)
+	_metal.append_from(gear.mesh(), 0, pose)
+	_metal.append_from(shelf.mesh(), 0, _bay_mount(COVER_X, SHELF_ANGLE, 0.023))
+	_metal.append_from(foot.mesh(), 0, _bay_mount(COVER_X, 12.9, 0.023))
+
+
+## Centre-retained hatches on the port wall have a broad leaf and
+## regularly spaced fasteners on their aft hinge strip.
+static func _port_door(plate: Fittings, gear: Fittings) -> void:
+	plate.block(Vector3(0, 0, 12), Vector3(443, 422, 13), IVORY, 6)
+	gear.block(Vector3(-208, 0, 20), Vector3(24, 401, 7), EDGE, 2)
+	for i in range(-4, 5):
+		gear.block(Vector3(-213, i * 43, 25), Vector3(10, 38, 11), CAST if i % 2 else METAL)
+		_screw(gear, Vector3(-202, i * 43, 23.5), 0.47 * i)
+	# Raised inspection plug in the upper forward corner.
+	gear.block(Vector3(155, 142, 20), Vector3(91, 92, 6), EDGE, 3)
+	gear.block(Vector3(155, 142, 24), Vector3(85, 86, 5), COVER, 2)
+	_keyhole(gear, Vector3(154, 143, 27), false)
+	_folded_pull(gear, Vector3(-63, 130, 18.5))
+	gear.block(Vector3(-25, 16, 19), Vector3(162, 84, 4), METAL, 2)
+	_keyhole(gear, Vector3(-56, 16, 21), true)
+	_word(gear, "OPEN", Vector3(16, 26, 21.6), 10, INK)
+	_word(gear, "LOCK", Vector3(16, 6, 21.6), 10, INK)
+	_keyhole(gear, Vector3(69, 172, 19), true)
+	_keyhole(gear, Vector3(-136, -153, 19), false)
+	# Dark instruction plates step around the lower access point.
+	_badge(gear, Vector3(123, -141, 19), Vector2(153, 77), "STOWAGE")
+	_badge(gear, Vector3(150, -71, 19), Vector2(99, 52), "LOCK")
+	for x in [-130, 10, 120]:
+		_screw(gear, Vector3(x, -191, 18.5), 0.6)
+	_screw(gear, Vector3(-141, 180, 18.5), 1.5)
+
+
+## Starboard shows a stepped door return between a narrow connector
+## strip and a pair of dark nameplates beside a green folding catch.
+static func _starboard_door(plate: Fittings, gear: Fittings) -> void:
+	plate.block(Vector3(53, 0, 13), Vector3(336, 422, 18), LINER, 3)
+	plate.block(Vector3(53, 159, 24), Vector3(329, 93, 5), IVORY, 2)
+	plate.block(Vector3(-145, 0, 18), Vector3(50, 429, 34), IVORY, 5)
+	gear.block(Vector3(-196, 4, 11), Vector3(47, 377, 13), CAST, 3)
+	for u in [-1, 1]:
+		for i in 6:
+			var at := Vector2(-196 + u * 10, 149 - 20 * i if i < 3 else -33 - 20 * i)
+			gear.turned([[7.3, 17], [6.7, 20, METAL], [5, 20, INK], [4, 18, SEAL]], 8, at)
+	_keyhole(gear, Vector3(-145, 12, 35), true)
+	_folded_pull(gear, Vector3(52, 158, 26.5))
+	_badge(gear, Vector3(-74, 27, 22), Vector2(52, 102), "LIFT")
+	_badge(gear, Vector3(-14, 27, 22), Vector2(52, 102), "PULL")
+	gear.block(Vector3(83, 27, 25), Vector3(98, 69, 8), EDGE, 4)
+	gear.block(Vector3(83, 27, 33), Vector3(90, 63, 12), CAST, 5)
 	for side in [-1, 1]:
-		part.block(Vector3(67 * side, 0, 57), Vector3(6, 241, 10), COVER, 2)
-		for x in [-108, 108]:
-			_screw(part, Vector3(x, side * 130, 42.5), side)
-	_metal.append_from(part.mesh(), 0, pose)
+		gear.block(Vector3(83, 27 + side * 17, 49), Vector3(79, 11, 32), BUCKLE, 3)
+		_screw(gear, Vector3(54, 27 + side * 17, 65), 0.45)
+	gear.block(Vector3(119, 27, 56), Vector3(21, 41, 19), BUCKLE, 4, 0, METAL)
+	gear.block(Vector3(56, 27, 46), Vector3(11, 32, 11), BRONZE)
+	for x in [-54, 158]:
+		_screw(gear, Vector3(x, 158, 26.5), 1.1)
+		gear.block(Vector3(x, -170, 26), Vector3(72, 26, 9), EDGE, 2)
+		gear.block(Vector3(x, -170, 33), Vector3(63, 13, 10), METAL, 2)
+
+
+## The four rows have open slots between the pressed webs. Faces of
+## the backplate remain visible through them at oblique angles.
+static func _perforated_rail(part: Fittings) -> void:
+	part.block(Vector3(0, 0, 3), Vector3(450, 110, 18), EDGE, 6)
+	part.block(Vector3(0, 0, 12), Vector3(432, 102, 4), SEAL)
+	for j in range(-2, 3):
+		part.block(Vector3(0, j * 20, 19), Vector3(402, 9, 13), METAL)
+	for i in range(-10, 11):
+		part.block(Vector3(i * 20, 0, 19), Vector3(9, 89, 12), METAL)
+	for s in [-1, 1]:
+		part.block(Vector3(s * 213, 0, 18), Vector3(21, 98, 19), CAST, 2)
+		_screw(part, Vector3(s * 213, 0, 27.5), s * 0.6)
+	part.block(Vector3(-60, 0, 26), Vector3(45, 87, 7), CAST, 1)
+	_keyhole(part, Vector3(-60, 0, 30), true)
+
+
+static func _locker(part: Fittings) -> void:
+	part.block(Vector3(0, 0, 1), Vector3(448, 114, 15), EDGE, 4)
+	part.block(Vector3(0, 0, 25), Vector3(415, 103, 48), Color("676e58"), 9)
+	part.block(Vector3(0, 0, 48), Vector3(415, 101, 9), SEAL, 3)
+	part.block(Vector3(0, 0, 60), Vector3(410, 99, 16), Color("8a9076"), 6)
+	for s in [-1, 1]:
+		var x: float = s * 127
+		part.block(Vector3(x, 0, 69), Vector3(26, 94, 8), INK, 2)
+		part.block(Vector3(x, -5, 73), Vector3(32, 42, 7), BRONZE, 2)
+		part.block(Vector3(x, 6, 79), Vector3(18, 35, 9), METAL, 2)
+		part.stroke(Vector3(x, 0, 84), Vector2(10, 3), SEAL)
+	_word(part, "STOWAGE", Vector3(0, 0, 68.5), 13, IVORY)
+
+
+static func _recessed_plug(part: Fittings) -> void:
+	part.block(Vector3(0, 0, 6), Vector3(387, 138, 16), EDGE, 4)
+	part.block(Vector3(0, 0, 14), Vector3(368, 130, 7), CAST, 2)
+	part.block(Vector3(100, 0, 18), Vector3(151, 112, 9), INK, 3)
+	for s in [-1, 1]:
+		part.block(Vector3(100 + s * 72, 0, 34), Vector3(8, 109, 29), METAL)
+	for x in [70, 130]:
+		part.turned([[24, 22], [24, 31, EDGE], [19, 36, BRONZE],
+			[16, 36, INK], [15, 29, SEAL]], 12, Vector2(x, -14))
+	part.block(Vector3(96, 31, 43), Vector3(73, 16, 17), IVORY, 4, 0.27)
+	_badge(part, Vector3(-68, 0, 18), Vector2(121, 72), "ACCESS")
+
+
+static func _socket_row(part: Fittings) -> void:
+	part.block(Vector3(0, 0, 3), Vector3(391, 134, 16), EDGE, 3)
+	part.block(Vector3(0, 0, 15), Vector3(376, 120, 17), INK, 3)
+	for row in [-1, 1]:
+		for i in range(-4, 5):
+			var at := Vector2(i * 38, row * 25)
+			part.turned([[14, 23], [12, 28, CAST], [10, 28, SEAL], [9, 36, EDGE]], 8, at)
+			part.stroke(Vector3(at.x, at.y, 36.6), Vector2(10, 1.7), METAL, 0.22)
+	for s in [-1, 1]:
+		part.block(Vector3(0, s * 54, 26), Vector3(365, 6, 13), METAL)
+
+
+## Folded pull on two pivots. The open space under the bar and the
+## two recesses in the keeper are visible when viewed from the couch.
+static func _folded_pull(part: Fittings, p: Vector3) -> void:
+	part.block(p + Vector3(0, 0, 2), Vector3(144, 70, 6), CAST, 3)
+	part.block(p + Vector3(0, 1, 5), Vector3(94, 57, 3), EDGE, 1)
+	part.block(p + Vector3(0, 1, 7), Vector3(86, 51, 2), INK)
+	for s in [-1, 1]:
+		var lug := p + Vector3(s * 54, 15, 0)
+		part.block(lug + Vector3.BACK * 10, Vector3(28, 27, 14), COVER, 4, 0, METAL)
+		part.block(lug + Vector3(0, -14, 20), Vector3(11, 40, 9), METAL, 2)
+		part.turned([[7, p.z + 23], [7, p.z + 26, EDGE], [4, p.z + 27, BRONZE]], 8,
+			Vector2(lug.x, lug.y))
+		_screw(part, p + Vector3(s * 60, -22, 5), s * 0.7)
+	part.block(p + Vector3(0, -17, 20), Vector3(115, 12, 10), METAL, 3, 0, IVORY)
+	part.block(p + Vector3(0, -17, 20), Vector3(73, 14, 13), EDGE, 3, 0, METAL)
+
+
+static func _keyhole(part: Fittings, centre: Vector3, red: bool) -> void:
+	var c := MARK if red else EDGE
+	var p := Vector2(centre.x, centre.y)
+	var z := centre.z
+	part.turned([[18, z - 1], [18, z + 1, EDGE], [14, z + 4, c],
+		[10, z + 4, c], [9, z + 1, SEAL]], 12, p)
+	part.stroke(centre + Vector3.BACK * 1.4, Vector2(12, 2), CAST, -0.38)
+	if not red:
+		for j in 10:
+			var a := (-0.4 + 0.08 * j) * PI
+			part.stroke(centre + Vector3(cos(a) * 27, sin(a) * 27, 0.5), Vector2(7.5, 2), INK, a + PI / 2)
+		part.stroke(centre + Vector3(15, 23, 0.5), Vector2(9, 2), INK, 0.22)
+		part.stroke(centre + Vector3(12, 20, 0.5), Vector2(9, 2), INK, 1.3)
+	for s in [-1, 1]:
+		part.stroke(centre + Vector3(19 * s, 0, 0.5), Vector2(2, 36), c)
+		part.stroke(centre + Vector3(0, 19 * s, 0.5), Vector2(36, 2), c)
+
+
+static func _word(part: Fittings, word: String, p: Vector3, h: float, colour: Color) -> void:
+	var w := h * 0.65
+	for i in word.length():
+		var origin := Vector3(w * 1.47 * (i - (word.length() - 1) * 0.5) - w * 0.5, h * 0.5, 0)
+		for path: String in LETTERS[word[i]]:
+			var last := Vector3.ZERO
+			for j in path.length():
+				var digit := int(path[j])
+				var next := p + origin + Vector3((digit % 3) * w * 0.5, -(digit / 3) * h * 0.5, 0)
+				var delta := next - last
+				if j:
+					part.stroke((next + last) / 2, Vector2(delta.length() + h * 0.12, h * 0.14), colour, atan2(delta.y, delta.x))
+				last = next
+
+
+static func _badge(part: Fittings, p: Vector3, size: Vector2, word: String) -> void:
+	part.block(p + Vector3.BACK, Vector3(size.x, size.y, 4), EDGE, 1)
+	part.stroke(p + Vector3.BACK * 3.3, size - Vector2.ONE * 4, INK)
+	_word(part, word, p + Vector3.BACK * 3.8, minf(12, size.x * 0.78 / word.length()), LINER)
+	for s in [-1, 1]:
+		part.stroke(p + Vector3(0, s * size.y * 0.33, 3.8), Vector2(size.x * 0.76, 1.3), LINER)
 
 
 ## Turn the stepped receptacle, knurled locking ring and rubber boot on
@@ -242,13 +451,13 @@ func _loom(start: Transform3D, end: Transform3D, index: int) -> void:
 	path.add_point(end.origin, end.basis.z * 0.040)
 	var length := path.get_baked_length()
 	var frames: Array[Transform3D] = []
-	# Refine the two bends to about 8 degrees per chord. Long straight
+	# Refine the two bends to about 11 degrees per chord. Long straight
 	# sections need only a few cross-sections for the gentle twist.
 	var steps := ceili(length / 0.007)
 	var last := 0
 	for i in steps + 1:
 		var pose := _on_path(path, length * i / steps)
-		if i == 0 or i == steps or i - last >= 5 or pose.basis.z.dot(frames[-1].basis.z) < 0.993:
+		if i == 0 or i == steps or i - last >= 5 or pose.basis.z.dot(frames[-1].basis.z) < 0.982:
 			frames.append(pose)
 			last = i
 	# Six insulated conductors touch along their lengths. Omit the

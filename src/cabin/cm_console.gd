@@ -7,9 +7,9 @@ extends RefCounted
 
 const Fittings := preload("res://scenes/controls/cm_hardware.gd")
 const GRAPHITE := Color("212529")
-const PANEL := Color("737e8a")
-const INSET := Color("586370")
-const FRAME := Color("92989c")
+const PANEL := Color("778294")
+const INSET := Color("657082")
+const FRAME := Color("949aa2")
 const LIGHT := Color("bdc1b9")
 const DARK := Color("11161a")
 
@@ -159,9 +159,21 @@ func _commander() -> void:
 	_field(221, -158, 122, 151)
 	_title("EARTH LANDING", 221, -145, 98)
 	_title("1", 108, -103, 56, 1, 11)
-	# Panel joint beside the central annunciator strip.
-	for y in range(-190, 230, 67):
-		_parts.screw(Vector3(289, y, 0), y * 0.03)
+	_joint_strip(1)
+
+
+## Stepped access strips beside the centre panel. SI-98-16043 shows the
+## scalloped joint with dark fastener wells. Profile and pitch estimated.
+func _joint_strip(side: int) -> void:
+	var x := 291.0 * side
+	_parts.block(Vector3(x + 3 * side, 0, 0.35), Vector3(6, 460, 0.7), GRAPHITE)
+	_parts.block(Vector3(x + 3 * side, 0, 0.8), Vector3(4, 458, 0.8), FRAME, 0.3)
+	for i in range(-4, 5):
+		var y := 50.0 * i
+		var at := Vector2(x, y)
+		_parts.turned([[7.4, 0], [7.4, 1.2, GRAPHITE], [6.6, 1.9, FRAME, LIGHT],
+			[4.6, 1.9, PANEL], [4, 1.1, GRAPHITE], [3, 0.9, DARK]], 8, at)
+		_parts.screw(Vector3(x, y, 0.91), 0.95 * i * side)
 
 
 func _centre() -> void:
@@ -192,6 +204,7 @@ func _centre() -> void:
 
 
 func _electrical() -> void:
+	_joint_strip(-1)
 	# Sheet 5. Fuel cell controls, DC instruments and communications.
 	_field(-159, 168, 249, 125)
 	_title("SPS", -229, 222, 79)

@@ -99,10 +99,12 @@ three contoured couches and six footplates. The [CM-107 scan measurements](CM107
 set the 16.72° front console slope, 61° wing turns and tunnel radius.
 The window openings use mirrored exterior angles with estimated axial
 positions. A star card, two angled racks, a coiled cord and fabric
-pockets surround the live optics and second DSKY. Each seat carries a
-pair of stowed suit hoses and a communications lead. The four floodlights and two utility lamps
-have separate lit diffusers. The outboard bays include cable bundles,
-housings and vents. The removable overhead liner and lockers under the
+pockets surround the second DSKY and two live optical fields. The
+telescope and sextant sit in separate raised eyecups. Each seat carries
+a pair of stowed suit hoses and a communications lead. The four
+floodlights and two utility lamps have separate lit diffusers. The glass
+on 27 instruments catches reflections from the windows and floodlights.
+The two outboard bays have different doors, latches and equipment. The removable overhead liner and lockers under the
 console are visual estimates. [Panel rendering](QUEST_STANDALONE.md#comparing-panel-rendering-costs)
 groups fixed lettering, instrument scales and moving hardware. Each DSKY
 key moves its own cap and lettering. A single solar shadow map covers

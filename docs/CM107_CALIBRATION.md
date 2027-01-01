@@ -115,7 +115,18 @@ and Z = −45 to −28 cm, with separate 50 cm bands around X = −65, 0 and
 +65 cm. The tunnel estimate uses the distance to the Y axis between
 Y = 261 and 277 cm. The two optics samples come from 20 cm bands around
 X = −9 and +14 cm, Y = 205–227 cm and Z = −72 to −10 cm. A median of
-surface samples only approximates an optical axis.
+surface samples only approximates an optical axis. In the simulator the
+two bases sit 22 cm apart on the existing LEB122 mounting plate. The
+difference from the 23.62 cm lateral sample spacing leaves space for the
+nearby controls. Both tubes point toward the nominal navigator eye, so the
+spacing narrows at the lips. The 70 mm clear diameters and lip contours
+are estimates.
+
+On the interior Hull and Graffiti meshes, compare the two doors aft of
+the side windows. The port assembly has a perforated strip and a central
+lock. The starboard assembly has a stepped edge and dark placards. The
+model uses these differences to distinguish the stations. The lettering,
+latch mechanisms and mounting depths are estimates.
 
 For a visual check, inspect Seats looking from +Y toward −Y with +Z up.
 The three cream slings, dark arched supports, ochre restraints and pale

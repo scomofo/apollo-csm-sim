@@ -16,6 +16,7 @@ class_name CmCabin
 extends Cabin
 
 const Console := preload("res://src/cabin/cm_console.gd")
+const Glass := preload("res://src/cabin/cm_instrument_glass.gd")
 
 ## Commander's (left couch) design eye point, m.
 const EYE_CDR := Vector3(0.75, -0.62, -0.30)
@@ -146,6 +147,8 @@ static func create() -> CmCabin:
 		for e in layout.errors:
 			push_error("controls.csv: " + e)
 	cabin.items = layout.build(cabin)
+	preload("res://src/cabin/cm_panel_finish.gd").build(cabin)
+	Glass.build(cabin)
 	return cabin
 
 
@@ -402,3 +405,4 @@ func _update_floods(_change: Variant) -> void:
 		var bright := Color("e0edff") if lamp == $FloodCentre else Color("fff4df")
 		var colour := Color("ffae6b").lerp(bright, sqrt(level))
 		_lighting.drive(lamp, level, colour, 0.51 if lamp == $FloodNavigation else 0.39)
+	Glass.update_lights(self)
