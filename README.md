@@ -46,7 +46,11 @@ Switch on COAS at the left window, compare orbital and inertial pitch
 on the two attitude indicators or check the tunnel gauge while docked.
 Look outboard from either end couch to follow the cable runs around the
 side windows. From the centre couch, look up between the two triangular
-windows to see the handholds and removable liner.
+windows to see the handholds and removable liner. Set **FLOOD LIGHTS** to
+DIM and switch **UTILITY** on at panel 15 to light the commander's work
+area. In the lower bay, the star card above the eyepieces lists the
+navigation codes. See [how we measured Columbia](docs/CM107_CALIBRATION.md)
+for the Smithsonian scan comparison.
 
 ![The checklist card with the TEI PAD and CAPCOM, and the wrist menu](docs/images/cabin_checklist.png)
 

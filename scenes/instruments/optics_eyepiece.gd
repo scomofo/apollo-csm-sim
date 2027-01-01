@@ -21,6 +21,7 @@ func _ready() -> void:
 	viewport.name = "View"
 	viewport.size = PIXELS
 	viewport.transparent_bg = false
+	viewport.disable_3d = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	add_child(viewport)
 	var bg := ColorRect.new()

@@ -38,6 +38,36 @@ func _turned() -> Quaternion:
 	return _lvlh() * Quaternion(Vector3(0, 1, 0), deg_to_rad(40.0)) * Quaternion(Vector3(1, 0, 0), deg_to_rad(25.0))
 
 
+func test_columbia_enters_and_leaves_earth_and_moon_shadow() -> void:
+	var sd := Bodies.sun_direction(0.0)
+	var cross_track := sd.cross(Vector3.UP).normalized()
+	var energy: float = view.sun.light_energy
+	for primary in ["earth", "moon"]:
+		var radius := Bodies.R_EARTH if primary == "earth" else Bodies.R_MOON
+		Bus.set_value("dyn.primary", primary)
+		view.view_mode = 2
+		var night := -sd * (radius + 150000)
+		Bus.set_value("dyn.r_m", [night.x, night.y, night.z])
+		_render(_turned())
+		assert_true(view._umbra.visible, primary)
+		assert_eq(view._umbra.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		assert_almost_eq(view._umbra.position.normalized(), view.eci_to_cabin * sd, Vector3.ONE * 1e-5)
+		assert_eq(view.sun.light_energy, energy, "keep the distant bodies illuminated")
+		assert_eq(view.sun.directional_shadow_max_distance, SpaceView.CABIN_SHADOW_M)
+		view.view_mode = 1
+		_render(_turned())
+		assert_false(view._umbra.visible)
+		assert_eq(view.sun.directional_shadow_max_distance, SpaceView.SHADOW_M)
+		view.view_mode = 2
+		# The default circular ephemeris starts at new Moon. Offset
+		# the sunward sample to keep it clear of the other body too.
+		var offset := cross_track * (radius + 1000.0)
+		for day: Vector3 in [-night + offset, night + offset]:
+			Bus.set_value("dyn.r_m", [day.x, day.y, day.z])
+			_render(Quaternion.IDENTITY)
+			assert_false(view._umbra.visible, primary)
+
+
 func test_earth_is_below_the_crew_in_lvlh_attitude() -> void:
 	_render(_lvlh())
 	assert_almost_eq(view.earth.position.normalized(), Vector3(0, -1, 0), Vector3.ONE * 1e-5,

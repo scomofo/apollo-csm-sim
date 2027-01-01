@@ -53,7 +53,9 @@ var _unlocked_until: float = -1.0
 func _ready() -> void:
 	super()
 	if Hardware.installed(self):
-		Hardware.switch_part($Bushing, "Socket")
+		# The lower bay has its own wider protective returns.
+		var exposed := not guarded and str(get_meta("row", {}).get("panel", "")).begins_with("MDC")
+		Hardware.switch_part($Bushing, "ChannelSocket" if exposed else "Socket")
 		Hardware.switch_part($Lever/Mesh, "Bat")
 		if guarded:
 			_guard.position.y = 0.020

@@ -7,6 +7,26 @@ bay) and LMP (right couch) in Columbia. Eagle has CDR and LMP stations.
 
 ![Commander looking across the Apollo 11 main display console in lunar orbit](images/cabin_lunar_orbit.png)
 
+## Comparing Columbia with the museum spacecraft
+
+![Looking down from the hatch at the main console, navigation bay and three couches](images/cabin_hatch_down.png)
+
+Compare this view with [Smithsonian photograph NASM2013-02663](https://ids.si.edu/ids/deliveryService?id=NASM-NASM2013-02663&max=1600).
+The photograph guides the warm canvas, red-brown belts, split foot
+supports and gold-toned surround on the optics. [SI-98-16043](https://ids.si.edu/ids/deliveryService?id=NASM-SI-98-16043&max=1600)
+shows the cooler grey panel paint, pale bat tips and folded metal keepers
+beside the exposed switches. The red hinged guards need their full travel.
+The lower bay has separate protective returns.
+
+The [repeatable scan measurements](CM107_CALIBRATION.md) support a 61°
+turn for the two console wings, a 38 cm docking tunnel radius and the
+existing 62 cm couch spacing. The simulator keeps its front panels upright,
+its original window stations and its design eyes. The scan shows a 16.7°
+slope and different window locations. Changing those together would require
+moving the support frame, checking the sights and repeating the reach tests.
+The documentation camera sits below the hatch. The photo and render have
+different lenses and framing. Colours and exposure are visual estimates.
+
 ## What works
 
 Columbia has 184 control and instrument rows across the [main console and
@@ -75,6 +95,26 @@ mission loading and chamber pressure as a percentage of rated pressure.
   response are estimates. The knob changes lighting only. It adds no
   separate electrical load.
 
+### Cabin lighting
+
+![The commander’s work area with dim floods and the left utility lamp on](images/cabin_task.png)
+
+At the centre panel set **FLOOD LIGHTS** to **DIM**. Return to the left
+couch and switch **UTILITY** on at panel 15. The short lamp above the switch
+warms the commander's instruments. The right utility lamp has its own switch
+at panel 16. The four longer diffusers follow the flood selector and their
+own supplies. A loss of bus A leaves the centre and navigation lamps on
+if bus B can supply them. Losing both buses extinguishes all six.
+
+The hood profiles, dimmer curve, lamp colours and ranges are estimates.
+Six unshadowed point lights approximate reflected light across the work
+surfaces. The illuminated strips have no separate light sources. In the
+CM cabin the Sun casts shadows through the windows at cabin scale.
+Earth and Moon occultation uses spherical limbs and a point Sun. A local
+shadow caster blocks direct sunlight in eclipse without darkening the
+distant planets. There is no partial eclipse, atmospheric refraction or
+calibrated light meter.
+
 ### Auxiliary panels
 
 Press **F2** and choose **CM auxiliary panels**. In the headset choose
@@ -116,6 +156,16 @@ shows the relative positions of the ORDEAL unit, tunnel selector and
 audio racks. This edition combines what the NASA site divides into
 separate enlarged sheets. The lower louvres and support structure are
 estimates. The model includes a subset of the devices on each panel.
+
+![Navigation station with the star card, task light, angled equipment racks and stowage pocket](images/cabin_bay.png)
+
+At **LEB**, look above the lamp for the 37 navigation star codes. The
+card uses the same names and octal codes as the guidance software.
+The surrounding racks, handholds, retaining rings and pleated pocket
+are fixed. The operator uses the existing MODE and ZERO toggles, MARK
+buttons, optics drive and DSKY. The gold-toned fitting is shaped around
+the simulator's two circular fields. Their centres remain 17 cm apart to
+fit the shared screen, compared with roughly 24 cm in the scan.
 
 ![The lower equipment bay with both optics fields and the second DSKY](images/cabin_navigation_station.png)
 
@@ -159,7 +209,14 @@ fasteners.
 
 ![Looking back at the three couches, harnesses and hand controllers](images/cabin_crew.png)
 
-The couches have tubular supports, separate pads, restraints and buckles.
+Each couch has a shaped fabric sling, a padded headrest inside an open
+arch, stitched shoulder belts and a waist release. Pivot fittings join the
+thigh and calf sections. Each foot rests on its own slotted plate.
+The flight configuration leaves the loose hoses in the museum display
+out of the crew area.
+
+![Looking back at the knee pivots, shin supports and individual footplates](images/cabin_footrests.png)
+
 The rotation and translation grips, four stowage bags, hatch fittings
 and restraints are static. Their shapes, fabric, paint and lighting are
 estimates. The existing keyboard, controller and headset inputs are unchanged.
@@ -245,10 +302,18 @@ shots use the RCS selector. Compare window and coas for the alignment
 sight. The rcs-select, ordeal, right, compressors and tunnel poses show
 the wing and centre racks. The `sidewall-left`, `sidewall-right` and
 `overhead` views show the window equipment, cable runs and handholds.
-The crew shot looks aft from the console.
-The card is hidden for unobstructed fixture and bay views. The final
-`dim` view reduces the four local floodlights to 20% for a contrast
-check. It does not simulate an eclipse.
+The `crew` shot looks aft from the console. Compare `hatch-down` with
+the museum photo and `footrests` with the scanned supports. Use `bay`
+for the complete station and `navigation` to inspect the eyepieces.
+The checklist card is hidden for fixture and bay views. The `task` view
+uses the commander close-up with the left utility lamp on and floods
+at 20%. The final `dim` view returns to the overview with only the floods
+at 20%. Both keep the same sunlight.
+
+For a single named pose, replace `--cabin-set=/tmp/columbia` with
+`--shot=bay` and use `--out=/tmp/columbia/bay.png`. When using
+`--disable-render-loop`, the capture tool primes the optics viewport
+so that the recorded fields include the reticles and shaft angle.
 
 ### Regression checks
 

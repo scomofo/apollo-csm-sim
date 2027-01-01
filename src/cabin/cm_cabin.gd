@@ -57,17 +57,19 @@ const PANELS := {
 ## AOH Fig 3-1 foldout, sheets 1 and 2, pp. 3-299 through 3-302.
 ## Positions and size in metres. Yaw turns the wings toward their couch.
 ## Panel 13 is the commander's ORDEAL. Panel 12 adjoins the centre audio rack.
+## Rounded mean of the two scan fits, see docs/CM107_CALIBRATION.md.
+const WING_DEG := 61.0
 const AUX := {
-	"MDC9": {"seat": "CDR", "centre": Vector3(1.272, -0.990, -0.46), "size": Vector2(0.165, 0.173), "yaw": 66},
-	"MDC8": {"seat": "CDR", "centre": Vector3(1.186, -1.030, -0.215), "size": Vector2(0.372, 0.310), "yaw": 66},
-	"MDC7": {"seat": "CDR", "centre": Vector3(1.179, -1.025, 0.024), "size": Vector2(0.304, 0.156), "yaw": 66},
-	"MDC13": {"seat": "CDR", "centre": Vector3(1.073, -1.079, -0.46), "size": Vector2(0.250, 0.168), "yaw": 66},
+	"MDC9": {"seat": "CDR", "centre": Vector3(1.268, -0.984, -0.46), "size": Vector2(0.165, 0.173), "yaw": WING_DEG},
+	"MDC8": {"seat": "CDR", "centre": Vector3(1.186, -1.030, -0.215), "size": Vector2(0.372, 0.310), "yaw": WING_DEG},
+	"MDC7": {"seat": "CDR", "centre": Vector3(1.179, -1.025, 0.024), "size": Vector2(0.304, 0.156), "yaw": WING_DEG},
+	"MDC13": {"seat": "CDR", "centre": Vector3(1.078, -1.090, -0.46), "size": Vector2(0.250, 0.168), "yaw": WING_DEG},
 	"MDC15": {"seat": "CDR", "centre": Vector3(1.324, -0.846, -0.517), "size": Vector2(0.170, 0.092)},
 	"MDC12": {"seat": "CMP", "centre": Vector3(1.323, -0.184, 0.080), "size": Vector2(0.146, 0.190), "pitch": -31},
 	"MDC10": {"seat": "CMP", "centre": Vector3(1.323, 0, 0.080), "size": Vector2(0.205, 0.190), "pitch": -31},
-	"MDC4": {"seat": "LMP", "centre": Vector3(1.179, 1.025, 0.024), "size": Vector2(0.304, 0.156), "yaw": -66},
-	"MDC5": {"seat": "LMP", "centre": Vector3(1.186, 1.030, -0.215), "size": Vector2(0.372, 0.310), "yaw": -66},
-	"MDC6": {"seat": "LMP", "centre": Vector3(1.272, 0.990, -0.46), "size": Vector2(0.165, 0.173), "yaw": -66},
+	"MDC4": {"seat": "LMP", "centre": Vector3(1.179, 1.025, 0.024), "size": Vector2(0.304, 0.156), "yaw": -WING_DEG},
+	"MDC5": {"seat": "LMP", "centre": Vector3(1.186, 1.030, -0.215), "size": Vector2(0.372, 0.310), "yaw": -WING_DEG},
+	"MDC6": {"seat": "LMP", "centre": Vector3(1.268, 0.984, -0.46), "size": Vector2(0.165, 0.173), "yaw": -WING_DEG},
 	"MDC16": {"seat": "LMP", "centre": Vector3(1.324, 0.846, -0.517), "size": Vector2(0.170, 0.092)},
 }
 ## Pressure vessel: inner radius VESSEL_R0 - VESSEL_SLOPE * x between the
@@ -78,7 +80,8 @@ const VESSEL_R0 := 1.85
 const VESSEL_SLOPE := 0.46
 const AFT_X := 0.25
 const FORWARD_X := 2.3
-const TUNNEL_R := 0.40
+## Rounded scan radius, see docs/CM107_CALIBRATION.md.
+const TUNNEL_R := 0.38
 const TUNNEL_X := 2.9
 ## Window openings in the wall: axial extent (m) and the angle about +X of
 ## their centre (deg; 0 is +Y, the crew's right, and -90 is -Z, the crew's
@@ -104,6 +107,8 @@ const CARD_CENTRE := EYE_CDR + Vector3(0.187, -0.27, -0.398)
 const COUCH_Y := [-0.62, 0.0, 0.62]
 ## Facets every 2.5 degrees, split axially at the window edges.
 const AROUND_STEPS := 144
+
+var _lighting := preload("res://src/cabin/cm_lighting.gd").new()
 
 
 func _init() -> void:
@@ -287,20 +292,8 @@ func _build_couches() -> void:
 	preload("res://src/cabin/cm_crew.gd").new().build(self)
 
 
-## Floodlights between the crew and the console, so the panel faces and
-## the checklist card are lit; otherwise only the windows let light in.
 func _build_lights() -> void:
-	for spot in [["FloodLeft", Vector3(0.85, -0.95, -0.60)], ["FloodRight", Vector3(0.85, 0.95, -0.60)],
-			["FloodCentre", Vector3(0.9, 0.0, -0.95)], ["FloodNavigation", Vector3(1.10, -0.33, 0.85)]]:
-		var l := OmniLight3D.new()
-		l.name = spot[0]
-		l.position = spot[1]
-		# [estimated] Task lighting calibrated for realistic panel visibility.
-		l.omni_range = 1.0 if spot[0] == "FloodNavigation" else 2.5
-		l.light_energy = 0.0
-		l.light_color = Color(1.0, 0.976, 0.93) if spot[0] != "FloodCentre" else Color(0.79, 0.88, 1.0)
-		l.shadow_enabled = false
-		add_child(l)
+	_lighting.build(self)
 	_build_sight("Left", EYE_CDR)
 	_build_sight("Right", EYE_LMP)
 	_update_floods(null)
@@ -326,14 +319,6 @@ func _build_sight(side: String, eye: Vector3) -> void:
 	ink.albedo_color = Color("ff733d")
 	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
 	sight.material_override = ink
-	var lamp := OmniLight3D.new()
-	lamp.name = "Utility" + side
-	lamp.position = eye + Vector3(0.217, -0.12 if side == "Left" else 0.12, -0.25)
-	lamp.light_color = Color("ffdbb2")
-	lamp.omni_range = 0.82
-	lamp.light_energy = 0.42
-	lamp.shadow_enabled = false
-	add_child(lamp)
 
 
 func _ready() -> void:
@@ -369,10 +354,13 @@ func _update_floods(_change: Variant) -> void:
 	for side in ["Left", "Right"]:
 		var live := (a if side == "Left" else b) > 20.0 / 28.0
 		get_node("COAS" + side).visible = live and Bus.get_value("ctl.cabin.coas_" + side.to_lower(), false)
-		get_node("Utility" + side).visible = live and Bus.get_value("ctl.cabin.utility_" + side.to_lower(), false)
+		var utility := get_node("Utility" + side) as OmniLight3D
+		utility.visible = live and Bus.get_value("ctl.cabin.utility_" + side.to_lower(), false)
+		var supply := a if side == "Left" else b
+		_lighting.drive(utility, supply * supply if utility.visible else 0.0, Color("ffdbad"), 0.46)
 	for lamp in [$FloodLeft, $FloodRight, $FloodCentre, $FloodNavigation]:
 		var feed := a if lamp == $FloodLeft else (b if lamp == $FloodRight else maxf(a, b))
 		var level := float(setting[detent]) * feed * feed
-		lamp.light_energy = (0.63 if lamp == $FloodNavigation else 0.48) * level
-		var bright := Color(0.79, 0.88, 1.0) if lamp == $FloodCentre else Color(1.0, 0.976, 0.93)
-		lamp.light_color = Color(1.0, 0.68, 0.42).lerp(bright, sqrt(level))
+		var bright := Color("e0edff") if lamp == $FloodCentre else Color("fff4df")
+		var colour := Color("ffae6b").lerp(bright, sqrt(level))
+		_lighting.drive(lamp, level, colour, 0.51 if lamp == $FloodNavigation else 0.39)

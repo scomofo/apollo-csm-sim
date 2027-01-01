@@ -130,17 +130,26 @@ gave the following results with the same camera and frozen GET.
 | Phase 10, fixed hardware batched | 2,405 | 156,906 |
 | Phase 11, unbatched | 3,165 | 176,272 |
 | Phase 11, hardware and lettering batched | 1,804 | 179,814 |
+| Phase 12, unbatched | 2,968 | 220,352 |
+| Phase 12, hardware and lettering batched | 1,711 | 224,428 |
 
-Phase 11 saves 1,361 visible calls (43.0%) relative to the same scene
-unbatched and 601 (25.0%) relative to Phase 10 with batching. In the
-Phase 11 overview, 416 of 1,440,000 pixels differed with batching on
-and off. Only 20 differed by more than four levels in any 8-bit channel.
+Batching saves 1,257 visible draws (42.4%) in the Phase 12 overview.
+Of 1,440,000 pixels, 466 differ between the two renders. Only 43 differ
+by more than four levels in any 8-bit channel. Grouped geometry can
+submit parts outside the camera frustum.
 
-The additional geometry raises the overview primitive count by 14.6%
-relative to Phase 10. A visible group can submit parts outside the
-camera frustum. The new materials also add texture reads. These counts
-measure rendering work in the desktop Compatibility renderer. Assess the
-net effect on frame time and compositing on the headset.
+Relative to Phase 11, the overview uses 5.2% fewer visible draws and
+24.8% more primitives. Across all 30 poses, 24 use more draws and six
+use fewer. Counting each pose once gives 18,219 draws compared with
+15,612 in Phase 11, an increase of 16.7%. Submitted primitives rise by
+22.8% across those same poses. The commander close-up goes from 368
+draws to 601. The three
+couches share a fabric mesh and a hardware mesh and add up to 28,974
+triangles. The bay has six stationary surfaces totalling 25,528
+triangles. The six local lamps remain unshadowed. Both cabins use
+a 3 m solar shadow range. Check the top of each wing, the star card and
+the couch shadows while turning your head on the device. Desktop counts
+alone cannot establish headset frame times or compositing quality.
 
 ## The headset pass
 

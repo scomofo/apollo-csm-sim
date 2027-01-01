@@ -20,9 +20,7 @@ func build(cabin: Node3D) -> void:
 	_finishes["Webbing"] = CabinMaterials.fabric(Color(0.30, 0.26, 0.18))
 	_finishes["Canvas"] = CabinMaterials.fabric(Color(0.64, 0.61, 0.51))
 	_finishes["Release"] = CabinMaterials.fabric(Color(0.59, 0.105, 0.045))
-	for y in CmCabin.COUCH_Y:
-		_couch(y)
-	_finish(cabin, "CrewCouches")
+	preload("res://src/cabin/cm_couches.gd").new().build(cabin)
 	_controller(CmCabin.EYE_CDR.y + 0.29, true)
 	_controller(CmCabin.EYE_CDR.y - 0.29, false)
 	_finish(cabin, "HandControllers")
@@ -75,54 +73,6 @@ func _strip(role: String, a: Vector3, b: Vector3, depth: float, width: float, no
 	var across := along.cross(normal).normalized()
 	var basis := Basis(across.cross(along), across, along)
 	_block(role, (a + b) * 0.5, Vector3(depth, width, a.distance_to(b)), basis)
-
-
-func _couch(y: float) -> void:
-	var head := Vector3(0.49, y, -0.70)
-	var hip := Vector3(0.49, y, 0.31)
-	var knee := Vector3(0.90, y, 0.58)
-	var foot := Vector3(0.79, y, 0.99)
-	# Split back and thigh pads, with rolled edges, a padded headrest and
-	# individual calf supports. Leave the LEB sightline above the feet.
-	_strip("Canvas", head, hip, 0.034, 0.47)
-	_strip("couch", head + Vector3.BACK * 0.16, hip, 0.059, 0.388)
-	_strip("couch", hip, knee, 0.052, 0.43)
-	_bar("couch", head + Vector3(0.05, -0.145, 0.07), head + Vector3(0.05, 0.145, 0.07), 0.070)
-	for side in [-1.0, 1.0]:
-		var edge: Vector3 = Vector3.UP * side
-		var rail := edge * 0.24 - Vector3.RIGHT * 0.036
-		_bar("couch", head + edge * 0.208, hip + edge * 0.208, 0.031)
-		_bar("couch_frame", head + rail, hip + rail, 0.016)
-		_bar("couch_frame", hip + rail, knee + rail, 0.016)
-		_bar("couch_frame", knee + rail, foot + rail, 0.014)
-		_strip("couch", knee + edge * 0.113, foot + edge * 0.113, 0.049, 0.195)
-		var ankle := knee.lerp(foot, 0.79) + edge * 0.113
-		var face := (foot - knee).normalized().cross(Vector3.DOWN)
-		_strip("Webbing", ankle + face * 0.027 - edge * 0.10,
-			ankle + face * 0.027 + edge * 0.10, 0.007, 0.04, face)
-		# Pivot pins and triangulated supports to the aft bulkhead.
-		for joint in [hip + rail, knee + rail]:
-			_bar("fastener", joint - edge * 0.018, joint + edge * 0.018, 0.033)
-			_bar("bezel", joint + edge * 0.018, joint + edge * 0.023, 0.014)
-		for z in [-0.45, 0.30]:
-			_bar("couch_frame", Vector3(CmCabin.AFT_X, y + rail.y, z - 0.11), Vector3(0.454, y + rail.y, z), 0.017)
-		# Shoulder and lap webbing laid on the empty seat. Their metal
-		# slides and tongues meet a rotary buckle above the hip.
-		var start := Vector3(0.528, y + side * 0.142, -0.493)
-		var stop := Vector3(0.528, y + side * 0.017, 0.166)
-		_strip("Webbing", start, stop, 0.009, 0.045)
-		_strip("Webbing", Vector3(0.525, y + side * 0.236, 0.23), stop, 0.012, 0.049)
-		var slide := start.lerp(stop, 0.34)
-		for z in [-0.013, 0.013]:
-			_block("fastener", slide + Vector3(0.006, 0, z), Vector3(0.009, 0.061, 0.006))
-		for off in [-0.028, 0.028]:
-			_block("fastener", slide + Vector3(0.006, off, 0), Vector3(0.009, 0.006, 0.03))
-	for joint in [head, hip, foot]:
-		_bar("couch_frame", joint + Vector3(-0.036, -0.24, 0), joint + Vector3(-0.036, 0.24, 0), 0.014)
-	_block("bezel", foot, Vector3(0.148, 0.46, 0.018))
-	_bar("fastener", Vector3(0.523, y, 0.166), Vector3(0.551, y, 0.166), 0.047)
-	_bar("bezel", Vector3(0.551, y, 0.166), Vector3(0.558, y, 0.166), 0.032)
-	_block("Release", Vector3(0.562, y, 0.166), Vector3(0.009, 0.018, 0.049))
 
 
 ## Rotation on the commander's right, translation on the left

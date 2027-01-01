@@ -86,7 +86,7 @@ static func _built(role: String) -> Material:
 		"cable":
 			return _batch("paint", 0.0, 0.91)
 		"cm_enamel":
-			return _surface(_metal(Color("50595e"), 0.0, 0.68), "paint")
+			return _surface(_metal(Color("717c88"), 0.0, 0.68), "paint")
 		"cm_fittings":
 			return _batch("paint", 0.045, 0.64)
 		"bezel":

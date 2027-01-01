@@ -190,7 +190,7 @@ func fit(target: MeshInstance3D, cache_key: String = "") -> void:
 		if not _cache.has(cache_key):
 			_cache[cache_key] = mesh()
 		target.mesh = _cache[cache_key]
-	if cache_key in ["Socket", "BreakerNut", "EngineRing"] or cache_key.begins_with("Fastener"):
+	if cache_key in ["Socket", "ChannelSocket", "BreakerNut", "EngineRing"] or cache_key.begins_with("Fastener"):
 		target.material_override = CabinMaterials.get_material("bare_alloy")
 	else:
 		target.material_override = finish()
@@ -210,6 +210,16 @@ func bushing() -> void:
 	turned([[9, 0], [9, 1.25, RUBBER], [8.6, 2, STEEL, ALLOY]])
 	turned([[8, 2], [8, 4.6, ALLOY], [7.1, 5.6, STEEL, POLISH]], 6)
 	turned([[5.95, 5.6], [5.5, 6, ENAMEL], [4.4, 7.4, DARK], [3.6, 7.6, STEEL, ALLOY]])
+
+
+## Thin folded keepers flank the exposed bats in NASM SI-98-16043.
+## Leave the spring travel open along Y and the hinged covers clear.
+func channel_socket() -> void:
+	bushing()
+	for side in [-1, 1]:
+		var x: float = side * 9.5
+		block(Vector3(x, 0, 7.5), Vector3(1.5, 15, 14), STEEL, 0.55, 0, POLISH)
+		block(Vector3(x, 0, 1.7), Vector3(3, 17, 2.2), DARK, 0.6, 0, ALLOY)
 
 
 func lever() -> void:
@@ -265,6 +275,7 @@ static func switch_part(target: MeshInstance3D, part: String) -> void:
 	if not _cache.has(part):
 		match part:
 			"Socket": shape.bushing()
+			"ChannelSocket": shape.channel_socket()
 			"Bat": shape.lever()
 			"Cover": shape.guard()
 			"Selector": shape.selector()

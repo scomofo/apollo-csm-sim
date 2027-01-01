@@ -7,9 +7,9 @@ extends RefCounted
 
 const Fittings := preload("res://scenes/controls/cm_hardware.gd")
 const GRAPHITE := Color("212529")
-const PANEL := Color("555f63")
-const INSET := Color("3f494e")
-const FRAME := Color("707a7c")
+const PANEL := Color("737e8a")
+const INSET := Color("586370")
+const FRAME := Color("92989c")
 const LIGHT := Color("bdc1b9")
 const DARK := Color("11161a")
 
@@ -82,7 +82,7 @@ func build(cabin: Cabin) -> void:
 			"MDC1": _commander()
 			"MDC2": _centre()
 			"MDC3": _electrical()
-			"LEB122": _navigation()
+			"LEB122": preload("res://src/cabin/cm_lower_bay.gd").new().build(self)
 		_finish()
 	_surround(cabin)
 
@@ -225,34 +225,6 @@ func _electrical() -> void:
 		_parts.turned([[2.6, 5], [2.6, 5.6, FRAME], [1.9, 5.8, DARK]], 8, pin)
 	_parts.block(Vector3(5, -34, 5.6), Vector3(5, 5, 1.5), FRAME)
 	_title("3", 13, 138, 56, 1, 11)
-
-
-func _navigation() -> void:
-	# Relocate the plain template screws onto the side rails, leaving
-	# the telescope legend and the lower DSKY keys fully in view.
-	for i in 4:
-		var screw: MeshInstance3D = _panel.get_node("Fastener%d" % i)
-		screw.position = Vector3(-0.287 if i % 2 == 0 else 0.287, -0.206 if i < 2 else 0.206, 0.014)
-	# The dual eyepiece view has 152-pixel clear radii on the original
-	# 640 by 360 texture (OpticsView). Retain the full field and legends.
-	for x in [-175, -5]:
-		_parts.turned([[84, 3.9], [84, 8, GRAPHITE], [83, 10, FRAME, LIGHT], [82, 10, DARK],
-			[82, 4, DARK]], 80, Vector2(x, 123.2), false)
-		for sign_y in [-1, 1]:
-			for sign_x in [-1, 1]:
-				_parts.screw(Vector3(x + sign_x * 68, 123.2 + sign_y * 65, 4.1), 0.5 * sign_x)
-
-	_field(177, 124, 174, 203)
-	_field(-102, -105, 304, 195)
-	_title("GUIDANCE   AND   NAVIGATION", -102, -24, 272, 1, 6)
-	_covered_bank("OPTICS   /   POWER", -102, -66, 275, 7)
-	_covered_bank("IMU   /   COUPLING", -102, -123, 275, 6)
-	_title("122", -102, -174, 133, 1, 10)
-	for side in [-1, 1]:
-		_parts.block(Vector3(side * 287, 0, -27), Vector3(24, 480, 80), FRAME, 5)
-		_parts.block(Vector3(0, side * 237, -27), Vector3(554, 24, 80), FRAME, 5)
-		for i in 8:
-			_parts.block(Vector3(side * 287, 45 + i * 13, 13.1), Vector3(14, 6, 1), GRAPHITE)
 
 
 ## Local datum is the front of the enclosure in the crew's frame.

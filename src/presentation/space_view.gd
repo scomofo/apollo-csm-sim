@@ -56,7 +56,7 @@ const NEAR_MIN := 0.0005
 ## beyond the cabin's farthest wall, 2.7 m from the eye.
 const CABIN_GROUND_M := 2.2
 const CABIN_CSM_M := 2.8
-## How far from the camera the Sun casts shadows (m): in Eagle's cabin only
+## How far from the camera the Sun casts shadows (m). Inside either craft only
 ## the cabin itself, so its shell, at true scale, casts none on the ground
 ## drawn at another [simplified: Eagle casts no shadow on the ground].
 const SHADOW_M := 100.0
@@ -78,6 +78,7 @@ var earth: MeshInstance3D
 var moon: MeshInstance3D
 var earth_glow: MeshInstance3D
 var sun: DirectionalLight3D
+var _umbra: MeshInstance3D
 var csm: Node3D
 ## The LM while it flies free (the docked LM is part of csm).
 var lm_free: Node3D
@@ -167,6 +168,22 @@ func _build_environment() -> void:
 	sun.light_energy = 1.15
 	sun.shadow_enabled = true
 	add_child(sun)
+	# The planetary meshes use compressed distances and cannot cast
+	# metre-scale shadows. Intercept direct sunlight locally in eclipse,
+	# leaving the distant bodies and the cabin lamps independently lit.
+	_umbra = MeshInstance3D.new()
+	var screen := QuadMesh.new()
+	screen.size = Vector2(7, 7)
+	_umbra.mesh = screen
+	_umbra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_umbra.visible = false
+	add_child(_umbra)
+
+
+## A point Sun and spherical limbs, in ECI metres. Measure the impact
+## parameter with a cross product to preserve precision at lunar range.
+static func _eclipsed(to_body: Vector3, radius: float, sun_dir: Vector3) -> bool:
+	return to_body.dot(sun_dir) > 0.0 and to_body.cross(sun_dir).length_squared() < radius * radius
 
 
 func _body(base: Color, shader: Shader) -> MeshInstance3D:
@@ -436,7 +453,9 @@ func _process(_delta: float) -> void:
 	# In Eagle's cabin the eye is the player's, off the centre of mass.
 	var cabin_view := from_lm and view_mode == 2
 	var eye_at := eye_camera.global_position if cabin_view and eye_camera != null else Vector3.ZERO
-	sun.directional_shadow_max_distance = CABIN_SHADOW_M if cabin_view else SHADOW_M
+	# Keep cabin shadow texels small enough to resolve the window
+	# reveals and seat hardware in both craft. Only Eagle moves the terrain.
+	sun.directional_shadow_max_distance = CABIN_SHADOW_M if view_mode == 2 else SHADOW_M
 	# From the LM near the Moon: the eye's height over the ground below it,
 	# the sphere through that ground, and the ground itself in its place.
 	var near_moon := from_lm and primary == "moon"
@@ -478,6 +497,10 @@ func _process(_delta: float) -> void:
 	moon.basis = (eci_to_cabin * Basis(mf.y, mf.z, mf.x)).scaled(Vector3.ONE * moon.scale.x)
 	var sd := Bodies.sun_direction(t)
 	sun.basis = eci_to_cabin * Basis.looking_at(-sd, Vector3(0, 0, 1) if absf(sd.z) < 0.99 else Vector3(1, 0, 0))
+	_umbra.visible = view_mode == 2 and not from_lm and (
+		_eclipsed(to_earth, Bodies.R_EARTH, sd) or _eclipsed(to_moon, Bodies.R_MOON, sd))
+	if _umbra.visible:
+		_umbra.transform = Transform3D(sun.basis, sun.basis.z * 4.0)
 	(earth_glow.material_override as ShaderMaterial).set_shader_parameter("sun_dir", eci_to_cabin * sd)
 	sky_material.set_shader_parameter("cabin_to_eci", eci_to_cabin.inverse())
 	# The day sky in the Earth's air: bluer the more air there is overhead

@@ -4,6 +4,8 @@
 ## view's look, the chase camera or, in the cabin, the desktop rig's head.
 ## --zoom=<factor> magnifies the desktop cabin camera for detail captures.
 ## --cabin-set=<dir> adds CM reference views to a --view=2 capture.
+## --shot=<name> captures just one named pose from the matching vehicle
+## to --out, for example --view=2 --shot=bay --out=user://bay.png.
 ## --eagle-set=<dir> adds LM views to a --phase=lunar_descent capture.
 ## --unbatched is a comparison run without panel or lettering batches.
 ## --guide=1 includes the cockpit walkthrough (normally hidden in captures).
@@ -30,6 +32,7 @@ var _main: Node
 var _cabin_set := ""
 var _next := 0
 var _eagle := false
+var _shot := ""
 
 # Name, seat, yaw, pitch and magnification. All shots share one frozen sim.
 const CABIN_VIEWS := [
@@ -43,6 +46,7 @@ const CABIN_VIEWS := [
 	["resources", "CMP", 0.30, -0.17, 3.36],
 	["quantity", "CMP", 0.30, -0.17, 3.36],
 	["environment", "CMP", -0.31, -0.18, 3.21],
+	["bay", "LEB", 0.0, -0.015, 1.02],
 	["navigation", "LEB", 0.0, 0.0, 1.79],
 	["overhead", "CMP", 0.0, 0.66, 1.65],
 	["sidewall-left", "CDR", 1.60, -0.03, 1.25],
@@ -50,6 +54,8 @@ const CABIN_VIEWS := [
 	["window", "CDR", 0.17, 0.48, 2.65],
 	["coas", "CDR", 0.17, 0.48, 2.65],
 	["hatch", "CMP", 0.0, 1.37, 1.75],
+	["hatch-down", "CMP", 0.0, -1.47, 1.0],
+	["footrests", "CMP", -2.84, -0.31, 1.0],
 	["crew", "CMP", -2.67, -0.302, 1.0],
 	["left", "CDR", 0.87, -0.12, 1.35],
 	["rcs-select", "CDR", 0.77, -0.138, 2.62],
@@ -57,6 +63,7 @@ const CABIN_VIEWS := [
 	["right", "LMP", -0.80, -0.12, 1.35],
 	["compressors", "LMP", -0.765, -0.50, 3.85],
 	["tunnel", "CMP", 0.12, -0.57, 4.15],
+	["task", "CDR", 0.066, 0.0, 2.12],
 	["dim", "CDR", -0.30, -0.12, 1.0],
 ]
 
@@ -94,6 +101,8 @@ func _ready() -> void:
 			phase = a.trim_prefix("--phase=")
 		elif a.begins_with("--view="):
 			view_mode = int(a.trim_prefix("--view="))
+		elif a.begins_with("--shot="):
+			_shot = a.trim_prefix("--shot=")
 		elif a.begins_with("--cabin-set="):
 			_cabin_set = a.trim_prefix("--cabin-set=")
 		elif a.begins_with("--eagle-set="):
@@ -136,7 +145,13 @@ func _ready() -> void:
 	_main.start_phase = phase
 	add_child(_main)
 	_main.set_view(view_mode)
-	if not _cabin_set.is_empty():
+	if not _shot.is_empty():
+		if not _cabin_set.is_empty():
+			push_error("Use --shot or a capture set, not both")
+			get_tree().quit(1)
+			return
+		_eagle = _main.vehicles.vehicle == "lm"
+	if not _cabin_set.is_empty() or not _shot.is_empty():
 		if view_mode != 2 or (_main.vehicles.vehicle == "lm") != _eagle:
 			push_error("The capture set requires the matching vehicle and --view=2")
 			get_tree().quit(1)
@@ -195,6 +210,14 @@ func _ready() -> void:
 			Bus.set_value("ctl.optics.mode", 0)
 			var dir := Basis(Bus.get_value("dyn.att_q") as Quaternion).inverse() * Stars.direction(optics)
 			(_main.rt.systems["optics"] as Optics).aim(dir)
+	if not _shot.is_empty():
+		for pose in (EAGLE_VIEWS if _eagle else CABIN_VIEWS):
+			if pose[0] == _shot:
+				_stage_cabin(pose)
+				return
+		push_error("Unknown capture pose " + _shot)
+		get_tree().quit(1)
+		return
 	if walkthrough:
 		_main.guide.tour()
 		if guide_step >= 0:
@@ -238,7 +261,8 @@ func _p23(agc: Agc, code: int) -> void:
 
 func _stage_cabin(shot: Array) -> void:
 	var key: String = shot[0]
-	_out = _cabin_set.path_join(key + ".png")
+	if not _cabin_set.is_empty():
+		_out = _cabin_set.path_join(key + ".png")
 	_main.cabin_for(_main.vehicles.vehicle).set_seat(shot[1])
 	var camera := _main.rig.get_node("Camera3D") as Camera3D
 	camera.rotation = Vector3(shot[3], shot[2], 0.0)
@@ -247,22 +271,31 @@ func _stage_cabin(shot: Array) -> void:
 	# console. This is a documentation view only.
 	if key == "crew":
 		camera.position = Vector3(-0.425, 0.048, -0.47)
+	elif key == "hatch-down":
+		camera.position = Vector3(0, 0.88, -0.14)
+	elif key == "footrests":
+		camera.position = Vector3(-0.18, -0.91, -0.48)
 	_main.rig.set_zoom_factor(shot[4])
 	if _eagle:
 		_main.card.visible = false
 		return
+	# Offline single-frame rendering can capture the blank face before
+	# UPDATE_WHEN_VISIBLE notices the 3D surface. Prime the live view.
+	if key in ["bay", "navigation", "hatch-down", "footrests"] and not RenderingServer.is_render_loop_enabled():
+		_main.cabin.items.LEB_OPTICS.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	for id in ["P1_DV_THRUST_A", "P1_DV_THRUST_B"]:
 		_main.cabin.items[id].guard_open = key == "sps-open"
 	_main.cabin.items.P15_COAS.position_index = int(key == "coas")
-	_main.card.visible = key not in ["overhead", "sidewall-left", "sidewall-right", "window", "coas", "crew", "hatch", "left", "navigation", "rcs-select", "ordeal", "tunnel", "right", "compressors"]
+	_main.card.visible = key not in ["bay", "footrests", "hatch-down", "overhead", "sidewall-left", "sidewall-right", "window", "coas", "crew", "hatch", "left", "navigation", "rcs-select", "ordeal", "tunnel", "right", "compressors"]
 	# Compare the same panel in two live states, without advancing GET.
 	if key in ["isolated", "feeds"]:
 		_main.cabin.items.P3_CB_FC1.actuate(1 if key == "isolated" else -1)
 		_main.rt.systems.eps.tick(0.0)
 	if key in ["quantity", "environment"]:
 		_main.cabin.items.P2_RCS_QTY.actuate(1 if key == "quantity" else -1)
-	if key == "dim":
+	if key in ["task", "dim"]:
 		_main.cabin.items.P2_FLOOD.set_position_index(1)
+		_main.cabin.items.P15_UTILITY.position_index = int(key == "task")
 
 
 func _process(_d: float) -> void:
@@ -272,7 +305,7 @@ func _process(_d: float) -> void:
 		return
 	# An occluded desktop window may skip drawing. Capture a rendered frame.
 	RenderingServer.force_draw()
-	if "--disable-render-loop" in OS.get_cmdline_args() and _next == 0:
+	if not RenderingServer.is_render_loop_enabled() and (_next == 0 or _main.cabin.seat == "LEB"):
 		# Allow dependent optics viewports to resolve on an offline run.
 		RenderingServer.force_draw()
 	var img := get_viewport().get_texture().get_image()
