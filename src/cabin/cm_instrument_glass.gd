@@ -11,9 +11,11 @@ const FIXTURES := {
 
 
 static func build(cabin: CmCabin) -> void:
+	var surfaces: Array[ShaderMaterial] = []
 	for key: String in FIXTURES:
 		var panel := cabin.panel_node(key)
 		if panel.has_node("InstrumentGlass"):
+			surfaces.append(panel.get_node("InstrumentGlass").material_override)
 			continue
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -52,7 +54,21 @@ static func build(cabin: CmCabin) -> void:
 		finish.set_shader_parameter("light_centre", cabin.get_node(FIXTURES[key]).position)
 		glass.material_override = finish
 		panel.add_child(glass)
+		surfaces.append(finish)
+	surfaces.append(preload("res://src/cabin/cm_window.gd").glazing(cabin))
+	cabin.set_meta("reflective_glass", surfaces)
 	update_lights(cabin)
+
+
+## Single body-frame direction to the Sun and fractional visible disc.
+## The mesh and its material references remain fixed as the capsule turns.
+static func update_sun(cabin: CmCabin, visibility: float, sun_body: Vector3) -> void:
+	if not cabin.has_meta("reflective_glass"):
+		return
+	var direction := sun_body.normalized()
+	var sun := Vector4(direction.x, direction.y, direction.z, clampf(visibility, 0.0, 1.0))
+	for surface: ShaderMaterial in cabin.get_meta("reflective_glass"):
+		surface.set_shader_parameter("solar", sun)
 
 
 static func _aperture(key: String) -> Vector3:
@@ -65,6 +81,7 @@ static func _aperture(key: String) -> Vector3:
 ## Called after the cabin drives its floods. Use the actual warm-up curve
 ## and separate electrical feeds, without adding another bus subscription.
 static func update_lights(cabin: CmCabin) -> void:
+	var glazing := cabin.get_node_or_null("WindowGlazing") as MeshInstance3D
 	for key: String in FIXTURES:
 		var glass := cabin.panel_node(key).get_node_or_null("InstrumentGlass") as MeshInstance3D
 		if not glass:
@@ -73,6 +90,9 @@ static func update_lights(cabin: CmCabin) -> void:
 		var c := lamp.light_color
 		var level := Vector3(c.r, c.g, c.b) * (lamp.light_energy / 0.39)
 		glass.material_override.set_shader_parameter("light_colour", level)
+		if glazing and key in ["MDC1", "MDC2", "MDC3"]:
+			var source := "lamp_" + str(FIXTURES[key]).trim_prefix("Flood").to_lower()
+			glazing.material_override.set_shader_parameter(source, level)
 
 
 ## Clockwise concentric rings. Smooth spherical normals across the crown,

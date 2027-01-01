@@ -38,9 +38,14 @@ static func build(cabin: CmCabin) -> void:
 static func _bake(panel: Node3D) -> Dictionary:
 	var span: Vector2 = panel.get_meta("size_m") * 1000.0
 	var dim := Vector2i((span / PITCH_MM).ceil())
-	var mask := Image.create(dim.x, dim.y, false, Image.FORMAT_R8)
-	mask.fill(Color.WHITE)
-	var parts := [panel.get_node(str(panel.name) + "Equipment")]
+	var mask := Image.create(dim.x, dim.y, false, Image.FORMAT_LA8)
+	mask.fill(Color(1, 1, 1, 0))
+	var equipment := panel.get_node(str(panel.name) + "Equipment")
+	var parts := [equipment]
+	for field: Rect2 in equipment.get_meta("recesses_mm"):
+		_recess(mask, span, field)
+	for nut: Vector2 in equipment.get_meta("nuts_mm"):
+		_stamp(mask, span, nut, Vector2(7.6, 7.6), 6.0, true, 0.66, true)
 	for child in panel.get_children():
 		if child.has_meta("row"):
 			var kind: String = child.get_meta("row").type
@@ -48,9 +53,14 @@ static func _bake(panel: Node3D) -> Dictionary:
 				var p: Vector3 = PROFILES[kind] * child.scale.x
 				var at := Vector2(child.position.x, child.position.y) * 1000.0
 				_stamp(mask, span, at, Vector2(p.x, p.y), p.z, kind in ROUND)
+		elif child.name.begins_with("Fastener"):
+			var at := Vector2(child.position.x, child.position.y) * 1000.0
+			_stamp(mask, span, at, Vector2(6, 6), 5.0, true, 0.64)
 		elif child is MeshInstance3D and (child.name == &"Plate" or child.name.ends_with("Face")):
 			parts.append(child)
 	mask.generate_mipmaps()
+	var detail := ImageTexture.create_from_image(mask)
+	mask.convert(Image.FORMAT_R8)
 	var texture := ImageTexture.create_from_image(mask)
 	var surfaces := {}
 	for part: MeshInstance3D in parts:
@@ -58,7 +68,14 @@ static func _bake(panel: Node3D) -> Dictionary:
 		material.ao_enabled = true
 		material.ao_on_uv2 = true
 		material.ao_texture = texture
-		material.ao_light_affect = 0.80
+		material.ao_light_affect = 0.45
+		# Compatibility applies very little AO under direct cabin lights.
+		# Multiply a partial contact tint in the same pass. Zero alpha on
+		# clear enamel leaves the fine triplanar normal map untouched.
+		material.detail_enabled = true
+		material.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+		material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		material.detail_albedo = detail
 		# UV2 is on the receiver only. Leave letters, luminous indicators,
 		# moving hardware and their shared mesh resources alone.
 		var arrays := part.mesh.surface_get_arrays(0)
@@ -75,10 +92,26 @@ static func _bake(panel: Node3D) -> Dictionary:
 	return surfaces
 
 
+## The dark gasket falls just inside the polished 2 mm lip. Shade the
+## narrow return and captive screw seats without soiling the entire field.
+static func _recess(mask: Image, span: Vector2, field: Rect2) -> void:
+	var centre := field.get_center()
+	var half := field.size * 0.5
+	for side: float in [-1.0, 1.0]:
+		_stamp(mask, span, centre + Vector2(0, side * (half.y - 3.2)),
+			Vector2(half.x - 3.2, 0.4), 5.0, false, 0.50)
+		_stamp(mask, span, centre + Vector2(side * (half.x - 3.2), 0),
+			Vector2(0.4, half.y - 3.2), 5.0, false, 0.50)
+		for sx: float in [-1.0, 1.0]:
+			_stamp(mask, span, centre + (half - Vector2(6, 6)) * Vector2(sx, side),
+				Vector2(3, 3), 3.5, true, 0.65, true)
+
+
 ## A short, dense contact edge and a softer falloff out to the penumbra.
 ## Take the darker sample where adjacent fittings overlap so narrow gaps
 ## between meters retain some reflected light.
-static func _stamp(mask: Image, span: Vector2, centre: Vector2, half_size: Vector2, blur: float, round_base: bool) -> void:
+static func _stamp(mask: Image, span: Vector2, centre: Vector2, half_size: Vector2, blur: float,
+		round_base: bool, strength := 0.76, ring := false) -> void:
 	var dim := mask.get_size()
 	var pitch := span / Vector2(dim)
 	var at := centre + span * 0.5
@@ -90,9 +123,11 @@ static func _stamp(mask: Image, span: Vector2, centre: Vector2, half_size: Vecto
 		for x in range(lo.x, hi.x):
 			var dx := absf((x + 0.5) * pitch.x - at.x)
 			var gap := sqrt(dx * dx + dy * dy) - half_size.x if round_base else maxf(dx - half_size.x, dy - half_size.y)
+			if ring:
+				gap = absf(gap)
 			if gap >= blur:
 				continue
 			var t := clampf(gap / blur, 0.0, 1.0)
-			var light := 1.0 - 0.76 * (1.0 - t) * (1.0 - t)
+			var light := 1.0 - strength * (1.0 - t) * (1.0 - t)
 			if light < mask.get_pixel(x, y).r:
-				mask.set_pixel(x, y, Color(light, 0, 0))
+				mask.set_pixel(x, y, Color(light, light, light, 0.65 * sqrt(1.0 - light)))

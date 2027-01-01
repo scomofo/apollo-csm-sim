@@ -4,6 +4,8 @@
 ## view's look, the chase camera or, in the cabin, the desktop rig's head.
 ## --zoom=<factor> magnifies the desktop cabin camera for detail captures.
 ## --cabin-set=<dir> adds CM reference views to a --view=2 capture.
+## The final CM views stage a limb crossing at the current radius and
+## frozen attitude for lighting comparisons. No flight time elapses.
 ## --shot=<name> captures just one named pose from the matching vehicle
 ## to --out, for example --view=2 --shot=bay --out=user://bay.png.
 ## --eagle-set=<dir> adds LM views to a --phase=lunar_descent capture.
@@ -77,6 +79,20 @@ const CABIN_VIEWS := [
 	["tunnel", "CMP", 0.18, -0.694, 3.45],
 	["task", "CDR", 0.069, -0.055, 2.0],
 	["dim", "CDR", -0.30, -0.12, 1.0],
+	["lighting", "CMP", 0.0, 0.0, 4.85],
+	# Solar limb / night poses include flood and integral settings.
+	["limb", "CDR", -0.30, -0.12, 1.0, 1, 2],
+	["night", "CDR", -0.30, -0.12, 1.0, 1, 2],
+	["integral", "CDR", -0.30, -0.12, 1.0, 0, 2],
+	["blackout", "CDR", -0.30, -0.12, 1.0, 0, 0],
+	["night-centre", "CMP", 0.0, -0.056, 1.84, 1, 2],
+	["night-low", "CMP", 0.0, -0.056, 1.84, 0, 1],
+	["night-bright", "CMP", 0.0, -0.056, 1.84, 0, 3],
+	["night-task", "CDR", 0.069, -0.055, 2.0, 1, 2],
+	["night-crew", "CMP", -2.67, -0.302, 1.0, 1, 2],
+	["night-coas", "CDR", 0.17, 1.02, 3.0, 1, 2],
+	["night-volts", "LMP", -0.343, -0.125, 5.25, 1, 2],
+	["night-bay", "LEB", 0.0, 0.0, 1.79, 1, 2],
 ]
 
 
@@ -282,7 +298,7 @@ func _stage_cabin(shot: Array) -> void:
 	# Documentation offsets from the selected seat, in metres.
 	if key == "fdai-lean":
 		camera.position = Vector3.RIGHT * 0.10
-	elif key == "crew":
+	elif key in ["crew", "night-crew"]:
 		camera.position = Vector3(-0.425, 0.048, -0.47)
 	elif key == "hatch-down":
 		camera.position = Vector3(0, 0.88, -0.14)
@@ -310,12 +326,13 @@ func _stage_cabin(shot: Array) -> void:
 		_main.cabin.items.LEB_OPTICS.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	for id in ["P1_DV_THRUST_A", "P1_DV_THRUST_B"]:
 		_main.cabin.items[id].guard_open = key == "sps-open"
-	_main.cabin.items.P15_COAS.position_index = int(key == "coas")
+	_main.cabin.items.P15_COAS.position_index = int(key in ["coas", "night-coas"])
 	_main.card.visible = key not in [
 		"bay", "bay-wiring", "navigation", "eyepieces", "crew", "footrests", "hatch-down",
 		"suit-hoses", "overhead", "sidewall-left", "sidewall-right", "window", "coas",
 		"hatch", "left", "rcs-select", "ordeal", "tunnel", "right", "compressors",
 		"port", "starboard", "port-detail", "starboard-detail",
+		"night-crew", "night-coas", "night-bay",
 	]
 	# Compare the same panel in two live states, without advancing GET.
 	if key in ["isolated", "feeds"]:
@@ -323,9 +340,32 @@ func _stage_cabin(shot: Array) -> void:
 		_main.rt.systems.eps.tick(0.0)
 	if key in ["quantity", "environment"]:
 		_main.cabin.items.P2_RCS_QTY.actuate(1 if key == "quantity" else -1)
+	if key == "lighting":
+		camera.look_at(_main.cabin.panel_node("MDC2").to_global(Vector3(0.206, -0.235, 0.0)))
+		_main.cabin.items.P2_FLOOD.set_position_index(3)
 	if key in ["task", "dim"]:
 		_main.cabin.items.P2_FLOOD.set_position_index(1)
 		_main.cabin.items.P15_UTILITY.position_index = int(key == "task")
+	if shot.size() == 7:
+		_stage_shadow(key, shot[5], shot[6])
+
+
+## Reposition only the observer for these final documentation views.
+## Tangency of the Sun's centre with the limb exposes about half its
+## disc. A further two degrees takes the camera well into the umbra.
+func _stage_shadow(key: String, flood: int, integral: int) -> void:
+	var r: Array = Bus.get_value("dyn.r_m")
+	var distance := Vector3(r[0], r[1], r[2]).length()
+	var radius := Bodies.R_MOON if Bus.get_value("dyn.primary") == "moon" else Bodies.R_EARTH
+	var angle := asin(minf(1.0, radius / distance))
+	if key != "limb":
+		angle = maxf(0.0, angle - deg_to_rad(2.0))
+	var sun := Bodies.sun_direction(float(Bus.get_value("time.get_s", 0.0)))
+	var offset := -sun.rotated(sun.cross(Vector3.UP).normalized(), angle) * distance
+	Bus.set_value("dyn.r_m", [offset.x, offset.y, offset.z])
+	_main.cabin.items.P2_FLOOD.set_position_index(flood)
+	_main.cabin.items.P2_INTEGRAL.set_position_index(integral)
+	_main.cabin.items.P15_UTILITY.position_index = int(key == "night-task")
 
 
 func _process(_d: float) -> void:

@@ -114,22 +114,26 @@ unsupported fonts or styles still draw separately.
 
 The sidewalls use three cached meshes apiece and the overhead liner
 and rails use two more. Both cabins use a 3 m solar shadow range.
-Columbia uses one orthographic shadow map inside the cabin to avoid
-drawing nearby hardware in multiple overlapping shadow cascades.
-Eagle and the external cameras retain four cascades.
+Columbia uses one orthographic shadow map when any fraction of the Sun
+remains visible. It disables that pass during totality. In a CM cabin
+view the two distant spheres use their own diffuse lighting. Eagle and
+the external cameras retain four cascades and scene lighting.
 
 The four 128 × 128 surface finishes share colour and roughness in RGBA
 and store the two normal components in RG. Together the images occupy
 512 KiB with mipmaps, excluding font data and driver overhead. The sky
 shader approximates the reflected light without a local reflection probe.
 
-Columbia adds a single-channel contact mask with mipmaps to each of
-the 14 fixed panel assemblies. Together the panel masks use less than
-1 MiB at a spacing of 1.5 mm or finer. The three back cushions share
-one additional 272 × 348 mask. The transparent instrument covers
+The 14 fixed panel assemblies use two contact textures each. A
+single-channel ambient occlusion map and a luminance and alpha tint
+share the same secondary UV coordinates. The tint makes the recesses
+visible under direct light in Compatibility. With mipmaps the two sets
+use less than 3 MiB in total, sampled at 1.5 mm or finer. The three
+back cushions share one additional 272 × 348 mask. The transparent instrument covers
 estimate reflections from the window openings and floodlights in the
-fragment shader, with no scene copy or extra camera. One 768 × 384
-viewport feeds both optical fields and all three readouts in the lower
+fragment shader, with no scene copy or extra camera. One additional
+surface covers the reflective edges of all five cabin windows. The
+interior of each opening stays clear. One 768 × 384 viewport feeds both optical fields and all three readouts in the lower
 equipment bay.
 
 Use the [capture command](CABIN_FIDELITY.md#repeat-the-comparison) twice,
@@ -151,28 +155,39 @@ gave the following results with the same camera and frozen GET.
 | Phase 13, hardware and lettering batched | 617 | 257,478 |
 | Phase 14, unbatched | 1,684 | 263,206 |
 | Phase 14, hardware and lettering batched | 622 | 267,298 |
+| Phase 15, unbatched | 1,694 | 264,298 |
+| Phase 15, hardware and lettering batched | 621 | 268,390 |
 
-The Phase 14 overview uses 0.8% more visible draws and 3.8% more
-submitted primitives than Phase 13. Batching alone saves 1,062 draws
-(63.1%) compared with the same Phase 14 scene without batching. Of
-1,440,000 overview pixels, 489 differ between the two Phase 14 renders.
-44 differ by more than four levels in any 8-bit colour channel.
+The Phase 15 overview uses 0.2% fewer visible draws and 0.4% more
+submitted primitives than Phase 14. Batching alone saves 1,073 draws
+(63.3%) compared with the same Phase 15 scene without batching. Of
+1,440,000 overview pixels, 466 differ between the two Phase 15 renders.
+58 differ by more than four levels in any 8-bit colour channel.
 
-With equal weight for all 40 poses, visible draws went from 8,283 to
-8,343 (0.7% more). The renderer submitted 3.3% more primitives. Draw
-counts fell in 2 views, rose in 30 and stayed the same in 8. The centre
-station went from 332 draws to 335.
+With equal weight for all 53 poses, visible draws went from 12,984 to
+11,194 (13.8% fewer). The renderer submitted 0.5% more primitives. Draw
+counts fell in 21 views, rose in 23 and stayed the same in 9. The centre
+station went from 335 draws to 338.
 
-Use the Phase 14 capture script on both revisions. Eight new views cover
-the attitude indicator, DC meters, eyepieces and both side bays. The glass
-adds one transparent draw to each visible panel that carries it. The five
-meshes contain 4,048 triangles. The left sidewall uses 13,818 triangles
-and the right uses 14,350. Each still uses three opaque surfaces.
+The full-shadow shots account for the reduction. Across the 40
+original views the total rose from 8,343 to 8,354 draws (0.1%).
+Across the eleven totality views it fell from 3,867 to 2,066 draws.
+For example, the overview with dim floods uses 621 draws in full
+sunlight and 358 in eclipse in Phase 15.
 
-The six local lamps stay unshadowed. Check sunlight on the wing edges,
-star card and seat cushions as you turn your head on the device.
-These desktop counts do not establish headset frame time or compositing
-quality.
+The first 40 Phase 14 views use the existing reference captures. The
+additional 13 views use the same camera and lighting script on both
+revisions. Phase 14 has no INTEGRAL control. The night views reposition
+the observer at constant orbital radius and attitude. The overview
+captures use the same full daylight, pose and flood setting.
+
+The five reflective window borders share one draw. A combined mesh can
+still be submitted when only a small part of its bounds is visible. The
+new dimmer and its markings fit the existing panel and hardware batches.
+The six local lamps do not cast shadows. In total eclipse the renderer
+skips the direct solar shadow pass. The table reports the main
+viewport's `RENDER_INFO_TYPE_VISIBLE` counters. These desktop counts
+do not establish headset frame time or compositing quality.
 
 ## The headset pass
 
@@ -190,8 +205,11 @@ headset, controllers, date and OpenXR runtime in
    after focus and refresh settle. Lean slightly sideways while watching
    the commander's attitude ball. Check the highlight in each eye, then
    read the voltmeters from the right couch. At LEB, check the reticles
-   and shaft digits. Note any shimmer, doubled images or unreadable
-   scales under both full and dim floods.
+   and shaft digits. Compare full and dim floods, then turn the floods
+   off and vary INTEGRAL through all four detents. Check the COAS marks
+   against the window reflections. Record shimmer, doubled images,
+   unreadable scale markings and frame-time spikes at shadow entry
+   or exit. Restore INTEGRAL to MED and FLOOD LIGHTS to BRT.
 3. **R7.** In Columbia, use SEAT and a controller fingertip to operate
    one control per panel from its assigned couch. Restore each control
    before moving on. Record any strain, clipping or unintended touches,

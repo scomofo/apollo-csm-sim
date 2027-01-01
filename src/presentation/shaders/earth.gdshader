@@ -5,6 +5,9 @@ render_mode cull_back;
 #include "res://src/presentation/shaders/noise.gdshaderinc"
 
 uniform vec4 base_color : source_color = vec4(0.05, 0.18, 0.45, 1.0);
+// In Columbia the local directional light can be in penumbra. Give
+// this distant sphere its own diffuse solar term in that view.
+uniform vec3 orbital_sun = vec3(0.0);
 varying vec3 obj;
 
 void vertex() {
@@ -26,4 +29,11 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = mix(0.35, 0.9, max(is_land, cloud));
 	SPECULAR = mix(0.6, 0.2, max(is_land, cloud));
+	if (dot(orbital_sun, orbital_sun) > 0.5) {
+		vec3 toward_sun = mat3(VIEW_MATRIX) * orbital_sun;
+		float daylight = max(dot(NORMAL, toward_sun), 0.0);
+		EMISSION = ALBEDO * (vec3(0.018, 0.021, 0.027) + 1.15 * daylight);
+		ALBEDO = vec3(0.0);
+		SPECULAR = 0.0;
+	}
 }

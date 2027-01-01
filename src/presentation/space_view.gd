@@ -78,7 +78,18 @@ var earth: MeshInstance3D
 var moon: MeshInstance3D
 var earth_glow: MeshInstance3D
 var sun: DirectionalLight3D
-var _umbra: MeshInstance3D
+## Fraction of the solar disc above both local horizons. The planets
+## still receive full sunlight at their respective locations.
+signal cabin_sun_changed(visibility: float, sun_body: Vector3)
+
+const SUN_ENERGY := 1.15
+const SUN_RADIUS := deg_to_rad(OpticsView.SUN_RADIUS_DEG)
+const FILL := Color(0.16, 0.16, 0.18)
+var solar_visibility := 1.0
+var _last_sun := Vector3.ZERO
+var _last_visibility := -1.0
+var _window_normals: Array[Vector3] = []
+
 var csm: Node3D
 ## The LM while it flies free (the docked LM is part of csm).
 var lm_free: Node3D
@@ -159,31 +170,83 @@ func _build_environment() -> void:
 	sky.sky_material = sky_material
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.16, 0.16, 0.18)
+	env.ambient_light_color = FILL
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
-	sun.light_energy = 1.15
+	sun.light_energy = SUN_ENERGY
 	sun.shadow_enabled = true
 	add_child(sun)
-	# The planetary meshes use compressed distances and cannot cast
-	# metre-scale shadows. Intercept direct sunlight locally in eclipse,
-	# leaving the distant bodies and the cabin lamps independently lit.
-	_umbra = MeshInstance3D.new()
-	var screen := QuadMesh.new()
-	screen.size = Vector2(7, 7)
-	_umbra.mesh = screen
-	_umbra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	_umbra.visible = false
-	add_child(_umbra)
+	for window: Dictionary in CmCabin.WINDOWS.values():
+		var phi := deg_to_rad(float(window.phi_deg))
+		_window_normals.append(Vector3(CmCabin.VESSEL_SLOPE, cos(phi), sin(phi)).normalized())
 
 
-## A point Sun and spherical limbs, in ECI metres. Measure the impact
-## parameter with a cross product to preserve precision at lunar range.
-static func _eclipsed(to_body: Vector3, radius: float, sun_dir: Vector3) -> bool:
-	return to_body.dot(sun_dir) > 0.0 and to_body.cross(sun_dir).length_squared() < radius * radius
+## Fraction of the apparent solar disc visible past a spherical body.
+## Use angular separation from atan2 for accuracy near conjunction.
+## During the short penumbra, integrate the overlap of two circular
+## discs on the sky. Radii, distances and directions are in ECI.
+static func visible_sun(to_body: Vector3, radius: float, sun_dir: Vector3) -> float:
+	var distance := to_body.length()
+	if distance <= 0.0:
+		return 1.0
+	var along := to_body.dot(sun_dir)
+	var across := to_body.cross(sun_dir).length()
+	if along > 0.0 and across < radius - SUN_RADIUS * distance:
+		return 0.0
+	if across > radius + SUN_RADIUS * distance:
+		return 1.0
+	var r := asin(minf(radius / distance, 1.0)) / SUN_RADIUS
+	var d := atan2(across, along) / SUN_RADIUS
+	if d >= 1.0 + r:
+		return 1.0
+	if d <= absf(r - 1.0):
+		return maxf(1.0 - r * r, 0.0)
+	# Chord distance from the solar centre in solar radii. The two
+	# circular segments on either side of this chord make up the lens.
+	var x := clampf((d * d + 1.0 - r * r) / (2.0 * d), -1.0, 1.0)
+	var y := sqrt(maxf(0.0, 1.0 - x * x))
+	var area := atan2(y, x) + r * r * atan2(y, d - x) - d * y
+	return clampf(1.0 - area / PI, 0.0, 1.0)
+
+
+func _lighting(inside: bool, sd: Vector3, to_earth: Vector3, to_moon: Vector3) -> void:
+	if not inside and _last_visibility < 0.0:
+		return
+	var sun_body := Frames.BODY_TO_GODOT.inverse() * sun.basis.z
+	var fraction := 1.0
+	if inside:
+		# At simultaneous transits use the larger occultation.
+		fraction = minf(visible_sun(to_earth, Bodies.R_EARTH, sd),
+			visible_sun(to_moon, Bodies.R_MOON, sd))
+		if is_equal_approx(_last_visibility, fraction) and _last_sun.distance_squared_to(sun_body) < 0.00000001:
+			return
+	_last_visibility = fraction if inside else -1.0
+	_last_sun = sun_body
+	solar_visibility = fraction
+	sun.light_energy = SUN_ENERGY * fraction
+	sun.shadow_enabled = fraction > 0.0
+	# Explicit illumination of the two distant spheres lets the local
+	# sunlight and its shadow pass switch off together in the umbra.
+	var source := sun.basis.z if inside else Vector3.ZERO
+	for body in [earth, moon]:
+		body.material_override.set_shader_parameter("orbital_sun", source)
+	sky_material.set_shader_parameter("sunlight", fraction)
+	if not inside:
+		environment.ambient_light_color = FILL
+		return
+	# Approximate light scattered off the window reveals. The Sun still
+	# casts geometric shadows through the actual shell and open apertures.
+	var projected := 0.0
+	for normal in _window_normals:
+		projected += maxf(normal.dot(sun_body), 0.0)
+	var spill := fraction * clampf(projected / 2.7, 0.0, 1.0)
+	var night := Color(0.021, 0.028, 0.043)
+	var daylight := Color(0.108, 0.121, 0.147) * fraction
+	environment.ambient_light_color = Color(night + daylight + Color(0.074, 0.075, 0.071) * spill, 1.0)
+	cabin_sun_changed.emit(fraction, sun_body)
 
 
 func _body(base: Color, shader: Shader) -> MeshInstance3D:
@@ -503,10 +566,7 @@ func _process(_delta: float) -> void:
 	moon.basis = (eci_to_cabin * Basis(mf.y, mf.z, mf.x)).scaled(Vector3.ONE * moon.scale.x)
 	var sd := Bodies.sun_direction(t)
 	sun.basis = eci_to_cabin * Basis.looking_at(-sd, Vector3(0, 0, 1) if absf(sd.z) < 0.99 else Vector3(1, 0, 0))
-	_umbra.visible = view_mode == 2 and not from_lm and (
-		_eclipsed(to_earth, Bodies.R_EARTH, sd) or _eclipsed(to_moon, Bodies.R_MOON, sd))
-	if _umbra.visible:
-		_umbra.transform = Transform3D(sun.basis, sun.basis.z * 4.0)
+	_lighting(single, sd, to_earth, to_moon)
 	(earth_glow.material_override as ShaderMaterial).set_shader_parameter("sun_dir", eci_to_cabin * sd)
 	sky_material.set_shader_parameter("cabin_to_eci", eci_to_cabin.inverse())
 	# The day sky in the Earth's air: bluer the more air there is overhead

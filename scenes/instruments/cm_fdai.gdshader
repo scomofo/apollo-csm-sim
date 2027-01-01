@@ -1,6 +1,7 @@
 // CM sphere markings follow the same local directions as the inside-view
 // attitude transformation. Stroke widths and colours are visual estimates.
 shader_type spatial;
+uniform vec4 integral_ink : source_color = vec4(0.0);
 varying vec3 ball_direction;
 
 void vertex() {
@@ -39,5 +40,8 @@ void fragment() {
 	base = mix(base, vec3(0.48, 0.041, 0.023), pole);
 	marks = mix(marks, stroke(abs(abs(pitch) - 75.0), 0.6, pixel), pole);
 	ALBEDO = mix(base, ink, marks);
+	// Internal wash through the dial. Preserve the contrast of the two
+	// hemispheres by reflecting the wash with the painted ball colour.
+	EMISSION = ALBEDO * integral_ink.rgb * (OUTPUT_IS_SRGB ? 0.70 : 0.42);
 	ROUGHNESS = 0.52;
 }

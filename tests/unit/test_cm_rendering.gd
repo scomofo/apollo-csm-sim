@@ -15,7 +15,7 @@ func test_print_preserves_panel_depth_and_live_lighting() -> void:
 	add_child_autofree(cabin)
 	Batches.build(cabin)
 	var count := 0
-	var ink: StandardMaterial3D
+	var inks := {}
 	for key in cabin.panels():
 		var panel := cabin.panel_node(key)
 		var letters := panel.get_node_or_null("PanelPrint") as MeshInstance3D
@@ -25,9 +25,15 @@ func test_print_preserves_panel_depth_and_live_lighting() -> void:
 		assert_not_null(letters, key)
 		if not letters:
 			continue
-		if ink == null:
-			ink = letters.material_override
-		assert_same(ink, letters.material_override)
+		var branch := "centre"
+		if key in ["MDC1", "MDC7", "MDC8", "MDC9", "MDC15"]:
+			branch = "left"
+		elif key in ["MDC3", "MDC4", "MDC5", "MDC6", "MDC16"]:
+			branch = "right"
+		if not inks.has(branch):
+			assert_false(inks.values().has(letters.material_override))
+			inks[branch] = letters.material_override
+		assert_same(inks[branch], letters.material_override)
 		assert_eq(letters.mesh.get_surface_count(), 1)
 		var bounds := letters.get_aabb().grow(0.00001)
 		for child in panel.get_children():
@@ -172,6 +178,8 @@ func test_each_pressure_and_quantity_bank_switches_only_its_own_print() -> void:
 	var banks := panel.find_children("SelectedScale*", "MeshInstance3D", false, false)
 	assert_eq(banks.size(), 2)
 	var fixed: MeshInstance3D = panel.get_node("StripPrint")
+	assert_eq(fixed.material_override.shading_mode, BaseMaterial3D.SHADING_MODE_UNSHADED)
+	Bus.set_value("ctl.cabin.integral", 0)
 	assert_eq(fixed.material_override.shading_mode, BaseMaterial3D.SHADING_MODE_PER_PIXEL)
 	for id in ["P2_RCS_A_METER", "P2_H2_1_METER"]:
 		var meter: Node3D = cabin.items[id]

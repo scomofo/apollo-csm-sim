@@ -25,6 +25,22 @@ func test_contact_edge_and_overlaps() -> void:
 	assert_eq(img.get_pixel(32, 32).r, edge)
 
 
+func test_detail_contact_falls_off_across_the_gasket_and_clears_the_nut_crown() -> void:
+	var img := Image.create(65, 65, false, Image.FORMAT_LA8)
+	img.fill(Color(1, 1, 1, 0))
+	var span := Vector2(65, 65)
+	Finish._recess(img, span, Rect2(-25, -25, 50, 50))
+	var seam := img.get_pixel(54, 32)
+	assert_between(seam.r, 0.49, 0.51)
+	assert_gt(seam.a, 0.40)
+	assert_lt(img.get_pixel(51, 32).a, seam.a)
+	assert_eq(img.get_pixel(47, 32).a, 0.0)
+	Finish._stamp(img, span, Vector2.ZERO, Vector2(8, 8), 6, true, 0.66, true)
+	assert_eq(img.get_pixel(32, 32).a, 0.0)
+	assert_gt(img.get_pixel(40, 32).a, 0.5)
+	assert_eq(img.get_pixel(46, 32).a, 0.0)
+
+
 func test_installed_masks_are_shared_and_projected_in_panel_space() -> void:
 	Bus.reset()
 	var cabin := CmCabin.create()
@@ -40,6 +56,8 @@ func test_installed_masks_are_shared_and_projected_in_panel_space() -> void:
 		var span: Vector2 = panel.get_meta("size_m")
 		var mask := paint.ao_texture
 		assert_not_null(mask, key)
+		assert_not_null(paint.detail_albedo, key)
+		assert_eq(paint.detail_albedo.get_size(), mask.get_size())
 		assert_false(masks.has(mask))
 		masks[mask] = true
 		assert_eq(mask.get_size(), (span * 1000.0 / Finish.PITCH_MM).ceil())
@@ -50,6 +68,10 @@ func test_installed_masks_are_shared_and_projected_in_panel_space() -> void:
 			var mat: StandardMaterial3D = part.material_override
 			assert_true(mat.ao_enabled and mat.ao_on_uv2, part.name)
 			assert_same(mat.ao_texture, mask)
+			assert_true(mat.detail_enabled, part.name)
+			assert_eq(mat.detail_uv_layer, BaseMaterial3D.DETAIL_UV_2)
+			assert_eq(mat.detail_blend_mode, BaseMaterial3D.BLEND_MODE_MUL)
+			assert_same(mat.detail_albedo, paint.detail_albedo)
 			var arrays: Array = part.mesh.surface_get_arrays(0)
 			var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
@@ -77,5 +99,8 @@ func test_installed_masks_are_shared_and_projected_in_panel_space() -> void:
 		var span: Vector2 = toggle.get_parent().get_meta("size_m")
 		var uv := at / span + Vector2(0.5, 0.5)
 		var pixel := Vector2i(uv * Vector2(img.get_size()))
+		var detail: Image = bank.material_override.detail_albedo.get_image()
+		assert_true(detail.has_mipmaps())
+		assert_gt(detail.get_pixelv(pixel).a, 0.50)
 		assert_lt(img.get_pixelv(pixel).r, 0.3)
 		assert_gt(img.get_pixelv(pixel + Vector2i(15, 0)).r, 0.95)

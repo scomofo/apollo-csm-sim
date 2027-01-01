@@ -368,6 +368,11 @@ func _ready() -> void:
 		Bus.subscribe(channel, _update_floods)
 	for channel in ["ctl.ordeal.light", "eps.bus_a_v"]:
 		Bus.subscribe(channel, _ordeal_lighting)
+	preload("res://src/cabin/cm_backlight.gd").install(self)
+
+
+func set_sun(visibility: float, sun_body: Vector3) -> void:
+	Glass.update_sun(self, visibility, sun_body)
 
 
 ## White printing remains readable by ambient light with the backlight

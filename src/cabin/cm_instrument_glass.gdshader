@@ -9,6 +9,7 @@ uniform vec3 side_window;
 uniform vec3 hatch;
 uniform vec3 light_centre;
 uniform vec3 light_colour;
+uniform vec4 solar = vec4(0.0, 0.0, -1.0, 1.0);
 varying vec3 position_body;
 varying mat3 view_to_body;
 
@@ -57,8 +58,15 @@ void fragment() {
 	float roof = smoothstep(-0.1, 0.98, -ray.z);
 	vec3 cool = vec3(0.59, 0.81, 0.99);
 	vec3 tint = vec3(0.064, 0.14, 0.18);
-	vec3 reflection = cool * (0.195 * sky + 0.033 * roof + 0.205 * glint);
-	reflection += light_colour * (0.15 * strip + 0.038 * wash);
+	// A broad daylight wash and a small direct return only inside an
+	// aperture. Neither source survives umbra. Cabin floods still do.
+	float alignment = dot(ray, solar.xyz);
+	float daylight = solar.w * (0.28 + 0.72 * smoothstep(-0.45, 0.75, alignment));
+	float specular = solar.w * sky * smoothstep(0.994, 1.0, alignment);
+	vec3 reflection = cool * daylight * (0.195 * sky + 0.033 * roof + 0.18 * glint);
+	reflection += vec3(1.0, 0.94, 0.80) * (0.16 * specular);
+	reflection += light_colour * (0.15 * strip + 0.038 * wash + 0.05 * glint);
+	tint *= min(1.0, solar.w + 0.58 * light_colour.g);
 	float base = 0.047 + 0.18 * rim + 0.18 * fresnel;
 	float flux = max(reflection.r, max(reflection.g, reflection.b));
 	vec3 colour = (base * tint + reflection) / (base + flux);

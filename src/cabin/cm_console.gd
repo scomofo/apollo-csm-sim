@@ -27,6 +27,8 @@ const OUTLINES := {
 
 var _panel: Node3D
 var _parts: Fittings
+var _recesses: Array[Rect2] = []
+var _nuts := PackedVector2Array()
 
 
 ## Replace the generic rectangular backing only on the three main mounts.
@@ -92,6 +94,11 @@ func _finish() -> void:
 		_edge_trim(PackedVector2Array(OUTLINES[str(_panel.name)]))
 	var mesh := _parts.mount(_panel, str(_panel.name) + "Equipment", true)
 	mesh.set_meta("visual_only", true)
+	# Carry the actual footprints through batching for panel-space shading.
+	mesh.set_meta("recesses_mm", _recesses)
+	mesh.set_meta("nuts_mm", _nuts)
+	_recesses = []
+	_nuts = PackedVector2Array()
 	# All equipment on this face shares one surface and casts one shadow.
 	mesh.material_override = CabinMaterials.get_material("cm_fittings")
 
@@ -115,6 +122,7 @@ func _title(text: String, x: float, y: float, w: float, z := 1.0, h := 5.0) -> v
 ## Rim and recessed field. The face is 0.45 mm above the datum, under
 ## the 1 mm legend plane. Keep all trim out of the usable switch field.
 func _field(x: float, y: float, w: float, h: float, paint := INSET) -> void:
+	_recesses.append(Rect2(x - w * 0.5, y - h * 0.5, w, h))
 	# A 1.2 mm compressed gasket is visible just inside the raised rim.
 	_parts.block(Vector3(x, y, 0.1), Vector3(w, h, 0.35), Fittings.RUBBER)
 	_parts.block(Vector3(x, y, 0.3), Vector3(w - 6.4, h - 6.4, 0.3), paint)
@@ -131,6 +139,7 @@ func _field(x: float, y: float, w: float, h: float, paint := INSET) -> void:
 func _breakers(x: float, y: float, n: int, pitch: float) -> void:
 	for i in n:
 		var xy := Vector2(x + (i - (n - 1) * 0.5) * pitch, y)
+		_nuts.append(xy)
 		if i % 4 == 0 and n >= 6:
 			_parts.block(Vector3(xy.x, xy.y, 1.2), Vector3(20, 22, 1.6), FRAME, 0.65)
 		_parts.turned([[8, 0.5], [8, 3, GRAPHITE], [7, 4, LIGHT]], 6, xy)
@@ -196,10 +205,9 @@ func _centre() -> void:
 	_title("CRYOGENIC TANKS", 206, 36, 149)
 	_field(206, -138, 177, 100)
 	_field(206, -235, 177, 78)
-	for x in [143, 269]:
-		_parts.block(Vector3(x, -235, 1.2), Vector3(26, 48, 2), FRAME)
-		for slot in 8:
-			_parts.block(Vector3(x, -252.5 + slot * 5, 2.4), Vector3(20, 2, 1), DARK)
+	# A narrow tactile divider keeps the two lighting knobs distinct.
+	_parts.block(Vector3(206, -235, 1.6), Vector3(5, 64, 3), DARK)
+	_parts.block(Vector3(206, -235, 3.5), Vector3(2, 61, 1.5), FRAME)
 	_title("2", 0, -249, 172, 1, 11)
 
 

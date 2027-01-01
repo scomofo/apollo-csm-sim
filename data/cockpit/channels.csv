@@ -198,6 +198,7 @@ ecs.fan_fail,bool,,ecs,cabin fan not running with annunciator power available
 ctl.ecs.glycol_pump,bool,,crew,Enable glycol pump
 ecs.pump_fail,bool,,ecs,glycol pump not running with annunciator power available
 ctl.cabin.flood,int,,crew,CM flood lights 0 OFF 1 DIM 2 MED 3 BRT
+ctl.cabin.integral,int,,crew,CM integral instrument and panel lighting 0 OFF 1 DIM 2 MED 3 BRT
 sps.prop_kg,float,kg,sps,Remaining service propulsion propellant
 sps.chamber_pct,float,%,sps,SPS chamber pressure as percent of rated
 eps.fc1_kw,float,kW,eps,Fuel cell 1 output power

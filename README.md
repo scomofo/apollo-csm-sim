@@ -48,10 +48,12 @@ Look outboard from either end couch to follow the cable runs below the
 side windows. At the right couch, look down beside the shoulder belt
 to see the two fabric suit hoses and the communications lead. From the
 centre couch, look up past the inclined console to the handholds between
-the two triangular windows. Set **FLOOD LIGHTS** to
-DIM and switch **UTILITY** on at panel 15 to light the commander's work
-area. As you move your head, watch the window reflections shift across
-the glass of the attitude indicator. In the lower bay, use the star card
+the two triangular windows. Below FAN and PUMP on Panel 2, turn
+**FLOOD LIGHTS** down and use **INTEGRAL** to light the instrument
+scales and printed markings. Switch **UTILITY** on at panel 15 to
+light the commander's work area. As you move your head, watch the
+window reflections shift across the glass of the attitude indicator.
+In the lower bay, use the star card
 to find a target and compare the telescope and sextant views. See
 [how we measured Columbia](docs/CM107_CALIBRATION.md) for the Smithsonian
 scan comparison.
@@ -2017,18 +2019,14 @@ ones:
   dock and probe retraction. Only the probe can touch the LM: the
   vehicles' bodies pass through each other. The docking geometry, the
   push apart at undocking and the capture limits are estimates.
-- **The cabin.** It is a blockout: the vessel, couches and console follow
-  the CM in outline, and every panel position is estimated. The Block II
-  main display console layout is on file in
-  `reference/nasa-history-diagrams/` (the Operations Handbook's
-  Figure 3-1, sheets 1-6, with its position grid). It gives control
-  identity and placement, not physical dimensions. The CM window
-  surrounds now follow the shell with bevelled retainers, slotted
-  fasteners and recessed black liners. Their rectangular apertures,
-  radial recesses and dimensions are still simplified; the flown flat
-  panes, optical coatings and exact outlines are not modelled.
-  The lower equipment bay's navigation panel faces its station with
-  estimated local task lighting.
+- **The cabin.** The Smithsonian scan guides the console angles and
+  window layout. The Block II Operations Handbook, Figure 3-1, sheets
+  1–6 in `reference/nasa-history-diagrams/`, identifies the controls.
+  Mounting positions, lamp responses, pressure-pane reflections and
+  the electrical split for instrument lighting are estimates. In the
+  CM cabin, direct sunlight follows the visible fraction of the solar
+  disc as Earth or the Moon crosses it. The model omits refraction,
+  surface relief at the limb and dark adaptation.
   [Cabin fidelity notes](docs/CABIN_FIDELITY.md) separate the NASA
   references from the geometry estimates and show the current detail.
 - **Sound.** Every voice is synthesised from an estimated recipe, with

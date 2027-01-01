@@ -133,7 +133,7 @@ const CONTROL_DEFAULTS := {
 	"ctl.sps.gmbl_p1": 0, "ctl.sps.gmbl_y1": 0, "ctl.sps.gmbl_p2": 0, "ctl.sps.gmbl_y2": 0,
 	"ctl.scs.tvc_drive_p": 0, "ctl.scs.tvc_drive_y": 0, "ctl.scs.gpi_trim_p": 0, "ctl.scs.gpi_trim_y": 0,
 	"ctl.thc_cw": false,
-	"ctl.cabin.flood": 3,
+	"ctl.cabin.flood": 3, "ctl.cabin.integral": 2,
 	"ctl.rcs.auto_a": 2, "ctl.rcs.auto_c": 2, "ctl.rcs.auto_b": 0, "ctl.rcs.auto_d": 0,
 	"ctl.rcs.cb_ac_roll_a": true, "ctl.rcs.cb_ac_roll_b": true, "ctl.rcs.cb_bd_roll_a": true,
 	"ctl.rcs.cb_bd_roll_b": true, "ctl.rcs.cb_pitch_a": true, "ctl.rcs.cb_pitch_b": true, "ctl.rcs.cb_yaw_a": true,

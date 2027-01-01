@@ -84,7 +84,8 @@ P2_CW_SM_RCS_B,MDC2,lamp,SM RCS B,-47,192,0,cw.sm_rcs_b,,AOH C&W 2.10-5 to 2.10-
 P2_CW_SM_RCS_C,MDC2,lamp,SM RCS C,-12,192,0,cw.sm_rcs_c,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
 P2_CW_SM_RCS_D,MDC2,lamp,SM RCS D,23,192,0,cw.sm_rcs_d,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
 P2_CW_FC_BUS_DISC,MDC2,lamp,FC BUS DISCONNECT,93,242,0,cw.fc_bus_disconnect,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_FLOOD,MDC2,rotary,FLOOD LIGHTS,206,-235,0,ctl.cabin.flood,positions=4;labels=OFF|DIM|MED|BRT;initial_position=3;start_angle_deg=-75;detent_deg=50,estimated,D,implemented,proxy
+P2_FLOOD,MDC2,rotary,FLOOD LIGHTS,247,-235,0,ctl.cabin.flood,positions=4;labels=OFF|DIM|MED|BRT;initial_position=3;start_angle_deg=-75;detent_deg=50,estimated,D,implemented,proxy
+P2_INTEGRAL,MDC2,rotary,INTEGRAL,165,-235,0,ctl.cabin.integral,positions=4;labels=OFF|DIM|MED|BRT;initial_position=2;start_angle_deg=-75;detent_deg=50,estimated,D,implemented,proxy
 P2_DSKY,MDC2,dsky,DSKY,0,-94,0,dsky,,AOH G&N,D,implemented,historical
 P2_UP_TLM_CM,MDC2,toggle,UP TLM CM,141,109,0,ctl.cmc.up_tlm,labels=BLOCK|ACCEPT,estimated,D,implemented,historical
 P2_UNDOCK,MDC2,pushbutton,UNDOCK,225,109,0,ctl.seq.undock,,AOH §3,D,implemented,proxy

@@ -186,6 +186,7 @@ func _ready() -> void:
 	cabin = CmCabin.create()
 	add_child(cabin)
 	cabin.connect_runtime(rt)
+	view.cabin_sun_changed.connect(cabin.set_sun)
 	lm_cabin = LmCabin.create()
 	lm_cabin.visible = false
 	add_child(lm_cabin)

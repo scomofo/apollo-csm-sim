@@ -62,9 +62,10 @@ func build(cabin: Node3D, window_name: String) -> void:
 	_bands(root, "Retainer", "window_frame", [lip, _loop(0.006, -0.014),
 		_loop(0.028, -0.014), _loop(0.032, -0.004)])
 	_bands(root, "Recess", "window_seal", [lip, pane])
-	# Only the seating ring and exposed edge of the glass are drawn.
-	# Keep the clear area transparent to both the stars and sunlight.
+	# The pressure plane also locates the narrow reflective border.
+	# Its interior remains an open aperture for the stars and sunlight.
 	var edge := _loop(-SEAL_WIDTH, PANE_DEPTH, true)
+	root.set_meta("pressure_aperture", edge)
 	# The hull scan shows an ochre strip behind the dark anti-glare
 	# liner. Colour and location on the visible seat are estimates.
 	_bands(root, "PressureSeal", "window_frame" if _id == "Hatch" else "seat", [pane, edge])
@@ -200,3 +201,68 @@ static func _fasteners(root: Node3D, points: PackedVector3Array) -> void:
 		batch.multimesh = mm
 		batch.material_override = CabinMaterials.get_material("fastener" if part == "Heads" else "window_seal")
 		root.add_child(batch)
+
+
+## One thin reflective band across all five windows. Only the perimeter
+## catches a return, leaving the middle entirely clear at every angle.
+static func glazing(cabin: CmCabin) -> ShaderMaterial:
+	var existing := cabin.get_node_or_null("WindowGlazing") as MeshInstance3D
+	if existing:
+		return existing.material_override
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for key: String in CmCabin.WINDOWS:
+		var edge: PackedVector3Array = cabin.get_node(key + "Retainer").get_meta("pressure_aperture")
+		var centre := Vector3.ZERO
+		for p in edge:
+			centre += p
+		centre /= edge.size()
+		var radial := Vector3(0, centre.y, centre.z).normalized()
+		surface.set_normal(-(Vector3.RIGHT * CmCabin.VESSEL_SLOPE + radial).normalized())
+		var inside := PackedVector3Array()
+		for p in edge:
+			var depth := 0.095 if key.ends_with("Side") else 0.21
+			if key.ends_with("Rendezvous"):
+				depth = minf(depth, _sight_clearance(cabin, key, p) / p.distance_to(centre))
+			inside.append(p.lerp(centre, depth))
+		for i in edge.size():
+			var j := (i + 1) % edge.size()
+			if edge[i] != inside[i]:
+				_triangle(surface, edge[i], edge[j], inside[i], 1.0)
+			if edge[j] != inside[j]:
+				_triangle(surface, edge[j], inside[j], inside[i], 0.0)
+	var band := MeshInstance3D.new()
+	band.name = "WindowGlazing"
+	band.mesh = surface.commit()
+	band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	band.set_meta("visual_only", true)
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://src/cabin/cm_window.gdshader")
+	finish.set_shader_parameter("position_left", cabin.get_node("FloodLeft").position)
+	finish.set_shader_parameter("position_centre", cabin.get_node("FloodCentre").position)
+	finish.set_shader_parameter("position_right", cabin.get_node("FloodRight").position)
+	band.material_override = finish
+	cabin.add_child(band)
+	return finish
+
+
+## Keep the entire reticle clear from both eyes, even when the tracking
+## marks approach the narrower side of the triangular pressure pane.
+static func _sight_clearance(cabin: CmCabin, key: String, point: Vector3) -> float:
+	var left := key.begins_with("Left")
+	var sight: Node3D = cabin.get_node("COASLeft" if left else "COASRight")
+	var nearest := INF
+	for offset in [-0.032, 0.032]:
+		var eye := (CmCabin.EYE_CDR if left else CmCabin.EYE_LMP) + Vector3.UP * float(offset)
+		var direction := (point - eye).normalized()
+		nearest = minf(nearest, direction.cross(sight.position - eye).length())
+	return maxf(0.0, nearest - 0.049)
+
+
+static func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, middle: float) -> void:
+	st.set_uv(Vector2.RIGHT)
+	st.add_vertex(a)
+	st.set_uv(Vector2(middle, 0))
+	st.add_vertex(b)
+	st.set_uv(Vector2.ZERO)
+	st.add_vertex(c)

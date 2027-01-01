@@ -148,3 +148,70 @@ func test_reflections_shift_under_parallax_and_preserve_contrast() -> void:
 	gut.p("%d of %d samples shifted by >2.5%%, peak alpha %.3f" % [changed, samples.size(), peak])
 	assert_between(peak, 0.10, 0.31, "the dial stays readable through the highlight")
 	assert_gt(changed, 12, "angle-dependent reflection")
+
+
+## Glass is at the existing pressure seat. COAS and the stereo sightline
+## checks in test_cm_window_alignment trace the same geometry.
+func test_window_border_is_one_pass_with_separate_solar_and_flood_inputs() -> void:
+	var cabin := CmCabin.create()
+	add_child_autofree(cabin)
+	var windows := cabin.get_node("WindowGlazing") as MeshInstance3D
+	assert_eq(windows.mesh.get_surface_count(), 1)
+	assert_eq(windows.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_eq(windows.get_child_count(), 0)
+	assert_between(windows.mesh.get_faces().size() / 3, 500, 640)
+	var finish := windows.material_override as ShaderMaterial
+	var dial := cabin.panel_node("MDC1").get_node("InstrumentGlass") as MeshInstance3D
+	for fraction in [1.0, 0.42, 0.0]:
+		Glass.update_sun(cabin, fraction, Vector3(0, 0, -2))
+		var solar: Vector4 = finish.get_shader_parameter("solar")
+		assert_eq(solar, Vector4(0, 0, -1, fraction))
+		assert_eq(solar, dial.material_override.get_shader_parameter("solar"))
+		assert_ne(finish.get_shader_parameter("lamp_left"), Vector3.ZERO)
+	Bus.set_value("eps.bus_a_v", 0.0)
+	assert_eq(finish.get_shader_parameter("lamp_left"), Vector3.ZERO)
+	assert_ne(finish.get_shader_parameter("lamp_centre"), Vector3.ZERO)
+	assert_ne(finish.get_shader_parameter("lamp_right"), Vector3.ZERO)
+	Bus.set_value("ctl.cabin.flood", 0)
+	if DisplayServer.get_name() == "headless":
+		return
+	# Isolate the real border. With no other geometry, alpha measures
+	# its optical contribution independently of the stars or sky behind.
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(192, 192)
+	viewport.own_world_3d = true
+	viewport.transparent_bg = true
+	add_child_autofree(viewport)
+	viewport.add_child(windows.duplicate())
+	var camera := Camera3D.new()
+	viewport.add_child(camera)
+	camera.current = true
+	camera.fov = 28.0
+	camera.look_at_from_position(CmCabin.EYE_CDR, CmCabin.window_point("LeftRendezvous", Vector2.ZERO), Vector3.FORWARD)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await get_tree().process_frame
+	var amount := PackedFloat32Array()
+	var normal := Vector3(0.46, -0.54, -0.84).normalized()
+	for scene in [[1.0, normal], [1.0, -normal], [0.5, normal], [0.0, normal], [0.0, normal]]:
+		if amount.size() == 4:
+			Bus.set_value("eps.bus_a_v", 28.0)
+			Bus.set_value("ctl.cabin.flood", 3)
+		Glass.update_sun(cabin, scene[0], scene[1])
+		RenderingServer.force_draw()
+		RenderingServer.force_draw()
+		var image := viewport.get_texture().get_image()
+		var alpha := 0.0
+		var peak := 0.0
+		for y in range(0, 192, 2):
+			for x in range(0, 192, 2):
+				var a := image.get_pixel(x, y).a
+				alpha += a
+				peak = maxf(a, peak)
+		assert_lt(peak, 0.17, "even the strongest return remains transparent")
+		assert_eq(image.get_pixel(96, 96).a, 0.0, "the centre is clear")
+		amount.append(alpha)
+	gut.p("Window reflection totals, lit, facing away, partial sun, umbra, lamps %s" % [amount])
+	assert_gt(amount[0], amount[1] * 2.0)
+	assert_between(amount[2], amount[0] * 0.44, amount[0] * 0.56)
+	assert_eq(amount[3], 0.0)
+	assert_gt(amount[4], 0.1, "a powered work lamp is still reflected in eclipse")

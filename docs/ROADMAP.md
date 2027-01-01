@@ -107,9 +107,12 @@ on 27 instruments catches reflections from the windows and floodlights.
 The two outboard bays have different doors, latches and equipment. The removable overhead liner and lockers under the
 console are visual estimates. [Panel rendering](QUEST_STANDALONE.md#comparing-panel-rendering-costs)
 groups fixed lettering, instrument scales and moving hardware. Each DSKY
-key moves its own cap and lettering. A single solar shadow map covers
-the CM cabin. All 14 console sections have live hardware.
-The four CM tables supply 184 control and display rows and 160 touch targets,
+key moves its own cap and lettering. Separate integral and flood dimmers
+control the illuminated markings and the work surfaces. The visible area
+of the Sun drives penumbra, window reflections and the cabin's single
+solar shadow map. Totality switches that map off. All 14 console sections
+have live hardware.
+The four CM tables supply 185 control and display rows and 161 touch targets,
 including both DSKY keyboards. The optional CM auxiliary panels lesson covers
 each of the 11 smaller sections. The [Quest run](QUEST_STANDALONE.md#the-headset-pass)
 still needs on-device timing, reach and readability checks. The CMC publishes the

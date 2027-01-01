@@ -49,25 +49,79 @@ func test_columbia_enters_and_leaves_earth_and_moon_shadow() -> void:
 		var night := -sd * (radius + 150000)
 		Bus.set_value("dyn.r_m", [night.x, night.y, night.z])
 		_render(_turned())
-		assert_true(view._umbra.visible, primary)
-		assert_eq(view._umbra.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
-		assert_almost_eq(view._umbra.position.normalized(), view.eci_to_cabin * sd, Vector3.ONE * 1e-5)
-		assert_eq(view.sun.light_energy, energy, "keep the distant bodies illuminated")
+		assert_eq(view.solar_visibility, 0.0, primary)
+		assert_eq(view.sun.light_energy, 0.0)
+		assert_false(view.sun.shadow_enabled, "skip the shadow map during totality")
+		assert_lt(view.environment.ambient_light_color.v, 0.05)
+		assert_eq(view.sky_material.get_shader_parameter("sunlight"), 0.0)
+		for body in [view.earth, view.moon]:
+			var light: Vector3 = body.material_override.get_shader_parameter("orbital_sun")
+			assert_almost_eq(light, view.eci_to_cabin * sd, Vector3.ONE * 1e-5)
 		assert_eq(view.sun.directional_shadow_max_distance, SpaceView.CABIN_SHADOW_M)
 		assert_eq(view.sun.directional_shadow_mode, DirectionalLight3D.SHADOW_ORTHOGONAL)
 		view.view_mode = 1
 		_render(_turned())
-		assert_false(view._umbra.visible)
+		assert_eq(view.sun.light_energy, energy)
+		assert_true(view.sun.shadow_enabled)
+		assert_eq(view.sky_material.get_shader_parameter("sunlight"), 1.0)
+		assert_eq(view.earth.material_override.get_shader_parameter("orbital_sun"), Vector3.ZERO)
+		assert_almost_eq(view.environment.ambient_light_color.v, SpaceView.FILL.v, 0.0001)
 		assert_eq(view.sun.directional_shadow_max_distance, SpaceView.SHADOW_M)
 		assert_eq(view.sun.directional_shadow_mode, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
 		view.view_mode = 2
 		# The default circular ephemeris starts at new Moon. Offset
 		# the sunward sample to keep it clear of the other body too.
-		var offset := cross_track * (radius + 1000.0)
+		var offset := cross_track * (radius + 80000.0)
 		for day: Vector3 in [-night + offset, night + offset]:
 			Bus.set_value("dyn.r_m", [day.x, day.y, day.z])
 			_render(Quaternion.IDENTITY)
-			assert_false(view._umbra.visible, primary)
+			assert_eq(view.solar_visibility, 1.0, primary)
+			assert_true(view.sun.shadow_enabled)
+
+
+func test_solar_disc_crosses_both_limbs_continuously() -> void:
+	var sun := Vector3.RIGHT
+	for radius in [Bodies.R_EARTH, Bodies.R_MOON]:
+		var distance: float = radius + 110000.0
+		var limb := asin(radius / distance)
+		var previous := 0.0
+		for i in range(-20, 21):
+			var angle := limb + SpaceView.SUN_RADIUS * i / 20.0
+			var body := sun.rotated(Vector3.UP, angle) * distance
+			var fraction := SpaceView.visible_sun(body, radius, sun)
+			assert_between(fraction, previous, minf(previous + 0.034, 1.0))
+			if i == 0:
+				assert_almost_eq(fraction, 0.5, 0.002)
+			previous = fraction
+		assert_almost_eq(previous, 1.0, 0.00001)
+		assert_eq(SpaceView.visible_sun(-sun * distance, radius, sun), 1.0)
+	# A distant, centred disc of half the angular radius covers 1/4.
+	var range_m := Bodies.R_MOON / sin(SpaceView.SUN_RADIUS * 0.5)
+	assert_almost_eq(SpaceView.visible_sun(sun * range_m, Bodies.R_MOON, sun), 0.75, 0.00001)
+
+
+func test_penumbra_reaches_cabin_and_resets_on_vehicle_change() -> void:
+	var sd := Bodies.sun_direction(0.0)
+	var distance := Bodies.R_MOON + 110000.0
+	var r := -sd.rotated(sd.cross(Vector3.UP).normalized(), asin(Bodies.R_MOON / distance)) * distance
+	Bus.set_value("dyn.primary", "moon")
+	Bus.set_value("dyn.r_m", [r.x, r.y, r.z])
+	view.view_mode = 2
+	var events := []
+	view.cabin_sun_changed.connect(func(level: float, direction: Vector3) -> void:
+		events.append([level, direction]))
+	_render(_turned())
+	_render(_turned())
+	assert_eq(events.size(), 1, "frozen lighting does not re-upload uniforms")
+	assert_almost_eq(events[0][0], 0.5, 0.002)
+	assert_almost_eq(events[0][1], Basis(_turned()).inverse() * sd, Vector3.ONE * 0.00001)
+	assert_almost_eq(view.sun.light_energy, SpaceView.SUN_ENERGY * 0.5, 0.003)
+	Bus.set_value("dock.state", "free")
+	view.vehicle = "lm"
+	_render(Quaternion.IDENTITY)
+	assert_eq(view.solar_visibility, 1.0)
+	assert_eq(view.moon.material_override.get_shader_parameter("orbital_sun"), Vector3.ZERO)
+	assert_eq(events.size(), 1, "Eagle does not drive Columbia's glass")
 
 
 func test_earth_is_below_the_crew_in_lvlh_attitude() -> void:
@@ -411,3 +465,49 @@ func test_the_saturn_v_stands_on_the_ground_under_the_day_sky() -> void:
 ## The LM model's placement relative to the CSM model's.
 func _csm_to_lm() -> Transform3D:
 	return view.csm.global_transform.affine_inverse() * view.lm_free.global_transform
+
+
+## Keep the same two distant pixels in view while the capsule crosses
+## the limb. A white patch between the planets samples local light.
+func test_local_sun_fades_without_switching_off_the_planets() -> void:
+	if DisplayServer.get_name() == "headless":
+		return # No colour buffer on the dummy renderer.
+	var vp := SubViewport.new()
+	vp.size = Vector2i(288, 96)
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child_autofree(vp)
+	var scene := SpaceView.new()
+	vp.add_child(scene)
+	scene.set_process(false)
+	scene.csm.hide()
+	scene.earth_glow.hide()
+	scene.ground.hide()
+	scene.camera.set_orthogonal(1.0, 0.05, 6.0)
+	scene.camera.position.z = 2.5
+	scene.earth.position.x = -1.0
+	scene.moon.position.x = 1.0
+	scene.earth.scale = Vector3.ONE * 0.4
+	scene.moon.scale = Vector3.ONE * 0.4
+	var patch := MeshInstance3D.new()
+	patch.mesh = QuadMesh.new()
+	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	scene.add_child(patch)
+	var distance := Bodies.R_MOON + 110000.0
+	var limb := asin(Bodies.R_MOON / distance)
+	var sample := PackedVector3Array()
+	for delta in [0.05, 0.0, -0.05]:
+		var moon := Vector3.BACK.rotated(Vector3.UP, limb + delta) * distance
+		scene._lighting(true, Vector3.BACK, Vector3.FORWARD * 384400000, moon)
+		await get_tree().process_frame
+		RenderingServer.force_draw()
+		RenderingServer.force_draw()
+		var img := vp.get_texture().get_image()
+		sample.append(Vector3(img.get_pixel(48, 48).v, img.get_pixel(144, 48).v, img.get_pixel(240, 48).v))
+	gut.p("Earth, cabin patch, Moon through ingress: %s" % str(sample))
+	assert_gt(sample[0].y, sample[1].y + 0.05)
+	assert_gt(sample[1].y, sample[2].y + 0.05)
+	for component in [0, 2]:
+		assert_gt(sample[0][component], 0.10)
+		for i in [1, 2]:
+			assert_almost_eq(sample[i][component], sample[0][component], 0.012)

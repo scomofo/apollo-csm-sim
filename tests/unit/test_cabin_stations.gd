@@ -122,4 +122,4 @@ func test_every_columbia_touch_target_from_its_own_station() -> void:
 			assert_eq(rig.call("_control_at", Vector2(500, 300)), control, "%s sees %s" % [seat, control.name])
 			reached += 1
 		print("%s %s maximum eye-to-touch distance %.3f m" % [seat, panel, max_distance])
-	assert_eq(reached, 160)
+	assert_eq(reached, 161)

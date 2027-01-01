@@ -39,10 +39,10 @@ different lenses and framing. Colours and exposure are visual estimates.
 
 ## What works
 
-Columbia has 184 control and instrument rows across the [main console and
+Columbia has 185 control and instrument rows across the [main console and
 navigation bay](../data/cockpit/controls.csv), [audio racks](../data/cockpit/audio_controls.csv),
 [power banks](../data/cockpit/power_controls.csv) and [auxiliary controls](../data/cockpit/aux_controls.csv).
-The 160 touch targets include two 19-key DSKYs connected to the same computer.
+The 161 touch targets include two 19-key DSKYs connected to the same computer.
 The [Eagle table](../data/cockpit/lm_controls.csv) supplies another 64
 touch targets including the LGC and DEDA keyboards.
 
@@ -99,13 +99,33 @@ mission loading and chamber pressure as a percentage of rated pressure.
   estimated time constants and CO₂ rates. It does not model suit loops,
   scrubber exhaustion or crew physiology. Older saves of the current
   schema start with nominal values and account for a vented cabin.
-* **FLOOD LIGHTS** offers OFF, DIM, MED and BRT. The left and right
-  fixtures use A and B respectively. Either bus can feed the centre
-  and navigation lights. Dimmer levels, wiring, colour and the voltage
-  response are estimates. The knob changes lighting only. It adds no
-  separate electrical load.
 
 ### Cabin lighting
+
+![Separate integral and flood dimmers at the right of the centre panel](images/cabin_lighting.png)
+
+At **CMP**, look below the cabin fan and pump switches on Panel 2.
+The left knob sets **INTEGRAL** lighting on the legends, instrument
+scales and attitude balls. The right knob sets **FLOOD LIGHTS** over
+the working surfaces. Both have OFF, DIM, MED and BRT detents. They
+start at MED and BRT respectively. The integral control is a simplified
+model of the lighting circuits. The positions, colour and response of
+both knobs are estimates. They add no separate load to the power budget.
+
+| Try this in Columbia | What to look for |
+| --- | --- |
+| Set FLOOD LIGHTS to OFF and turn INTEGRAL from DIM to BRT. | The scale marks, needles and headings change from amber to warm white. The DSKY digits and warning lamps keep their own supplies. |
+| Set INTEGRAL to OFF and restore the floods. | Light falling on the white paint makes the legends visible. The ORDEAL dimmer remains independent. |
+| With INTEGRAL at MED, open AC1 or AC2 on Panel 5, one at a time. | The left or right group loses its backlight. The centre group and lower bay can use either live branch. Restore each breaker after the check. |
+
+![The centre station during lunar eclipse with dim floods and medium integral lighting](images/cabin_night_centre.png)
+
+The [backlight circuit](../src/cabin/cm_backlight.gd) models the left
+group on main A and AC1, the right on main B and AC2. Above 20 V the
+corresponding voltage controls the brightness, reaching full output at
+28 V. The two groups share the selected detent. The batched markings
+on a panel follow their own supply, including both faces of each
+pressure and quantity scale.
 
 ![The commander’s work area with dim floods and the left utility lamp on](images/cabin_task.png)
 
@@ -113,17 +133,38 @@ At the centre panel set **FLOOD LIGHTS** to **DIM**. Return to the left
 couch and switch **UTILITY** on at panel 15. The short lamp above the switch
 warms the commander's instruments. The right utility lamp has its own switch
 at panel 16. The four longer diffusers follow the flood selector and their
-own supplies. A loss of bus A leaves the centre and navigation lamps on
-if bus B can supply them. Losing both buses extinguishes all six.
+own supplies. The left and right lamps use buses A and B respectively.
+Either bus can supply the centre and navigation lamps. Losing both
+buses extinguishes all six.
 
-The hood profiles, dimmer curve, lamp colours and ranges are estimates.
-Six unshadowed point lights approximate reflected light across the work
-surfaces. The illuminated strips have no separate light sources. In the
-CM cabin the Sun casts shadows through the windows at cabin scale.
-Earth and Moon occultation uses spherical limbs and a point Sun. A local
-shadow caster blocks direct sunlight in eclipse without darkening the
-distant planets. There is no partial eclipse, atmospheric refraction or
-calibrated light meter.
+Six unshadowed point lights approximate the wash across the work
+surfaces. The illuminated diffusers follow the same circuits. The hood
+profiles and lamp ranges are estimates.
+
+### Entering shadow
+
+![Columbia with the Sun behind the Moon and the floods at DIM](images/cabin_night.png)
+
+The [space view](../src/presentation/space_view.gd) compares the Sun's
+angular radius of 0.267° with the apparent Earth and Moon discs. As the
+limb crosses the Sun, the visible area controls direct light, window
+reflections and instrument glints. The simulator estimates indirect
+light from the projected area of the five windows facing the Sun.
+During totality it skips the solar shadow map. A low blue ambient level
+and the crew's own lamps remain. The distant Earth and Moon receive
+their own diffuse solar term throughout the CM cabin view.
+
+These are visual estimates. The model assumes spherical bodies and
+uniform brightness across the Sun. In a simultaneous transit it takes
+the larger occultation. It omits atmospheric refraction, terrain at the
+limb and eye adaptation. The lighting change only affects rendering.
+
+To watch the transition, start Apollo 11 in lunar orbit at GET
+80:11:54. Use `]` to speed up and `[` to return to 1× before
+GET 81:07. On the default trajectory, the Moon covers the Sun at
+about GET 81:07:02–81:07:12 and reveals it at 81:53:07–81:53:17.
+Set FLOOD LIGHTS to DIM and INTEGRAL to MED to see the markings
+stay lit as the sunlight fades. Manoeuvres can change these times.
 
 ### Auxiliary panels
 
@@ -316,11 +357,14 @@ The [glass shader](../src/cabin/cm_instrument_glass.gdshader) uses the
 view direction for each eye, the approximate shapes of the windows and
 the position and colour of the local floodlight. The reflections are
 estimates. They cannot show passing terrain or the actual cabin interior.
-A 29% opacity limit protects the contrast of fine lettering. Separate
-contact masks darken the enamel around the fixed bases of the controls
-and the canvas beneath the harnesses. Lifting a guard leaves the shadow
-at its stationary mount. Raised seams and softer folds follow the sides
-of the cushions.
+A 29% opacity limit protects the contrast of fine lettering. A single
+[reflective surface](../src/cabin/cm_window.gdshader) follows the edges
+of all five pressure panes. Its opacity is capped at 16%. Both eyes
+retain a clear view through the middle of the panes and the COAS marks.
+Contact masks darken the screw seats, recessed edges and fixed control
+bases on the enamel. The canvas has a separate mask beneath the
+harnesses. Lifting a guard leaves the shadow at its stationary mount.
+Raised seams and softer folds follow the sides of the cushions.
 
 Brushed metal responds to the view direction through the sky radiance
 map, with cabin and window light estimated separately from the visible sky. The reflection carries
@@ -384,8 +428,25 @@ Use `port` and `starboard` for the side bays and add `-detail` to either
 name for the lock and door hardware.
 The checklist card is hidden for fixture and bay views. The `task` view
 uses the commander close-up with the left utility lamp on and floods
-at 20%. The final `dim` view returns to the overview with only the floods
-at 20%. Both keep the same sunlight.
+at 20%. The `dim` view returns to the overview with the utility lamp
+off and the floods at 20%. Both keep the same sunlight.
+
+The `lighting` close-up shows both knobs. The final twelve poses are
+controlled lighting comparisons. The capture tool changes the observer's
+position at fixed radius, time and attitude, with the solar centre on
+the limb for `limb` and two degrees below it for the others. These
+are staged views, separate from a flown orbital sequence.
+
+| Poses | FLOOD LIGHTS | INTEGRAL |
+| --- | --- | --- |
+| `dim`, `limb`, `night` | DIM | MED |
+| `integral`, `blackout` | OFF | MED, OFF |
+| `night-centre`, `night-crew`, `night-coas`, `night-volts`, `night-bay` | DIM | MED |
+| `night-low`, `night-bright` | OFF | DIM, BRT |
+| `night-task` | DIM plus left utility lamp | MED |
+
+The `blackout` pose only turns off the two lighting controls. The
+spacecraft remains powered.
 
 For a single named pose, replace `--cabin-set=/tmp/columbia` with
 `--shot=bay` and use `--out=/tmp/columbia/bay.png`. When using
@@ -400,7 +461,7 @@ so that the recorded fields include the reticles and shaft angle.
   [resource tests](../tests/unit/test_cm_resources.gd) cover load transfer,
   lightning recovery, the oxygen leak, power loss, venting and saved flights.
   [Station checks](../tests/unit/test_cabin_stations.gd) check the light
-  selector, panel instancing and all 160 CM touch targets. Run with a
+  selector, panel instancing and all 161 CM touch targets. Run with a
   renderer for the instance transforms. [Eagle checks](../tests/unit/test_lm_detail.gd)
   cover keyboard travel, instrument response and window clearance.
 - [Auxiliary systems](../tests/unit/test_cm_aux_panels.gd), [power controls](../tests/unit/test_cm_power_panels.gd)
@@ -418,6 +479,10 @@ so that the recorded fields include the reticles and shaft angle.
   [Rendering tests](../tests/unit/test_cm_rendering.gd) check the liner,
   print depth, ORDEAL dimmer, selector scales, key travel and handle motion. Run under OpenGL to
   verify the transforms sent to the renderer.
+- [Backlight tests](../tests/unit/test_cm_backlight.gd) exercise the
+  two supply branches, brownouts, independent dimmers and scale changes.
+  [Space view tests](../tests/unit/test_space_view.gd) sample the solar
+  disc across both horizons and check the return to chase or Eagle.
 - [Glass tests](../tests/unit/test_cm_instrument_glass.gd) check lens
   clearance and powered lighting. Under OpenGL they sample the same
   points on the glass from two different eye positions. [Panel finish
@@ -463,7 +528,7 @@ godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 \
   -gtest=res://tests/unit/test_cockpit_layout.gd -gunit_test_name=window -gexit
 godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 \
   --audio-driver Dummy -s addons/gut/gut_cmdln.gd -gdir= \
-  -gtest=res://tests/unit/test_cm_rendering.gd,res://tests/unit/test_cm_instrument_glass.gd,res://tests/unit/test_cm_panel_finish.gd,res://tests/unit/test_cm_sidewalls.gd,res://tests/unit/test_cabin_finishes.gd,res://tests/unit/test_cm_wear.gd -gexit
+  -gtest=res://tests/unit/test_cm_backlight.gd,res://tests/unit/test_cm_rendering.gd,res://tests/unit/test_cm_instrument_glass.gd,res://tests/unit/test_cm_panel_finish.gd,res://tests/unit/test_cm_sidewalls.gd,res://tests/unit/test_cabin_finishes.gd,res://tests/unit/test_cm_wear.gd -gexit
 ```
 
 **Hardware acceptance remains open.** Follow [VR acceptance](VR_ACCEPTANCE.md)

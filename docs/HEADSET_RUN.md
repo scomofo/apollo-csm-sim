@@ -139,6 +139,10 @@ Work through these in order. The recorder notes the objective rows itself.
 8. **R2, A2.** Press SEAT on the wrist menu: you're in the centre couch.
    - For **R7**, operate and restore one control on each of MDC10 and
      MDC12 at CMP.
+   - Below FAN and PUMP, turn FLOOD LIGHTS off. Turn INTEGRAL through
+     DIM, MED and BRT. Check the tick marks in both eyes, including
+     during a small head movement. Restore INTEGRAL to MED and FLOOD
+     LIGHTS to BRT.
    - Type **V16N62E** on the DSKY with a fingertip: VERB 1 6, NOUN 6 2,
      ENTR.
    - The display shows verb 16, noun 62 and the velocity, altitude rate

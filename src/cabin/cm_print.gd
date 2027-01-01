@@ -51,7 +51,7 @@ func build(cabin: CmCabin) -> int:
 ## model within each batch. A selected quantity changes an entire scale.
 func _group(panel: Node3D, label: Label3D) -> Array:
 	var parent := label.get_parent()
-	if parent == panel and label.has_meta("lettering_role"):
+	if parent == panel and (label.has_meta("lettering_role") or label.has_meta("integral")):
 		return [panel, "PanelPrint"]
 	if parent is Strip:
 		if not parent.selector_channel.is_empty() and label.name != &"Caption":
@@ -108,7 +108,8 @@ func _shape(label: Label3D) -> TextParagraph:
 
 
 func _ink(example: Label3D) -> StandardMaterial3D:
-	var key := [example.shaded, example.double_sided]
+	var circuit = example.get_meta("integral") if example.has_meta("integral") else null
+	var key := [circuit, example.shaded, example.double_sided]
 	if not _inks.has(key):
 		var ink := StandardMaterial3D.new()
 		if not example.shaded:
@@ -119,6 +120,8 @@ func _ink(example: Label3D) -> StandardMaterial3D:
 		ink.vertex_color_use_as_albedo = true
 		ink.vertex_color_is_srgb = true
 		ink.albedo_texture = _atlas
+		if circuit:
+			circuit.add_ink(ink)
 		_inks[key] = ink
 	return _inks[key]
 
@@ -174,8 +177,11 @@ func _mesh(parent: Node3D, runs: Dictionary, keys: bool) -> ArrayMesh:
 	for label: Label3D in runs:
 		var p: TextParagraph = runs[label]
 		var pose := label.transform if label.get_parent() == parent else local * label.global_transform
-		st.set_color(label.modulate)
-		if label.shaded:
+		# Dynamic colour belongs to the shared material. Keep both
+		# selectable scale meshes neutral even if first built while dim.
+		var integral := label.has_meta("integral")
+		st.set_color(Color.WHITE if integral else label.modulate)
+		if label.shaded or integral:
 			st.set_normal(pose.basis.z.normalized())
 		var points := PackedVector3Array()
 		# The supported alignment enums are 0 (top/left), 1 (centre)
