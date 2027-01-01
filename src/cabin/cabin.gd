@@ -120,16 +120,20 @@ func _build_panels() -> void:
 		mount.transform = Transform3D(p["basis"], p["centre"])
 		mount.set_meta("size_m", size)
 		root.add_child(mount)
-		var plate := MeshInstance3D.new()
-		plate.name = "Plate"
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(size.x, size.y, 0.02)
-		plate.mesh = mesh
-		plate.position.z = -0.01
-		plate.material_override = CabinMaterials.get_material("panel_face")
-		mount.add_child(plate)
-		_add_panel_hardware(mount, size)
+		_build_plate(mount, size)
 		_panels[panel_name] = mount
+
+
+func _build_plate(mount: Node3D, size: Vector2) -> void:
+	var plate := MeshInstance3D.new()
+	plate.name = "Plate"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(size.x, size.y, 0.02)
+	plate.mesh = mesh
+	plate.position.z = -0.01
+	plate.material_override = CabinMaterials.get_material("panel_face")
+	mount.add_child(plate)
+	_add_panel_hardware(mount, size)
 
 
 ## A narrow black reveal and real geometry at the panel corners keep the MDC

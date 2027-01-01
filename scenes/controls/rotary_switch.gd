@@ -7,6 +7,8 @@
 ## initial_position over it, and follows later changes.
 extends ControlBase
 
+const Hardware := preload("res://scenes/controls/cm_hardware.gd")
+
 @export var positions: int = 3
 @export var labels: PackedStringArray = ["A", "B", "C"]
 @export var detent_deg: float = 30.0
@@ -26,6 +28,10 @@ var position_index: int = 0:
 
 func _ready() -> void:
 	super()
+	if Hardware.installed(self):
+		Hardware.switch_part($Knob/Mesh, "Selector")
+		$Knob/Pointer.position = Vector3(0, 0.005, 0.020)
+		$Knob/Pointer.scale = Vector3(0.64, 0.72, 0.36)
 	if channel != "" and Bus.has_channel(channel):
 		set_position_index(_index_of(Bus.get_value(channel)))
 	else:

@@ -149,6 +149,12 @@ func _round_trip(p_layout: CockpitLayout, cabin: Cabin) -> void:
 				assert_eq(node.call("text"), want, "%s reads the Bus" % id)
 				if id == "P3_BUS_A_VOLTS":
 					assert_eq(want, "28.4")
+			"gauge":
+				for volts in [0.0, 20.0, 28.0, 40.0]:
+					Bus.set_value(ch, volts)
+					var needle: Node3D = node.get_node("Needle")
+					var angle := lerpf(-135.0, 135.0, volts / 40.0)
+					assert_almost_eq(needle.rotation_degrees.z, -angle, 0.001, "%s at %s volts" % [id, volts])
 			"clock":
 				Bus.set_value("eps.bus_a_v", 28.0)
 				Bus.set_value(ch, 3723.0)
@@ -255,8 +261,28 @@ func test_dsky_keys_type_into_the_cmc_and_it_shows_on_the_cabin_dsky() -> void:
 	for k in ["VERB", "1", "6", "NOUN", "6", "2", "ENTR"]:
 		_key(d, k)
 	assert_eq([rt.agc().dsky.verb, rt.agc().dsky.noun], ["16", "62"], "V16N62 keyed")
-	assert_eq([d.fields["verb"].text, d.fields["noun"].text], ["16", "62"], "and shown")
-	assert_eq(d.fields["r1"].text, rt.agc().dsky.r[0])
+	# Turn the actual CM POWER selector through EMER to OFF and back to
+	# ALL. EPS and the CMC drive the installed displays on each fixed step.
+	var power: Node3D = cabin.items["P3_CM_POWER"]
+	for direction: int in [0, -1, 1]:
+		if direction != 0:
+			power.actuate(direction)
+			power.actuate(direction)
+		run(SimClock.FIXED_DT, false)
+		var powered := direction != -1
+		assert_eq(Bus.get_value("sys.powered"), powered, "CM POWER after direction %d" % direction)
+		var expected := ["00", "16", "62"] + Array(rt.agc().dsky.r)
+		for id in ["P2_DSKY", "LEB_DSKY"]:
+			var unit: CabinDsky = cabin.items[id]
+			for i in CabinDsky.FIELDS.size():
+				var field: String = CabinDsky.FIELDS[i]
+				var digits: Label3D = unit.fields[field]
+				assert_eq(digits.text, expected[i] if powered else "", "%s %s" % [id, field])
+				if powered:
+					assert_ne(digits.text, "", "%s %s populated" % [id, field])
+					assert_true(digits.visible, "%s %s visible" % [id, field])
+			if not powered:
+				assert_true(unit.lamps["no_att"].lit, "%s NO ATT stays lit" % id)
 	for k in ["VERB", "3", "7", "ENTR", "3", "0", "ENTR"]:
 		_key(d, k)
 	assert_eq(d.fields["prog"].text, "30")
@@ -411,7 +437,7 @@ func test_the_commander_faces_the_console_inside_the_vessel() -> void:
 			assert_lt(Vector2(c.y, c.z).length(), CmCabin.wall_radius(c.x), "%s fits inside the wall" % panel_name)
 	cabin.set_seat("CDR")
 	# The wall is open at the five windows and closed elsewhere: of its
-	# 41 x 144 quads, the windows take 8 x 8 (twice), 8 x 4 (twice) and 7 x 6.
+	# 41 x 144 quads, the windows take 8 x 8 (twice), 8 x 6 (twice) and 7 x 6.
 	var faces := (cabin.get_node("Wall") as MeshInstance3D).mesh.get_faces()
 	var across := 0
 	for i in range(0, faces.size(), 3):
@@ -419,7 +445,7 @@ func test_the_commander_faces_the_console_inside_the_vessel() -> void:
 		if CmCabin.window_at(m.x, rad_to_deg(atan2(m.z, m.y))) != "":
 			across += 1
 	assert_eq(across, 0, "no wall across a window")
-	assert_eq(faces.size() / 3, 2 * (41 * 144 - (2 * 64 + 2 * 32 + 42)), "the wall has the five openings")
+	assert_eq(faces.size() / 3, 2 * (41 * 144 - (2 * 64 + 2 * 48 + 42)), "the wall has the five openings")
 
 
 func test_navigation_panel_faces_the_navigator_at_the_lower_bay() -> void:
@@ -443,7 +469,7 @@ func test_window_frames_follow_the_shell_without_floating_or_sinking() -> void:
 		var shallow := INF
 		var deep := -INF
 		for child in root.get_children():
-			if child is MeshInstance3D:
+			if child is MeshInstance3D and child.name != "PaneEdges":
 				for p in (child as MeshInstance3D).mesh.get_faces():
 					var depth := Vector2(p.y, p.z).length() - CmCabin.wall_radius(p.x)
 					shallow = minf(shallow, depth)
@@ -451,7 +477,47 @@ func test_window_frames_follow_the_shell_without_floating_or_sinking() -> void:
 		# The previous centre-radius boxes floated by roughly 9 cm at one
 		# end and disappeared into the shell at the other.
 		assert_almost_eq(shallow, -0.014, 0.0001, "%s retainer follows the taper" % window_name)
-		assert_almost_eq(deep, 0.055, 0.0001, "%s has a recessed liner" % window_name)
+		assert_between(deep, 0.035, 0.050, "%s liner meets a recessed pane" % window_name)
+		# The retainer follows the pressure vessel, but the glass seat
+		# is planar at 35 mm radial depth at its centre.
+		var centre := CmCabin.window_point(window_name, Vector2.ZERO)
+		var mid_axis := Vector3(0, centre.y, centre.z).normalized()
+		var plane := Plane(mid_axis + Vector3.RIGHT * CmCabin.VESSEL_SLOPE, centre + mid_axis * 0.035).normalized()
+		var error := 0.0
+		# Read the actual render vertices. get_faces() returns a triangle
+		# mesh with coordinates snapped to a coarser grid.
+		var seat := (root.get_node("PressureSeal") as MeshInstance3D).mesh
+		var vertices: PackedVector3Array = seat.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		assert_gt(vertices.size(), 0)
+		for p in vertices:
+			error = maxf(error, absf(plane.distance_to(p)))
+		assert_lt(error, 0.000001, "%s has a planar pressure pane seat" % window_name)
+		# AOH §1.3.2.6.3. Measure the two glass thicknesses and the
+		# gap normal to the seat, independent of the cabin's taper.
+		var edges := (root.get_node("PaneEdges") as MeshInstance3D).mesh
+		var offsets := {}
+		var along := (Vector3.RIGHT - CmCabin.VESSEL_SLOPE * mid_axis).normalized()
+		var across := Vector3.RIGHT.cross(mid_axis)
+		var envelope := Rect2()
+		for point in edges.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			offsets[roundi(plane.distance_to(point) * 100000.0)] = true
+			var relative: Vector3 = point - centre - mid_axis * 0.035
+			envelope = envelope.expand(Vector2(relative.dot(along), relative.dot(across)))
+		# The rounded triangle needs the same bounding spans as the
+		# approximate 13 x 8 in envelope in the News Reference, p. 47.
+		var inches := Vector2(13, 13)
+		if window_name == "Hatch":
+			inches = Vector2(9, 9)
+			var skin := (root.get_node("Lining") as MeshInstance3D).mesh.get_aabb().size
+			var height := skin.x * sqrt(1.0 + CmCabin.VESSEL_SLOPE * CmCabin.VESSEL_SLOPE)
+			assert_almost_eq(Vector2(height, skin.y), Vector2(29, 34) * 0.0254, Vector2.ONE * 0.00001,
+				"side access hatch follows the nominal envelope on p. 45")
+		elif window_name.ends_with("Rendezvous"):
+			inches = Vector2(13, 8)
+		assert_almost_eq(envelope.size, inches * 0.0254, Vector2.ONE * 0.00001, "%s glass size" % window_name)
+		var ordered := offsets.keys()
+		ordered.sort()
+		assert_eq(ordered, [0, 635, 889, 1524], "%s pressure stack in hundredths of a millimetre" % window_name)
 		var heads := root.get_node("FastenerHeads") as MultiMeshInstance3D
 		assert_eq(heads.multimesh.instance_count, 12, "%s batches its fasteners" % window_name)
 		# Godot 4.4's dummy renderer returns identity for every MultiMesh
@@ -476,8 +542,21 @@ func test_window_surrounds_close_the_edges_and_keep_the_view_clear() -> void:
 				faces.append_array((child as MeshInstance3D).mesh.get_faces())
 		# Check actual triangles, not just the construction parameters. The
 		# left-side window also exercises the +/-180 degree seam.
-		for uv in [Vector2.ZERO, Vector2(-0.7, -0.7), Vector2(0.7, -0.7), Vector2(0.7, 0.7), Vector2(-0.7, 0.7)]:
-			assert_false(_window_ray_hits(faces, window_name, uv, 0.0), "%s viewing aperture is clear at %s" % [window_name, uv])
+		assert_false(_window_ray_hits(faces, window_name, Vector2.ZERO, 0.0), "%s centre is clear" % window_name)
+		for sign_y in [-1, 1]:
+			for sign_x in [-1, 1]:
+				# Sample the actual shape in the original shell socket.
+				# The rendezvous window tapers to a tip toward +X.
+				var uv := Vector2(sign_x, sign_y)
+				var clear := Vector2(0.55, 0.60)
+				var closed := Vector2(0.80, 0.75)
+				if window_name == "Hatch":
+					clear = Vector2(0.33, 0.33)
+				elif window_name.ends_with("Rendezvous"):
+					clear = Vector2(0.39, 0.07) if sign_x > 0 else Vector2(0.39, 0.29)
+					closed = Vector2(0.39, 0.29) if sign_x > 0 else Vector2(0.39, 0.72)
+				assert_false(_window_ray_hits(faces, window_name, uv * clear, 0.0), "%s clear at %s" % [window_name, uv * clear])
+				assert_true(_window_ray_hits(faces, window_name, uv * closed, 0.0), "%s inset closes %s" % [window_name, uv * closed])
 		for uv in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1),
 				Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			assert_true(_window_ray_hits(faces, window_name, uv, 0.017), "%s frame closes the edge at %s" % [window_name, uv])
@@ -490,3 +569,121 @@ func _window_ray_hits(faces: PackedVector3Array, window_name: String, uv: Vector
 		if Geometry3D.segment_intersects_triangle(from, to, faces[i], faces[i + 1], faces[i + 2]) != null:
 			return true
 	return false
+
+
+## A click test alone cannot detect a decorative mesh between the eye and
+## a control. Intersect the visual triangles in mesh-local space.
+func _blocked_by(root: Node3D, from: Vector3, to: Vector3) -> String:
+	for child in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var a := mi.to_local(from)
+		var b := mi.to_local(to)
+		if mi.get_aabb().intersects_segment(a, b) == null:
+			continue
+		var faces := mi.mesh.get_faces()
+		for i in range(0, faces.size(), 3):
+			if Geometry3D.segment_intersects_triangle(a, b, faces[i], faces[i + 1], faces[i + 2]) != null:
+				return str(root.get_path_to(mi))
+	return ""
+
+
+func test_window_sightlines_from_crew_eyes() -> void:
+	var cabin := _cabin()
+	for window_name in CmCabin.WINDOWS:
+		var eye := CmCabin.EYE_CMP
+		if window_name.begins_with("Left"):
+			eye = CmCabin.EYE_CDR
+		elif window_name.begins_with("Right"):
+			eye = CmCabin.EYE_LMP
+		var opening := CmCabin.window_point(window_name, Vector2.ZERO)
+		var beyond := opening + (opening - eye).normalized() * 0.15
+		for offset in [-0.032, 0.0, 0.032]:
+			var shift := Vector3.UP * float(offset)
+			assert_eq(_blocked_by(cabin, cabin.to_global(eye + shift), cabin.to_global(beyond + shift)), "",
+				"%s parallel view from a %.0f mm eye offset" % [window_name, offset * 1000])
+
+
+func test_crew_fixtures_leave_the_console_and_bay_visible() -> void:
+	var cabin := _cabin()
+	var surfaces := 0
+	for assembly in ["CrewCouches", "HandControllers", "CrewHatch", "SideStowage"]:
+		var root := cabin.get_node(assembly) as Node3D
+		assert_eq(root.find_children("*", "CollisionShape3D", true, false).size(), 0)
+		for batch in root.get_children():
+			surfaces += batch.mesh.get_surface_count()
+		for id in cabin.items:
+			var item: Node3D = cabin.items[id]
+			var panel := str(item.get_meta("row")["panel"])
+			var eye := CmCabin.EYE_LEB if panel == "LEB122" else CmCabin.EYE_CDR
+			assert_eq(_blocked_by(root, cabin.to_global(eye), item.global_position), "",
+				"%s leaves %s visible" % [assembly, id])
+	assert_between(surfaces, 1, 25, "static crew hardware stays within the old slab draw budget")
+
+
+func test_display_console_hardware_fits_the_stepped_faces() -> void:
+	var cabin := _cabin()
+	for panel in CmCabin.Console.OUTLINES:
+		var plate: MeshInstance3D = cabin.panel_node(panel).get_node("Plate")
+		var outline := PackedVector2Array(CmCabin.Console.OUTLINES[panel])
+		var faces := plate.mesh.get_faces()
+		assert_gt(plate.get_aabb().size.z, 0.05, "solid enclosure behind " + panel)
+		for row in layout.rows:
+			if row["panel"] != panel:
+				continue
+			var id: String = row["id"]
+			var centre: Vector3 = cabin.items[id].position
+			assert_true(_crosses_plate(faces, centre), id + " backed by its mounting plate")
+			var half := CockpitLayout.footprint_mm(row)
+			for sx in [-1, 1]:
+				for sy in [-1, 1]:
+					var corner := Vector2(centre.x, centre.y) * 1000.0 + half * Vector2(sx, sy)
+					assert_true(Geometry2D.is_point_in_polygon(corner, outline),
+						"%s at %s stays inside %s" % [id, corner, panel])
+
+
+func _crosses_plate(faces: PackedVector3Array, centre: Vector3) -> bool:
+	var at := Vector3(centre.x, centre.y, 0.0)
+	for i in range(0, faces.size(), 3):
+		var hit = Geometry3D.segment_intersects_triangle(at + Vector3.BACK * 0.01,
+			at + Vector3.FORWARD * 0.01, faces[i], faces[i + 1], faces[i + 2])
+		if hit != null:
+			return true
+	return false
+
+
+func test_passive_modules_are_batched_and_clear_of_operating_sightlines() -> void:
+	var cabin := _cabin()
+	var surround := cabin.get_node("ConsoleStructure") as Node3D
+	assert_eq(surround.find_children("*", "CollisionObject3D", true, false).size(), 0)
+	for index in [4, 5, 6, 7, 8, 9, 10, 12, 13, 15, 16]:
+		var name := "MDC%d" % index
+		var equipment: MeshInstance3D = surround.get_node(name + "/" + name + "Equipment")
+		assert_eq(equipment.mesh.get_surface_count(), 1, name + " has one fixed hardware batch")
+		assert_true(equipment.get_meta("visual_only"))
+	for id in cabin.items:
+		var item: Node3D = cabin.items[id]
+		var panel: String = item.get_meta("row")["panel"]
+		var eye := CmCabin.EYE_LEB if panel == "LEB122" else CmCabin.EYE_CDR
+		assert_eq(_blocked_by(surround, cabin.to_global(eye), item.global_position), "",
+			"console structure leaves " + id + " visible")
+	assert_eq(cabin.items["P3_FDAI"].get_parent(), cabin.panel_node("MDC2"))
+	assert_gt(cabin.items["P3_FDAI"].position.y, cabin.items["P2_DSKY"].position.y)
+	Bus.set_value("eps.bus_a_v", 21.5)
+	Bus.set_value("eps.bus_b_v", 29.0)
+	assert_eq(cabin.items["P3_METER_A"].value, 21.5)
+	assert_eq(cabin.items["P3_METER_B"].value, 29.0)
+
+
+func test_lean_paths_clear_the_crew_fixtures() -> void:
+	# Short translation checks supplement the two sightline rays. Real
+	# head shape and controller clearance still need headset testing.
+	var cabin := _cabin()
+	for seat in [CmCabin.EYE_CDR, CmCabin.EYE_CMP, CmCabin.EYE_LMP, CmCabin.EYE_LEB]:
+		var axes := CmCabin.LEB_BASIS if seat == CmCabin.EYE_LEB else CmCabin.FACE_BASIS
+		for direction in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.UP, Vector3.DOWN]:
+			var from := cabin.to_global(seat)
+			var to := cabin.to_global(seat + axes * direction * 0.12)
+			assert_eq(_blocked_by(cabin, from, to), "",
+				"12 cm lean from %s towards %s" % [seat, direction])

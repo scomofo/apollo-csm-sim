@@ -93,12 +93,11 @@ every file and change), and
 the thumbsticks. `space_view.gd` keeps the cabin fixed and turns the
 world around it.
 
-The CM cabin is in (`src/cabin/cm_cabin.gd`): a blockout of the pressure
-vessel with its five windows, the three couches, the hand controllers and
-the three panels of the main display console. Its 26 controls and
-displays come from `data/cockpit/controls.csv`, checked against
-`channels.csv`: every HUD switch, the FDAI, the mission timer, the main
-bus voltmeters, the master alarm and a 19-key DSKY. The CMC publishes the
+[Columbia's cabin](CABIN_FIDELITY.md) now has the stepped 14-section
+console, the lower navigation station, shaped windows, hatch fittings,
+tubular couches and restraints. The 93 live rows in
+`data/cockpit/controls.csv` are checked against `channels.csv`.
+The eleven auxiliary console sections are passive. The CMC publishes the
 DSKY display and the FDAI attitude on the Bus, and cabin switches follow
 the channels the HUD and checkpoints write. On the desktop, C cycles the
 window, chase and cabin views, and the desktop rig sits at the

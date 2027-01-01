@@ -3,6 +3,8 @@
 ## Taken from gemini-capsule at 40e449c (README.md lists the port).
 extends Node3D
 
+const Hardware := preload("res://scenes/controls/cm_hardware.gd")
+
 @export var channel: String = ""
 ## "hhh:mm:ss" or "mm:ss"
 @export var style: String = "hhh:mm:ss"
@@ -17,6 +19,8 @@ var _powered: bool = true
 
 
 func _ready() -> void:
+	if Hardware.installed(self):
+		Hardware.readout($Window, _label)
 	if channel != "":
 		Bus.subscribe(channel, _on_value)
 	if power_channel != "":

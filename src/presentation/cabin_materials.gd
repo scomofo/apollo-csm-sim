@@ -14,6 +14,8 @@ extends RefCounted
 
 ## Role -> {basis, confidence}.
 const PROVENANCE := {
+	"cm_enamel": {"basis": "Block II console, estimated satin blue-grey face and returns", "confidence": "estimated"},
+	"cm_fittings": {"basis": "Paint and metal hardware, AOH Fig 3-1 grouping, estimated finish", "confidence": "estimated"},
 	"bezel": {"basis": "Satin dark-grey lamp and gauge bezels, kept from gemini-capsule until the CM panels are sourced", "confidence": "estimated"},
 	"wall": {"basis": "Off-white cabin walls: a general impression of the CM interior, not yet matched to photographs", "confidence": "estimated"},
 	"bulkhead": {"basis": "Light grey aft and forward bulkheads and tunnel: a general impression, not yet matched to photographs", "confidence": "estimated"},
@@ -43,6 +45,13 @@ static func roles() -> Array:
 
 static func _built(role: String) -> Material:
 	match role:
+		"cm_enamel":
+			return _metal(Color("50595e"), 0.16, 0.67)
+		"cm_fittings":
+			var fittings := _metal(Color.WHITE, 0.17, 0.56)
+			fittings.vertex_color_use_as_albedo = true
+			fittings.vertex_color_is_srgb = true
+			return fittings
 		"bezel":
 			var m := StandardMaterial3D.new()
 			m.albedo_color = Color(0.15, 0.16, 0.18)

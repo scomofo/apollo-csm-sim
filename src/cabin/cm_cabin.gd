@@ -1,4 +1,4 @@
-## The CM cabin blockout (docs/ROADMAP.md, slice 2c): the pressure vessel
+## The CM cabin (docs/ROADMAP.md, slice 2c): the pressure vessel
 ## with its five windows, the three couches, the hand controllers, the
 ## three panels of the main display console, and the lower equipment bay's
 ## guidance and navigation panel beyond the couches' feet, with the optics'
@@ -9,11 +9,13 @@
 ## feet) with x = 0 at the heat-shield base, as in the space view's CSM
 ## model. The node's own basis is Frames.BODY_TO_GODOT, so at the render
 ## origin it sits where the space view draws the CM. Panel assignments are
-## transcribed from AOH Vol 1 §3 (Panels 1-3); every dimension is
-## [estimated]: the shapes follow the CM in outline only, until dimensioned
-## drawings are transcribed.
+## based on AOH Vol 1 §3. Console and station dimensions are
+## [estimated]. For the sourced window and hatch dimensions and layout
+## assumptions see docs/CABIN_FIDELITY.md.
 class_name CmCabin
 extends Cabin
+
+const Console := preload("res://src/cabin/cm_console.gd")
 
 ## Commander's (left couch) design eye point, m.
 const EYE_CDR := Vector3(0.75, -0.62, -0.30)
@@ -39,7 +41,7 @@ const LEB_BASIS := Basis(Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, -1))
 ## MDC1/MDC2/MDC3 are AOH Main Display Console Panels 1/2/3 (left/centre/
 ## right as the crew sees them; AOH Vol 1 §3 p. 3-2). The real MDC is a
 ## ~2.1 x 0.91 m crescent of 14 subpanels (Panels 1-10, 12, 13, 15, 16);
-## only the three top-row panels are modelled.
+## the three upper faces carry live controls. The rest are passive.
 ## Main display console, plus the lower-equipment-bay navigation panel carrying
 ## the optics, the DSKY and the third master alarm (AOH C&W §2.10: the MASTER
 ## ALARM switchlight on LEB-122; the bay's nav station is the same physical
@@ -70,8 +72,8 @@ const TUNNEL_X := 2.9
 const WINDOWS := {
 	"LeftRendezvous": {"x": Vector2(1.45, 1.85), "phi_deg": -135.0, "half_deg": 10.0},
 	"RightRendezvous": {"x": Vector2(1.45, 1.85), "phi_deg": -45.0, "half_deg": 10.0},
-	"LeftSide": {"x": Vector2(0.70, 1.10), "phi_deg": 180.0, "half_deg": 5.0},
-	"RightSide": {"x": Vector2(0.70, 1.10), "phi_deg": 0.0, "half_deg": 5.0},
+	"LeftSide": {"x": Vector2(0.70, 1.10), "phi_deg": 180.0, "half_deg": 7.5},
+	"RightSide": {"x": Vector2(0.70, 1.10), "phi_deg": 0.0, "half_deg": 7.5},
 	"Hatch": {"x": Vector2(0.80, 1.15), "phi_deg": -90.0, "half_deg": 7.5},
 }
 ## How far the desktop rig's pointer reaches from the commander's eye (m):
@@ -95,6 +97,7 @@ func _init() -> void:
 	_build_window_reveals()
 	_build_couches()
 	_build_panels()
+	Console.new().build(self)
 	_build_lights()
 	_build_anchor()
 
@@ -118,6 +121,13 @@ func panels() -> Dictionary:
 	for p in PANELS:
 		out[p] = PANELS[p].merged({"basis": LEB_BASIS if p == "LEB122" else FACE_BASIS})
 	return out
+
+
+func _build_plate(mount: Node3D, size: Vector2) -> void:
+	if Console.OUTLINES.has(str(mount.name)):
+		Console.plate(mount)
+	else:
+		super._build_plate(mount, size)
 
 
 func seats() -> Dictionary:
@@ -144,7 +154,8 @@ static func wall_radius(x: float) -> float:
 	return VESSEL_R0 - VESSEL_SLOPE * x
 
 
-## Whether the wall is open at station x, angle phi (deg): inside a window.
+## Rectangular socket for each window insert. The insert closes the
+## corners around the triangular, round and rounded-square apertures.
 static func window_at(x: float, phi_deg: float) -> String:
 	for w in WINDOWS:
 		var win: Dictionary = WINDOWS[w]
@@ -166,31 +177,25 @@ func _build_vessel() -> void:
 	_revolve("ForwardHatch", Vector2(TUNNEL_X, TUNNEL_R), Vector2(TUNNEL_X, 0.0), 1, bulkhead, false)
 
 
-## Recessed window assemblies (NASA TN D-6721, figures 2-6). The liner is
-## black to suppress glare, with a pressure-frame retainer on the cabin side.
-## [simplified] These bands follow our conical shell, not the flown planar
-## panes. Apertures, 55 mm recess, frame widths and screw spacing remain
-## estimated. See docs/CABIN_FIDELITY.md for sources and limits.
 func _build_window_reveals() -> void:
-	var frame := CabinMaterials.get_material("window_frame")
-	var seal := CabinMaterials.get_material("window_seal")
 	for window_name in WINDOWS:
-		var root := Node3D.new()
-		root.name = window_name + "Retainer"
-		add_child(root)
-		# Each loop uses the SAME shell coordinates as the aperture. A flat
-		# box at the centre's radius used to float at one end and sink into
-		# the wall at the other (the radius changes by 18 cm over a window).
-		_window_band(root, "Gasket", window_name, Vector2(0.0, -0.004), Vector2(0.034, -0.004), seal)
-		_window_band(root, "InnerBevel", window_name, Vector2(0.0, -0.004), Vector2(0.006, -0.014), frame)
-		_window_band(root, "Retainer", window_name, Vector2(0.006, -0.014), Vector2(0.028, -0.014), frame)
-		_window_band(root, "OuterBevel", window_name, Vector2(0.028, -0.014), Vector2(0.032, -0.004), frame)
-		_window_band(root, "Recess", window_name, Vector2(0.0, -0.004), Vector2(0.0, 0.055), seal)
-		_window_band(root, "PressureSeal", window_name, Vector2(-0.006, 0.055), Vector2(0.0, 0.055), seal)
-		_window_fasteners(root, window_name)
+		preload("res://src/cabin/cm_window.gd").new().build(self, window_name)
 
 
-## A point on a window loop. uv runs -1..1 around the aperture, margin
+## Side access hatch frame and skin share the same rounded perimeter.
+## Apollo Command Module News Reference p. 45 gives about 29 by 34 in.
+## Height follows the shell generator, width is a chord. The coordinate
+## choice, location and corner radius are [estimated].
+static func hatch_rim(ray: Vector2, depth: float) -> Vector3:
+	var uv := ray / pow(pow(ray.x, 6) + pow(ray.y, 6), 1.0 / 6.0)
+	var centre := window_point("Hatch", Vector2.ZERO)
+	var x := centre.x + uv.x * (14.5 * 0.0254) / sqrt(1.0 + VESSEL_SLOPE * VESSEL_SLOPE)
+	var y := uv.y * (17.0 * 0.0254)
+	var radius := wall_radius(x) + depth
+	return Vector3(x, y, -sqrt(radius * radius - y * y))
+
+
+## A point on a window loop. uv runs -1..1 around the socket, margin
 ## expands it in metres, and depth is radial (positive out of the cabin).
 ## The angle is deliberately not wrapped: the left side straddles +/-PI.
 static func window_point(window_name: String, uv: Vector2, margin: float = 0.0, depth: float = 0.0) -> Vector3:
@@ -200,64 +205,6 @@ static func window_point(window_name: String, uv: Vector2, margin: float = 0.0, 
 	var x := centre_x + uv.x * ((ext.y - ext.x) * 0.5 + margin)
 	var phi := deg_to_rad(float(w["phi_deg"])) + uv.y * (deg_to_rad(float(w["half_deg"])) + margin / wall_radius(centre_x))
 	return Vector3(x, 0, 0) + Vector3(0, cos(phi), sin(phi)) * (wall_radius(x) + depth)
-
-
-## One continuous strip between two loops (margin, depth), subdivided to
-## follow the cone. The six bands cost six surfaces per window, regardless
-## of the number of segments. No collision shapes intercept the controls.
-func _window_band(parent: Node3D, node_name: String, window_name: String, inner: Vector2, outer: Vector2, mat: Material) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
-	for side in 4:
-		for step in 8:
-			var a: Vector2 = corners[side].lerp(corners[(side + 1) % 4], step / 8.0)
-			var b: Vector2 = corners[side].lerp(corners[(side + 1) % 4], (step + 1) / 8.0)
-			var q := [window_point(window_name, a, inner.x, inner.y), window_point(window_name, b, inner.x, inner.y),
-				window_point(window_name, b, outer.x, outer.y), window_point(window_name, a, outer.x, outer.y)]
-			for k in [0, 1, 2, 0, 2, 3]:
-				st.add_vertex(q[k])
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.name = node_name
-	mi.mesh = st.commit()
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	parent.add_child(mi)
-
-
-## Small slotted screw heads, batched into two draws per window. Their
-## axes follow the local shell normal, including its axial slope.
-func _window_fasteners(parent: Node3D, window_name: String) -> void:
-	var head := CylinderMesh.new()
-	head.top_radius = 0.0035
-	head.bottom_radius = 0.0035
-	head.height = 0.002
-	head.radial_segments = 12
-	var slot := BoxMesh.new()
-	slot.size = Vector3(0.005, 0.0004, 0.0009)
-	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
-	for part in ["Heads", "Slots"]:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = head if part == "Heads" else slot
-		mm.instance_count = 12
-		for side in 4:
-			for i in 3:
-				var uv: Vector2 = corners[side].lerp(corners[(side + 1) % 4], (i + 1) / 4.0)
-				var p := window_point(window_name, uv, 0.017, -0.015)
-				var radial := Vector3(0, p.y, p.z).normalized()
-				var along := (Vector3.RIGHT - VESSEL_SLOPE * radial).normalized()
-				var normal := -(Vector3.RIGHT * VESSEL_SLOPE + radial).normalized()
-				var axes := Basis(along, normal, along.cross(normal))
-				if part == "Slots":
-					p += normal * 0.0011
-				mm.set_instance_transform(side * 3 + i, Transform3D(axes, p))
-		var batch := MultiMeshInstance3D.new()
-		batch.name = "Fastener" + part
-		batch.multimesh = mm
-		batch.material_override = CabinMaterials.get_material("fastener" if part == "Heads" else "window_seal")
-		parent.add_child(batch)
 
 
 ## A surface of revolution about +X between profile points (x, r), cut
@@ -299,51 +246,7 @@ static func _ring(p: Vector2, phi_deg: float) -> Vector3:
 
 
 func _build_couches() -> void:
-	var pad := CabinMaterials.get_material("couch")
-	var frame := CabinMaterials.get_material("couch_frame")
-	var fastener := CabinMaterials.get_material("fastener")
-	var names := ["CouchLeft", "CouchCentre", "CouchRight"]
-	for i in COUCH_Y.size():
-		var y: float = COUCH_Y[i]
-		var couch := Node3D.new()
-		couch.name = names[i]
-		add_child(couch)
-		# Back, headrest, seat and raised leg rests with tubular side rails.
-		_slab(couch, "Back", Vector3(0.50, y, 0.31), Vector3(0.50, y, -0.55), 0.50, 0.06, pad)
-		_slab(couch, "Headrest", Vector3(0.53, y, -0.55), Vector3(0.53, y, -0.72), 0.26, 0.08, pad)
-		_slab(couch, "Seat", Vector3(0.52, y, 0.31), Vector3(0.92, y, 0.58), 0.46, 0.06, pad)
-		_slab(couch, "Legs", Vector3(0.92, y, 0.58), Vector3(0.80, y, 0.98), 0.40, 0.05, pad)
-		# Tubular frame rails along left and right sides of each couch
-		_slab(couch, "RailLeft", Vector3(0.44, y - 0.24, 0.58), Vector3(0.44, y - 0.24, -0.72), 0.03, 0.03, frame)
-		_slab(couch, "RailRight", Vector3(0.44, y + 0.24, 0.58), Vector3(0.44, y + 0.24, -0.72), 0.03, 0.03, frame)
-		_slab(couch, "Footrest", Vector3(0.80, y, 0.98), Vector3(0.75, y, 1.05), 0.38, 0.04, fastener)
-	# The commander's hand controllers: rotation on the right armrest
-	# (RHC-1, left-hand couch right armrest), translation on the left
-	# (THC, commander's left armrest) — AOH Vol 1 §3 p. 3-9; TN D-7884.
-	# Not grabbed yet: the keys and thumbsticks fly them
-	# (HandControllerInput).
-	var arms := CabinMaterials.get_material("dsky_case")
-	_slab(self, "ArmrestRight", Vector3(0.56, -0.33, -0.05), Vector3(0.56, -0.33, 0.25), 0.07, 0.05, frame)
-	_slab(self, "ArmrestLeft", Vector3(0.56, -0.91, -0.05), Vector3(0.56, -0.91, 0.25), 0.07, 0.05, frame)
-	_slab(self, "RHC", Vector3(0.60, -0.33, 0.12), Vector3(0.76, -0.33, 0.12), 0.035, 0.04, arms)
-	_slab(self, "THC", Vector3(0.60, -0.91, 0.12), Vector3(0.72, -0.91, 0.12), 0.03, 0.03, arms)
-
-
-## A box from [param a] to [param b] (body, m), [param width] across the
-## cabin (y) and [param thickness] across the other side.
-func _slab(parent: Node3D, node_name: String, a: Vector3, b: Vector3, width: float, thickness: float, mat: Material) -> MeshInstance3D:
-	var along := b - a
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(thickness, width, along.length())
-	var mi := MeshInstance3D.new()
-	mi.name = node_name
-	mi.mesh = mesh
-	mi.material_override = mat
-	var z := along.normalized()
-	var y := Vector3(0, 1, 0)
-	mi.transform = Transform3D(Basis(y.cross(z), y, z), (a + b) * 0.5)
-	parent.add_child(mi)
-	return mi
+	preload("res://src/cabin/cm_crew.gd").new().build(self)
 
 
 ## Floodlights between the crew and the console, so the panel faces and
@@ -356,7 +259,7 @@ func _build_lights() -> void:
 		l.position = spot[1]
 		# [estimated] Task lighting calibrated for realistic panel visibility.
 		l.omni_range = 1.0 if spot[0] == "FloodNavigation" else 2.5
-		l.light_energy = 0.55
-		l.light_color = Color(1.0, 0.92, 0.82)
+		l.light_energy = 0.48 if spot[0] != "FloodNavigation" else 0.63
+		l.light_color = Color(1.0, 0.976, 0.93) if spot[0] != "FloodCentre" else Color(0.79, 0.88, 1.0)
 		l.shadow_enabled = false
 		add_child(l)

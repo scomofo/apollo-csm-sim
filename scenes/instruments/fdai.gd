@@ -26,10 +26,29 @@ extends Node3D
 ## reverses its pitch and yaw and keeps its roll: the inside view.
 const INSIDE_VIEW: Basis = Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1))
 
+const CmFace := preload("res://scenes/instruments/cm_fdai.gd")
+
 @onready var _ball: MeshInstance3D = $Ball
 
 
 func _ready() -> void:
+	if vehicle == "csm":
+		CmFace.build(self, _ball)
+		Bus.subscribe("dyn.omega", _on_rates)
+	else:
+		_build_lm_ball()
+	Bus.subscribe(channel, _on_attitude)
+
+
+func _on_rates(rates: Variant) -> void:
+	if rates is Vector3:
+		var travel: Vector3 = (rates / deg_to_rad(2.0)).clampf(-1.0, 1.0) * CmFace.RATE_TRAVEL
+		$RollRate.position.x = travel.x
+		$PitchRate.position.y = travel.y
+		$YawRate.position.x = travel.z
+
+
+func _build_lm_ball() -> void:
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
@@ -53,7 +72,6 @@ void fragment() {
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	_ball.material_override = mat
-	Bus.subscribe(channel, _on_attitude)
 
 
 func _on_attitude(q: Variant) -> void:

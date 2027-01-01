@@ -3,6 +3,8 @@
 ## Taken from gemini-capsule at 40e449c (README.md lists the port).
 extends Node3D
 
+const Hardware := preload("res://scenes/controls/cm_hardware.gd")
+
 @export var channel: String = ""
 @export var label: String = ""
 @export var colour: Color = Color(1.0, 0.6, 0.1)
@@ -10,6 +12,7 @@ extends Node3D
 ## Bus channel (bool) that lights every lamp for a press-to-test.
 @export var test_channel: String = "sys.lamp_test"
 
+var cm_lens := false
 var lit: bool = false:
 	set = set_lit
 var _source_lit: bool = false
@@ -28,6 +31,22 @@ func _ready() -> void:
 	var bezel := get_node_or_null("Bezel") as MeshInstance3D
 	if bezel:
 		bezel.material_override = CabinMaterials.get_material("bezel")
+	if Hardware.installed(self) or cm_lens:
+		if channel.begins_with("lv.eng_light_"):
+			# AOH Vol I Fig 3-1 sheet 2 shows five numbered round lenses.
+			var ring := Hardware.new()
+			ring.turned([[10, 0], [10, 5, Hardware.DARK], [9.4, 6, Hardware.STEEL],
+				[8.5, 6.4, Hardware.DARK]], 24)
+			ring.fit($Bezel, "EngineRing")
+			var glass := Hardware.new()
+			glass.turned([[8.25, 5.8], [8.25, 8, Color.WHITE], [7.5, 9, Color.WHITE]], 24)
+			glass.fit(_lens, "EngineLens")
+			_lens.material_override = _mat
+		else:
+			Hardware.chamfer($Bezel, 1.15)
+			Hardware.chamfer(_lens, 0.8)
+		_mat.roughness = 0.50
+		_mat.metallic_specular = 0.24
 	set_lit(false)
 	if channel != "":
 		Bus.subscribe(channel, _on_value)
@@ -50,3 +69,6 @@ func set_lit(value: bool) -> void:
 	if _mat:
 		_mat.emission_energy_multiplier = 3.0 if lit else 0.0
 		_mat.albedo_color = colour if lit else colour.darkened(0.7)
+		if not lit and (cm_lens or Hardware.installed(self)):
+			# Keep the unlit engraved legend readable without emitting light.
+			_mat.albedo_color = Color("999990").lerp(colour, 0.14)

@@ -22,6 +22,7 @@ TYPES = {
     "lamp": {"control": False, "takes": ["bool", "float"], "half": (15, 10)},
     "numeric": {"control": False, "takes": ["float", "int"], "half": (25, 8)},
     "clock": {"control": False, "takes": ["float"], "half": (35, 8)},
+    "gauge": {"control": False, "takes": ["float"], "half": (30, 30)},
     "fdai": {"control": False, "takes": ["quat"], "half": (55, 55)},
     "dsky": {"control": False, "takes": ["group"], "half": (100, 120)},
     "optics": {"control": False, "takes": ["group"], "half": (180, 105)},
@@ -29,7 +30,7 @@ TYPES = {
 COLUMNS = ["id", "panel", "type", "label", "x_mm", "y_mm", "rot_deg", "channel",
            "params", "source", "confidence", "status", "role"]
 CHANNEL_COLUMNS = ["channel", "type", "units", "writer", "description"]
-CHANNEL_TYPES = ["bool", "int", "float", "string", "quat", "group"]
+CHANNEL_TYPES = ["bool", "int", "float", "string", "quat", "vector3", "group"]
 
 errors = []
 
@@ -117,6 +118,11 @@ for r in rows:
             errors.append(f"{where}: {c} not a number")
     # footprint on panel
     params = parse_params(r["params"])
+    if "bank" in params and (r["panel"] != "MDC1" or r["type"] != "toggle"
+                             or params["bank"] not in {"Thrust", "Motors", "Drive", "Trim"}):
+        errors.append(f"{where}: invalid MDC1 switch bank")
+    if r["type"] == "gauge" and params.get("face_style", "round") != "round":
+        errors.append(f"{where}: gauge footprint requires a round face")
     try:
         s = float(params.get("scale", "1"))
     except ValueError:

@@ -1,6 +1,6 @@
 # Bus channels the cabins' controls publish and their displays read
 # (src/cabin/cockpit_layout.gd checks every row of controls.csv and
-# lm_controls.csv against this file). type: bool, int, float, string, quat or group (a prefix whose own
+# lm_controls.csv against this file). type: bool, int, float, string, quat, vector3 or group (a prefix whose own
 # channels follow). A * matches one path segment.
 channel,type,units,writer,description
 ctl.sps.arm_a,bool,,crew,DELTA-V THRUST A: SPS pilot valve bank A armed
@@ -61,6 +61,7 @@ ctl.seq.cm_sm_sep,bool,,crew,CM/SM separation command (momentary)
 ctl.cw.master_alarm,bool,,crew,MASTER ALARM switch-light: pressed resets the master alarm (momentary)
 guid.indicator.attitude,quat,,agc,FDAI attitude: body relative to LVLH
 scs.fdai.attitude,quat,,scs,The CSM FDAIs' attitude: the CMC's (guid.indicator.attitude) or with ATT SOURCE at SCS the GDC's (slice 9c)
+dyn.omega,vector3,rad/s,dynamics,CM body angular velocity for both FDAI rate indicators (roll pitch yaw)
 time.get_s,float,s,simclock,Ground elapsed time
 eps.bus_a_v,float,V,eps,Main bus A voltage
 eps.bus_b_v,float,V,eps,Main bus B voltage

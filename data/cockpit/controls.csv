@@ -1,5 +1,7 @@
-# Cabin controls and displays: one row per item on the main display
-# console (plus the LEB-122 master alarm in the lower equipment bay),
+# One row per item on the main display console and the lower equipment bay.
+# MDC1 uses AOH Fig 3-1 sheet 2 for reference groups and the LV lamp pattern.
+# The switch banks are spaced for the simulator's touch targets. Positions
+# and relief depths are estimates. The 3D controls and lettering are
 # built by src/cabin/cockpit_layout.gd onto the panels of
 # src/cabin/cm_cabin.gd. x_mm/y_mm are the item's centre on the panel face,
 # right and up as the commander sees it. Panels MDC1/MDC2/MDC3 are the AOH
@@ -14,94 +16,99 @@
 # LM's power through the umbilical; ABORT for the translation controller's
 # handle turned counterclockwise).
 id,panel,type,label,x_mm,y_mm,rot_deg,channel,params,source,confidence,status,role
-P1_FDAI,MDC1,fdai,FDAI,-150,70,0,scs.fdai.attitude,scale=1.8,AOH SCS 2.3,D,implemented,historical
-P1_DV_THRUST_A,MDC1,toggle,DELTA-V THRUST A,40,170,0,ctl.sps.arm_a,guarded=true;labels=OFF|NORMAL,AOH SPS 2.4-37,D,implemented,historical
-P1_DV_THRUST_B,MDC1,toggle,DELTA-V THRUST B,110,170,0,ctl.sps.arm_b,guarded=true;labels=OFF|NORMAL,AOH SPS 2.4-37,D,implemented,historical
-P1_THRUST_ON,MDC1,lamp,SPS THRUST ON,200,170,0,sps.thrust_n,,AOH SPS 2.4-40,D,implemented,historical
-P1_MASTER_ALARM,MDC1,pushbutton,MASTER ALARM,265,170,0,ctl.cw.master_alarm,lamp_channel=sys.master_alarm;lamp_colour=ff2a1a,AOH C&W 2.10,D,implemented,historical
-P1_ATT_SOURCE,MDC1,rotary,ATT SOURCE,60,50,0,ctl.scs.att_source,positions=3;labels=CMC|SCS|DIRECT;start_angle_deg=-45;detent_deg=45,AOH SCS 2.3,D,implemented,proxy
-P1_CMC_MODE,MDC1,toggle,CMC MODE,160,50,0,ctl.cmc.mode,positions=3;labels=FREE|HOLD|AUTO,AOH §3,D,implemented,historical
-P1_EMS_FUNCTION,MDC1,rotary,EMS FUNCTION,-260,210,0,ctl.ems.function,positions=6;labels=OFF|DV SET|DV|RNG SET|VO SET|ENTRY;start_angle_deg=-75;detent_deg=30,AOH SCS 2.3-57,D,implemented,proxy
-P1_EMS_SET,MDC1,toggle,DV/EMS SET,-200,210,0,ctl.ems.set,positions=5;labels=DECR|decr||incr|INCR;values=-2|-1|0|1|2;rest_position=2;momentary_positions=0|1|3|4,AOH SCS 2.3-58,D,implemented,historical
-P1_EMS_DISPLAY,MDC1,numeric,DV/RANGE,-130,210,0,ems.display,format=%+8.1f,AOH SCS 2.3-56,D,implemented,proxy
-P1_EMS_05G,MDC1,lamp,.05 G,-70,225,0,ems.lamp_05g,,AOH SCS 2.3-53,D,implemented,historical
-P1_EMS_CORR_UP,MDC1,lamp,LIFT UP,-30,225,0,ems.corridor_up,,AOH SCS 2.3-55,D,implemented,proxy
-P1_EMS_CORR_DN,MDC1,lamp,LIFT DOWN,-30,195,0,ems.corridor_down,,AOH SCS 2.3-55,D,implemented,proxy
-P1_SCS_RATE,MDC1,toggle,RATE,40,-10,0,ctl.scs.rate,labels=LOW|HIGH,AOH SCS 2.3-35,D,implemented,historical
-P1_ATT_DEADBAND,MDC1,toggle,ATT DEADBAND,100,-10,0,ctl.scs.att_db,labels=MIN|MAX,AOH SCS 2.3-35,D,implemented,historical
-P1_SCS_TVC,MDC1,toggle,SCS TVC,160,-10,0,ctl.scs.tvc,labels=AUTO|RATE CMD,AOH SCS 2.3-44,D,implemented,proxy
-P1_GDC_ALIGN,MDC1,pushbutton,GDC ALIGN,220,-10,0,ctl.scs.gdc_align,,AOH SCS 2.3-20,D,implemented,proxy
-P1_GMBL_P1,MDC1,toggle,SPS GMBL MOTORS PITCH 1,-20,110,0,ctl.sps.gmbl_p1,positions=3;labels=OFF|ON|START;momentary_positions=2;rest_position=1,AOH SPS 2.4-16,D,implemented,historical
-P1_GMBL_Y1,MDC1,toggle,SPS GMBL MOTORS YAW 1,15,110,0,ctl.sps.gmbl_y1,positions=3;labels=OFF|ON|START;momentary_positions=2;rest_position=1,AOH SPS 2.4-16,D,implemented,historical
-P1_GMBL_P2,MDC1,toggle,SPS GMBL MOTORS PITCH 2,50,110,0,ctl.sps.gmbl_p2,positions=3;labels=OFF|ON|START;momentary_positions=2;rest_position=1,AOH SPS 2.4-16,D,implemented,historical
-P1_GMBL_Y2,MDC1,toggle,SPS GMBL MOTORS YAW 2,85,110,0,ctl.sps.gmbl_y2,positions=3;labels=OFF|ON|START;momentary_positions=2;rest_position=1,AOH SPS 2.4-16,D,implemented,historical
-P1_TVC_DRIVE_P,MDC1,toggle,TVC GMBL DRIVE PITCH,120,110,0,ctl.scs.tvc_drive_p,positions=3;labels=2|AUTO|1;values=2|0|1,AOH SCS 2.3-41,D,implemented,historical
-P1_TVC_DRIVE_Y,MDC1,toggle,TVC GMBL DRIVE YAW,155,110,0,ctl.scs.tvc_drive_y,positions=3;labels=2|AUTO|1;values=2|0|1,AOH SCS 2.3-41,D,implemented,historical
-P1_GPI_TRIM_P,MDC1,toggle,GPI TRIM PITCH,190,110,0,ctl.scs.gpi_trim_p,positions=3;labels=DN||UP;values=-1|0|1;rest_position=1;momentary_positions=0|2,AOH SCS 2.3-44,D,implemented,proxy
-P1_GPI_TRIM_Y,MDC1,toggle,GPI TRIM YAW,225,110,0,ctl.scs.gpi_trim_y,positions=3;labels=DN||UP;values=-1|0|1;rest_position=1;momentary_positions=0|2,AOH SCS 2.3-44,D,implemented,proxy
-P1_GPI_P,MDC1,numeric,GPI PITCH,100,58,0,sps.gpi_p_deg,format=%+5.2f,AOH SCS 2.3-43,D,implemented,proxy
-P1_GPI_Y,MDC1,numeric,GPI YAW,100,40,0,sps.gpi_y_deg,format=%+5.2f,AOH SCS 2.3-43,D,implemented,proxy
-P1_THC_CW,MDC1,toggle,THC CW,85,-115,0,ctl.thc_cw,labels=NEUTRAL|CW,AOH SCS 2.3-41,D,implemented,proxy
-P1_CSM_LV_SEP,MDC1,pushbutton,CSM/LV SEP,40,-70,0,ctl.seq.csm_sep,,AOH §3,D,implemented,proxy
-P1_LM_JETT,MDC1,pushbutton,LM JETT,130,-70,0,ctl.seq.lm_jett,,AOH §3,D,implemented,proxy
-P1_CM_SM_SEP,MDC1,pushbutton,CM/SM SEP,220,-70,0,ctl.seq.cm_sm_sep,,AOH §3,D,implemented,proxy
-P1_ELS_LOGIC,MDC1,toggle,ELS LOGIC,-220,-170,0,ctl.els.logic,,estimated,D,implemented,historical
-P1_ELS_AUTO,MDC1,toggle,ELS AUTO,-150,-170,0,ctl.els.auto,,estimated,D,implemented,historical
-P1_DROGUE,MDC1,pushbutton,DROGUE DEPLOY,-60,-170,0,ctl.els.drogue,,estimated,D,implemented,proxy
-P1_MAIN_CHUTES,MDC1,pushbutton,MAIN DEPLOY,30,-170,0,ctl.els.main,,estimated,D,implemented,proxy
-P1_LV_ENG_1,MDC1,lamp,LV ENG 1,120,-150,0,lv.eng_light_1,,AOH §3,D,implemented,historical
-P1_LV_ENG_2,MDC1,lamp,LV ENG 2,180,-150,0,lv.eng_light_2,,AOH §3,D,implemented,historical
-P1_LV_ENG_3,MDC1,lamp,LV ENG 3,180,-200,0,lv.eng_light_3,,AOH §3,D,implemented,historical
-P1_LV_ENG_4,MDC1,lamp,LV ENG 4,120,-200,0,lv.eng_light_4,,AOH §3,D,implemented,historical
-P1_LV_ENG_5,MDC1,lamp,LV ENG 5,150,-175,0,lv.eng_light_5,,AOH §3,D,implemented,historical
-P1_LIFTOFF,MDC1,lamp,LIFTOFF,245,-150,0,lv.liftoff_light,,AOH §3,D,implemented,historical
-P1_S2_SEP,MDC1,lamp,S-II SEP,245,-200,0,lv.s2_sep_light,,AOH §3,D,implemented,historical
-P1_EDS_AUTO,MDC1,toggle,EDS AUTO,-260,-85,0,ctl.eds.auto,labels=OFF|AUTO,AOH SEQ 2.9.4.7.2,D,implemented,historical
-P1_EDS_2ENG,MDC1,toggle,2 ENG OUT,-200,-85,0,ctl.eds.two_eng,labels=OFF|AUTO,AOH SEQ 2.9.4.6,D,implemented,historical
-P1_EDS_RATES,MDC1,toggle,LV RATES,-140,-85,0,ctl.eds.rates,labels=OFF|AUTO,AOH SEQ 2.9.4.6,D,implemented,historical
-P1_TWR_JETT,MDC1,pushbutton,TWR JETT,-80,-85,0,ctl.les.tower_jett,,AOH SEQ 2.9.4.14.8,D,implemented,proxy
-P1_ABORT_HANDLE,MDC1,pushbutton,ABORT (THC CCW),-20,-85,0,ctl.abort,,AOH SEQ 2.9.4.14,D,implemented,proxy
-P1_ABORT_LIGHT,MDC1,lamp,ABORT,260,100,0,eds.abort_light,,AOH SEQ 2.9.4.5.3,D,implemented,historical
-P1_LV_RATE,MDC1,lamp,LV RATE,260,70,0,eds.lv_rate_light,,AOH SEQ 2.9.4.5.2,D,implemented,historical
-P1_LV_GUID,MDC1,lamp,LV GUID,260,40,0,eds.lv_guid_light,,AOH SEQ 2.9.4.5.2,D,implemented,historical
-P2_MISSION_TIMER,MDC2,clock,MISSION TIMER,0,200,0,time.get_s,power_channel=eps.bus_a_v,AOH §3,D,implemented,historical
-P2_RCS_QUAD_A,MDC2,toggle,RCS QUAD A,-240,190,0,ctl.rcs.quad_a,,AOH SCS 2.3,D,implemented,proxy
-P2_RCS_QUAD_B,MDC2,toggle,RCS QUAD B,-180,190,0,ctl.rcs.quad_b,,AOH SCS 2.3,D,implemented,proxy
-P2_RCS_QUAD_C,MDC2,toggle,RCS QUAD C,180,190,0,ctl.rcs.quad_c,,AOH SCS 2.3,D,implemented,proxy
-P2_RCS_QUAD_D,MDC2,toggle,RCS QUAD D,240,190,0,ctl.rcs.quad_d,,AOH SCS 2.3,D,implemented,proxy
-P2_CW_FC1,MDC2,lamp,FC 1,-280,120,0,cw.fc1,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_FC2,MDC2,lamp,FC 2,-240,120,0,cw.fc2,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_FC3,MDC2,lamp,FC 3,-200,120,0,cw.fc3,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_CRYO_PRESS,MDC2,lamp,CRYO PRESS,-160,120,0,cw.cryo_press,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_BUS_A_UV,MDC2,lamp,BUS A UNDERVOLT,-280,95,0,cw.mn_bus_a_undervolt,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_BUS_B_UV,MDC2,lamp,BUS B UNDERVOLT,-240,95,0,cw.mn_bus_b_undervolt,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_CMC,MDC2,lamp,CMC,-200,95,0,cw.cmc,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_ISS,MDC2,lamp,ISS,-160,95,0,cw.iss,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_SM_RCS_A,MDC2,lamp,SM RCS A,-280,70,0,cw.sm_rcs_a,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_SM_RCS_B,MDC2,lamp,SM RCS B,-240,70,0,cw.sm_rcs_b,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_SM_RCS_C,MDC2,lamp,SM RCS C,-200,70,0,cw.sm_rcs_c,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_SM_RCS_D,MDC2,lamp,SM RCS D,-160,70,0,cw.sm_rcs_d,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_CW_FC_BUS_DISC,MDC2,lamp,FC BUS DISCONNECT,-120,120,0,cw.fc_bus_disconnect,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
-P2_DSKY,MDC2,dsky,DSKY,0,-50,0,dsky,,AOH G&N,D,implemented,historical
-P2_UP_TLM_CM,MDC2,toggle,UP TLM CM,180,40,0,ctl.cmc.up_tlm,labels=BLOCK|ACCEPT,estimated,D,implemented,historical
-P2_UNDOCK,MDC2,pushbutton,UNDOCK,-200,-180,0,ctl.seq.undock,,AOH §3,D,implemented,proxy
-P2_PROBE_RETRACT,MDC2,pushbutton,PROBE RETRACT,-130,-180,0,ctl.seq.probe_retract,,AOH §3; Apollo 14 AFJ 004:39:02 (RETRACT PRIM 1),D,implemented,proxy
-P3_FC1,MDC3,toggle,FC 1,-200,120,0,ctl.eps.fc1,,AOH §3,D,implemented,proxy
-P3_FC2,MDC3,toggle,FC 2,-130,120,0,ctl.eps.fc2,,AOH §3,D,implemented,proxy
-P3_FC3,MDC3,toggle,FC 3,-60,120,0,ctl.eps.fc3,,AOH §3,D,implemented,proxy
-P3_BATT_BUS,MDC3,toggle,BATT TO BUS,40,120,0,ctl.eps.batt_bus,,AOH §3,D,implemented,proxy
-P3_CM_POWER,MDC3,rotary,CM POWER,-200,-150,0,ctl.eps.cm_power,positions=3;labels=OFF|EMER|ALL;start_angle_deg=-45;detent_deg=45,estimated,D,implemented,proxy
-P3_LM_POWER,MDC3,toggle,LM PWR,-120,-150,0,ctl.eps.lm_power,labels=OFF|ON,estimated,D,implemented,proxy
-P3_SCE_POWER,MDC3,toggle,SCE PWR,-40,-150,0,ctl.sce.power,positions=3;labels=AUX|OFF|NORM;values=2|0|1,Apollo 12 LOC L1-5,D,implemented,historical
-P3_MASTER_ALARM,MDC3,pushbutton,MASTER ALARM,200,180,0,ctl.cw.master_alarm,lamp_channel=sys.master_alarm;lamp_colour=ff2a1a,AOH C&W 2.10,D,implemented,historical
-P3_BUS_A_VOLTS,MDC3,numeric,MAIN BUS A V,-120,-40,0,eps.bus_a_v,format=%4.1f;blank_text=----,estimated,D,implemented,historical
-P3_BUS_B_VOLTS,MDC3,numeric,MAIN BUS B V,40,-40,0,eps.bus_b_v,format=%4.1f;blank_text=----,estimated,D,implemented,historical
-P3_FDAI,MDC3,fdai,FDAI 2,190,-60,0,scs.fdai.attitude,scale=1.8,AOH SCS 2.3,D,implemented,historical
-LEB_OPTICS,LEB122,optics,OPTICS,-95,120,0,optics,,estimated,D,implemented,proxy
-LEB_OPTICS_ZERO,LEB122,toggle,OPTICS ZERO,190,125,0,ctl.optics.zero,labels=OFF|ZERO,estimated,D,implemented,historical
-LEB_OPTICS_MODE,LEB122,toggle,OPTICS MODE,190,185,0,ctl.optics.mode,labels=MAN|CMC,estimated,D,implemented,historical
-LEB_OPTICS_SPEED,LEB122,rotary,OPTICS SPEED,245,65,0,ctl.optics.speed,positions=3;labels=LO|MED|HI;start_angle_deg=-45;detent_deg=45,estimated,D,implemented,historical
-LEB_MARK,LEB122,pushbutton,MARK,245,120,0,ctl.optics.mark,,estimated,D,implemented,historical
-LEB_MARK_REJECT,LEB122,pushbutton,MARK REJECT,245,175,0,ctl.optics.mark_reject,,estimated,D,implemented,historical
-LEB_DSKY,LEB122,dsky,DSKY,175,-105,0,dsky,,estimated,D,implemented,historical
-LEB_MASTER_ALARM,LEB122,pushbutton,MASTER ALARM,190,65,0,ctl.cw.master_alarm_reset,,AOH C&W §2.10 (LEB-122 switchlight),D,implemented,historical
+P1_FDAI,MDC1,fdai,FDAI,0,36,0,scs.fdai.attitude,scale=1.8;caption=,AOH SCS 2.3,D,implemented,historical
+P1_DV_THRUST_A,MDC1,toggle,DELTA-V THRUST A,-62,-119,0,ctl.sps.arm_a,guarded=true;labels=OFF|NORMAL;bank=Thrust;caption=A,AOH SPS 2.4-37,D,implemented,historical
+P1_DV_THRUST_B,MDC1,toggle,DELTA-V THRUST B,14,-119,0,ctl.sps.arm_b,guarded=true;labels=OFF|NORMAL;bank=Thrust;caption=B,AOH SPS 2.4-37,D,implemented,historical
+P1_THRUST_ON,MDC1,lamp,SPS THRUST ON,20,208,0,sps.thrust_n,caption=SPS|THRUST,AOH SPS 2.4-40,D,implemented,historical
+P1_MASTER_ALARM,MDC1,pushbutton,MASTER ALARM,-151,158,0,ctl.cw.master_alarm,lamp_channel=sys.master_alarm;lamp_colour=ff2a1a,AOH C&W 2.10,D,implemented,historical
+P1_ATT_SOURCE,MDC1,rotary,ATT SOURCE,-245,18,0,ctl.scs.att_source,positions=3;labels=CMC|SCS|DIRECT;start_angle_deg=-45;detent_deg=45,AOH SCS 2.3,D,implemented,proxy
+P1_CMC_MODE,MDC1,toggle,CMC MODE,-196,-52,0,ctl.cmc.mode,positions=3;labels=FREE|HOLD|AUTO,AOH §3,D,implemented,historical
+P1_EMS_FUNCTION,MDC1,rotary,EMS FUNCTION,-70,184,0,ctl.ems.function,positions=6;labels=OFF|DV SET|DV|RNG SET|VO SET|ENTRY;start_angle_deg=-75;detent_deg=30;caption=FUNCTION,AOH SCS 2.3-57,D,implemented,proxy
+P1_EMS_SET,MDC1,toggle,DV/EMS SET,78,184,0,ctl.ems.set,positions=5;labels=DECR|decr||incr|INCR;values=-2|-1|0|1|2;rest_position=2;momentary_positions=0|1|3|4;caption=DV SET,AOH SCS 2.3-58,D,implemented,historical
+P1_EMS_DISPLAY,MDC1,numeric,DV/RANGE,2,165,0,ems.display,format=%+8.1f,AOH SCS 2.3-56,D,implemented,proxy
+P1_EMS_05G,MDC1,lamp,.05 G,-16,208,0,ems.lamp_05g,caption=.05 G,AOH SCS 2.3-53,D,implemented,historical
+P1_EMS_CORR_UP,MDC1,lamp,LIFT UP,-16,185,0,ems.corridor_up,,AOH SCS 2.3-55,D,implemented,proxy
+P1_EMS_CORR_DN,MDC1,lamp,LIFT DOWN,20,185,0,ems.corridor_down,,AOH SCS 2.3-55,D,implemented,proxy
+P1_SCS_RATE,MDC1,toggle,RATE,-141,18,0,ctl.scs.rate,labels=LOW|HIGH,AOH SCS 2.3-35,D,implemented,historical
+P1_ATT_DEADBAND,MDC1,toggle,ATT DEADBAND,-188,18,0,ctl.scs.att_db,labels=MIN|MAX;caption=DEADBAND,AOH SCS 2.3-35,D,implemented,historical
+P1_SCS_TVC,MDC1,toggle,SCS TVC,-143,-52,0,ctl.scs.tvc,labels=AUTO|RATE CMD,AOH SCS 2.3-44,D,implemented,proxy
+P1_GDC_ALIGN,MDC1,pushbutton,GDC ALIGN,-255,96,0,ctl.scs.gdc_align,,AOH SCS 2.3-20,D,implemented,proxy
+P1_GMBL_P1,MDC1,toggle,SPS GMBL MOTORS PITCH 1,-249,-202,0,ctl.sps.gmbl_p1,positions=3;labels=OFF|ON|START;momentary_positions=2;rest_position=1;bank=Motors;caption=PITCH 1,AOH SPS 2.4-16,D,implemented,historical
+P1_GMBL_Y1,MDC1,toggle,SPS GMBL MOTORS YAW 1,-153,-202,0,ctl.sps.gmbl_y1,positions=3;labels=OFF|ON|START;momentary_positions=2;rest_position=1;bank=Motors;caption=YAW 1,AOH SPS 2.4-16,D,implemented,historical
+P1_GMBL_P2,MDC1,toggle,SPS GMBL MOTORS PITCH 2,-201,-202,0,ctl.sps.gmbl_p2,positions=3;labels=OFF|ON|START;momentary_positions=2;rest_position=1;bank=Motors;caption=PITCH 2,AOH SPS 2.4-16,D,implemented,historical
+P1_GMBL_Y2,MDC1,toggle,SPS GMBL MOTORS YAW 2,-105,-202,0,ctl.sps.gmbl_y2,positions=3;labels=OFF|ON|START;momentary_positions=2;rest_position=1;bank=Motors;caption=YAW 2,AOH SPS 2.4-16,D,implemented,historical
+P1_TVC_DRIVE_P,MDC1,toggle,TVC GMBL DRIVE PITCH,-39,-202,0,ctl.scs.tvc_drive_p,positions=3;labels=2|AUTO|1;values=2|0|1;bank=Drive;caption=PITCH,AOH SCS 2.3-41,D,implemented,historical
+P1_TVC_DRIVE_Y,MDC1,toggle,TVC GMBL DRIVE YAW,13,-202,0,ctl.scs.tvc_drive_y,positions=3;labels=2|AUTO|1;values=2|0|1;bank=Drive;caption=YAW,AOH SCS 2.3-41,D,implemented,historical
+P1_GPI_TRIM_P,MDC1,toggle,GPI TRIM PITCH,80,-202,0,ctl.scs.gpi_trim_p,positions=3;labels=DN||UP;values=-1|0|1;rest_position=1;momentary_positions=0|2;bank=Trim;caption=PITCH,AOH SCS 2.3-44,D,implemented,proxy
+P1_GPI_TRIM_Y,MDC1,toggle,GPI TRIM YAW,130,-202,0,ctl.scs.gpi_trim_y,positions=3;labels=DN||UP;values=-1|0|1;rest_position=1;momentary_positions=0|2;bank=Trim;caption=YAW,AOH SCS 2.3-44,D,implemented,proxy
+P1_GPI_P,MDC1,numeric,GPI PITCH,-235,-113,0,sps.gpi_p_deg,format=%+5.2f,AOH SCS 2.3-43,D,implemented,proxy
+P1_GPI_Y,MDC1,numeric,GPI YAW,-165,-113,0,sps.gpi_y_deg,format=%+5.2f,AOH SCS 2.3-43,D,implemented,proxy
+P1_THC_CW,MDC1,toggle,THC CW,-250,-52,0,ctl.thc_cw,labels=NEUTRAL|CW,AOH SCS 2.3-41,D,implemented,proxy
+P1_CSM_LV_SEP,MDC1,pushbutton,CSM/LV SEP,147,-36,0,ctl.seq.csm_sep,,AOH §3,D,implemented,proxy
+P1_LM_JETT,MDC1,pushbutton,LM JETT,201,-36,0,ctl.seq.lm_jett,,AOH §3,D,implemented,proxy
+P1_CM_SM_SEP,MDC1,pushbutton,CM/SM SEP,255,-36,0,ctl.seq.cm_sm_sep,,AOH §3,D,implemented,proxy
+P1_ELS_LOGIC,MDC1,toggle,ELS LOGIC,194,-197,0,ctl.els.logic,,estimated,D,implemented,historical
+P1_ELS_AUTO,MDC1,toggle,ELS AUTO,247,-197,0,ctl.els.auto,,estimated,D,implemented,historical
+P1_DROGUE,MDC1,pushbutton,DROGUE DEPLOY,194,-106,0,ctl.els.drogue,caption=DROGUE,estimated,D,implemented,proxy
+P1_MAIN_CHUTES,MDC1,pushbutton,MAIN DEPLOY,247,-106,0,ctl.els.main,caption=MAIN,estimated,D,implemented,proxy
+P1_LV_ENG_1,MDC1,lamp,LV ENG 1,229,65,0,lv.eng_light_1,caption=1,AOH Fig 3-1 sheet 2,D,implemented,historical
+P1_LV_ENG_2,MDC1,lamp,LV ENG 2,229,19,0,lv.eng_light_2,caption=2,AOH Fig 3-1 sheet 2,D,implemented,historical
+P1_LV_ENG_3,MDC1,lamp,LV ENG 3,175,19,0,lv.eng_light_3,caption=3,AOH Fig 3-1 sheet 2,D,implemented,historical
+P1_LV_ENG_4,MDC1,lamp,LV ENG 4,175,65,0,lv.eng_light_4,caption=4,AOH Fig 3-1 sheet 2,D,implemented,historical
+P1_LV_ENG_5,MDC1,lamp,LV ENG 5,202,42,0,lv.eng_light_5,caption=5,AOH Fig 3-1 sheet 2,D,implemented,historical
+P1_LIFTOFF,MDC1,lamp,LIFTOFF,231,133,0,lv.liftoff_light,,AOH §3,D,implemented,historical
+P1_S2_SEP,MDC1,lamp,S-II SEP,202,104,0,lv.s2_sep_light,caption=S-II SEP,AOH §3,D,implemented,historical
+P1_EDS_AUTO,MDC1,toggle,EDS AUTO,150,184,0,ctl.eds.auto,labels=OFF|AUTO;caption=EDS,AOH SEQ 2.9.4.7.2,D,implemented,historical
+P1_EDS_2ENG,MDC1,toggle,2 ENG OUT,202,184,0,ctl.eds.two_eng,labels=OFF|AUTO,AOH SEQ 2.9.4.6,D,implemented,historical
+P1_EDS_RATES,MDC1,toggle,LV RATES,254,184,0,ctl.eds.rates,labels=OFF|AUTO,AOH SEQ 2.9.4.6,D,implemented,historical
+P1_TWR_JETT,MDC1,pushbutton,TWR JETT,-201,96,0,ctl.les.tower_jett,,AOH SEQ 2.9.4.14.8,D,implemented,proxy
+P1_ABORT_HANDLE,MDC1,pushbutton,ABORT (THC CCW),-148,96,0,ctl.abort,caption=ABORT,AOH SEQ 2.9.4.14,D,implemented,proxy
+P1_ABORT_LIGHT,MDC1,lamp,ABORT,173,133,0,eds.abort_light,,AOH SEQ 2.9.4.5.3,D,implemented,historical
+P1_LV_RATE,MDC1,lamp,LV RATE,150,104,0,eds.lv_rate_light,caption=LV RATE,AOH SEQ 2.9.4.5.2,D,implemented,historical
+P1_LV_GUID,MDC1,lamp,LV GUID,254,104,0,eds.lv_guid_light,caption=LV GUID,AOH SEQ 2.9.4.5.2,D,implemented,historical
+P2_MISSION_TIMER,MDC2,clock,MISSION TIMER,210,221,0,time.get_s,power_channel=eps.bus_a_v,AOH §3,D,implemented,historical
+P2_RCS_QUAD_A,MDC2,toggle,RCS QUAD A,-58,102,0,ctl.rcs.quad_a,caption=A,AOH SCS 2.3,D,implemented,proxy
+P2_RCS_QUAD_B,MDC2,toggle,RCS QUAD B,-11,102,0,ctl.rcs.quad_b,caption=B,AOH SCS 2.3,D,implemented,proxy
+P2_RCS_QUAD_C,MDC2,toggle,RCS QUAD C,36,102,0,ctl.rcs.quad_c,caption=C,AOH SCS 2.3,D,implemented,proxy
+P2_RCS_QUAD_D,MDC2,toggle,RCS QUAD D,83,102,0,ctl.rcs.quad_d,caption=D,AOH SCS 2.3,D,implemented,proxy
+P2_CW_FC1,MDC2,lamp,FC 1,-47,242,0,cw.fc1,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_FC2,MDC2,lamp,FC 2,-12,242,0,cw.fc2,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_FC3,MDC2,lamp,FC 3,23,242,0,cw.fc3,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_CRYO_PRESS,MDC2,lamp,CRYO PRESS,58,242,0,cw.cryo_press,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_BUS_A_UV,MDC2,lamp,BUS A UNDERVOLT,-47,217,0,cw.mn_bus_a_undervolt,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_BUS_B_UV,MDC2,lamp,BUS B UNDERVOLT,-12,217,0,cw.mn_bus_b_undervolt,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_CMC,MDC2,lamp,CMC,23,217,0,cw.cmc,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_ISS,MDC2,lamp,ISS,58,217,0,cw.iss,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_SM_RCS_A,MDC2,lamp,SM RCS A,93,217,0,cw.sm_rcs_a,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_SM_RCS_B,MDC2,lamp,SM RCS B,-47,192,0,cw.sm_rcs_b,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_SM_RCS_C,MDC2,lamp,SM RCS C,-12,192,0,cw.sm_rcs_c,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_SM_RCS_D,MDC2,lamp,SM RCS D,23,192,0,cw.sm_rcs_d,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_CW_FC_BUS_DISC,MDC2,lamp,FC BUS DISCONNECT,93,242,0,cw.fc_bus_disconnect,,AOH C&W 2.10-5 to 2.10-8,D,implemented,historical
+P2_DSKY,MDC2,dsky,DSKY,0,-94,0,dsky,,AOH G&N,D,implemented,historical
+P2_UP_TLM_CM,MDC2,toggle,UP TLM CM,141,109,0,ctl.cmc.up_tlm,labels=BLOCK|ACCEPT,estimated,D,implemented,historical
+P2_UNDOCK,MDC2,pushbutton,UNDOCK,225,109,0,ctl.seq.undock,,AOH §3,D,implemented,proxy
+P2_PROBE_RETRACT,MDC2,pushbutton,PROBE RETRACT,283,109,0,ctl.seq.probe_retract,caption=RETRACT,AOH §3; Apollo 14 AFJ 004:39:02 (RETRACT PRIM 1),D,implemented,proxy
+P3_FC1,MDC3,toggle,FC 1,-254,60,0,ctl.eps.fc1,,AOH §3,D,implemented,proxy
+P3_FC2,MDC3,toggle,FC 2,-181,60,0,ctl.eps.fc2,,AOH §3,D,implemented,proxy
+P3_FC3,MDC3,toggle,FC 3,-108,60,0,ctl.eps.fc3,,AOH §3,D,implemented,proxy
+P3_BATT_BUS,MDC3,toggle,BATT TO BUS,-28,60,0,ctl.eps.batt_bus,,AOH §3,D,implemented,proxy
+P3_CM_POWER,MDC3,rotary,CM POWER,-230,-51,0,ctl.eps.cm_power,positions=3;labels=OFF|EMER|ALL;start_angle_deg=-45;detent_deg=45,estimated,D,implemented,proxy
+P3_LM_POWER,MDC3,toggle,LM PWR,-155,-51,0,ctl.eps.lm_power,labels=OFF|ON,estimated,D,implemented,proxy
+P3_SCE_POWER,MDC3,toggle,SCE PWR,-85,-51,0,ctl.sce.power,positions=3;labels=AUX|OFF|NORM;values=2|0|1,Apollo 12 LOC L1-5,D,implemented,historical
+P3_MASTER_ALARM,MDC3,pushbutton,MASTER ALARM,10,-122,0,ctl.cw.master_alarm,lamp_channel=sys.master_alarm;lamp_colour=ff2a1a,AOH C&W 2.10,D,implemented,historical
+# Panel 3 DC instruments (sheet 5). Estimated 0-40 V sweeps show both buses
+# directly. The flown meter selector and current measurement are not simulated.
+P3_METER_A,MDC3,gauge,DC VOLTS A,103,-73,0,eps.bus_a_v,scale=1.45;max_value=40,AOH Fig 3-1 sheet 5,D,implemented,proxy
+P3_METER_B,MDC3,gauge,DC VOLTS B,211,-73,0,eps.bus_b_v,scale=1.45;max_value=40,AOH Fig 3-1 sheet 5,D,implemented,proxy
+P3_BUS_A_VOLTS,MDC3,numeric,MAIN BUS A V,103,-139,0,eps.bus_a_v,format=%4.1f;blank_text=----,estimated,D,implemented,historical
+P3_BUS_B_VOLTS,MDC3,numeric,MAIN BUS B V,211,-139,0,eps.bus_b_v,format=%4.1f;blank_text=----,estimated,D,implemented,historical
+# Legacy ID retained. The second FDAI sits above the DSKY on panel 2 (sheet 3).
+P3_FDAI,MDC2,fdai,FDAI 2,-188,134,0,scs.fdai.attitude,scale=1.8;caption=,AOH Fig 3-1 sheet 3,D,implemented,historical
+LEB_OPTICS,LEB122,optics,OPTICS,-90,120,0,optics,caption=,estimated,D,implemented,proxy
+LEB_OPTICS_ZERO,LEB122,toggle,OPTICS ZERO,130,124,0,ctl.optics.zero,labels=OFF|ZERO,estimated,D,implemented,historical
+LEB_OPTICS_MODE,LEB122,toggle,OPTICS MODE,130,190,0,ctl.optics.mode,labels=MAN|CMC;caption=MODE,estimated,D,implemented,historical
+LEB_OPTICS_SPEED,LEB122,rotary,OPTICS SPEED,232,57,0,ctl.optics.speed,positions=3;labels=LO|MED|HI;start_angle_deg=-45;detent_deg=45,estimated,D,implemented,historical
+LEB_MARK,LEB122,pushbutton,MARK,232,183,0,ctl.optics.mark,,estimated,D,implemented,historical
+LEB_MARK_REJECT,LEB122,pushbutton,MARK REJECT,232,128,0,ctl.optics.mark_reject,,estimated,D,implemented,historical
+LEB_DSKY,LEB122,dsky,DSKY,161,-105,0,dsky,,estimated,D,implemented,historical
+LEB_MASTER_ALARM,LEB122,pushbutton,MASTER ALARM,130,59,0,ctl.cw.master_alarm_reset,,AOH C&W §2.10 (LEB-122 switchlight),D,implemented,historical

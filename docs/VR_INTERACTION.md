@@ -101,11 +101,13 @@ Rules:
   a layout finding for `data/cockpit/controls.csv` or
   `data/cockpit/lm_controls.csv`, where every position is estimated
   (confidence D).
-- **Legibility.** Every control is captioned, and switch positions are
-  lettered beside each lever and around each knob.
-- **Not built:** switch sounds, haptic pulses, a hand mesh that turns
-  translucent inside a panel. The prefabs have circuit breakers, but no
-  Apollo panel row uses them yet.
+- **Legibility.** Some controls share a printed heading and have short
+  captions. The tooltip and walkthrough retain the full control names.
+  The [CM cabin notes](CABIN_FIDELITY.md) identify live and passive parts.
+  Caps in the auxiliary banks have no touch volumes. The circuit
+  breaker prefab remains available for future controls.
+- **Hands.** Haptic pulses and a hand mesh that turns translucent inside
+  a panel remain future work.
 
 ## 4. Comfort
 

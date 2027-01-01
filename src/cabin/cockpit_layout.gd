@@ -6,8 +6,8 @@
 ## Adapted from gemini-capsule's src/cabin/cockpit_layout.gd at 40e449c
 ## (README.md lists the port). Rows are checked against the cabin's panels
 ## and against the channel types in channels.csv, in place of Gemini's
-## cabin datum and cockpit spec: no CM or LM panel drawings are transcribed
-## yet, so there is no spec_id column. A control on a bool channel
+## cabin datum and cockpit spec. The printed caption may differ from the
+## full label seen by the guide. A control on a bool channel
 ## publishes a bool, as the HUD does. Switch positions are lettered above
 ## and below the lever and around the knob.
 class_name CockpitLayout
@@ -19,7 +19,7 @@ const CHANNELS_PATH := "res://data/cockpit/channels.csv"
 
 const COLUMNS := ["id", "panel", "type", "label", "x_mm", "y_mm", "rot_deg", "channel", "params", "source", "confidence", "status", "role"]
 const CHANNEL_COLUMNS := ["channel", "type", "units", "writer", "description"]
-const CHANNEL_TYPES := ["bool", "int", "float", "string", "quat", "group"]
+const CHANNEL_TYPES := ["bool", "int", "float", "string", "quat", "vector3", "group"]
 const ROLES := ["historical", "proxy"]
 const STATUS := ["placeholder", "implemented", "validated"]
 const CONFIDENCE := ["A", "B", "C", "D"]
@@ -35,6 +35,7 @@ const TYPES := {
 	"lamp": {"scene": "res://scenes/instruments/lamp.tscn", "control": false, "takes": ["bool", "float"], "half_mm": Vector2(15, 10)},
 	"numeric": {"scene": "res://scenes/instruments/numeric_display.tscn", "control": false, "takes": ["float", "int"], "half_mm": Vector2(25, 8)},
 	"clock": {"scene": "res://scenes/instruments/clock_display.tscn", "control": false, "takes": ["float"], "half_mm": Vector2(35, 8)},
+	"gauge": {"scene": "res://scenes/instruments/gauge_round.tscn", "control": false, "takes": ["float"], "half_mm": Vector2(30, 30)},
 	"fdai": {"scene": "res://scenes/instruments/fdai.tscn", "control": false, "takes": ["quat"], "half_mm": Vector2(55, 55)},
 	"dsky": {"scene": "res://scenes/instruments/cabin_dsky.tscn", "control": false, "takes": ["group"], "half_mm": Vector2(100, 120)},
 	"optics": {"scene": "res://scenes/instruments/optics_eyepiece.tscn", "control": false, "takes": ["group"], "half_mm": Vector2(180, 105)},
@@ -44,6 +45,16 @@ const TYPES := {
 ## Printed lettering, capital height (m) [estimated].
 const CAPTION_HEIGHT := 0.0036
 const LEGEND_HEIGHT := 0.0026
+
+## Raised switch groups on Panel 1. The first and last switch centres
+## determine the span, including the return lines on the title. Millimetres
+## are estimates. Figure 3-1 sheet 2 gives the grouping and ordering only.
+const BANKS := {
+	"Thrust": {"title": "ΔV THRUST", "depth": 6.0, "margin": 38.0},
+	"Motors": {"title": "SPS GIMBAL MOTORS", "depth": 4.0, "margin": 24.0},
+	"Drive": {"title": "TVC GIMBAL DRIVE", "depth": 4.0, "margin": 27.0},
+	"Trim": {"title": "GPI TRIM", "depth": 4.0, "margin": 25.0},
+}
 
 var rows: Array[Dictionary] = []
 ## channel (or pattern) -> its channels.csv row.
@@ -223,7 +234,14 @@ func _validate_params(r: Dictionary, where: String, type: String, ctype: String)
 	var probe: Node = load(TYPES[type]["scene"]).instantiate()
 	var params := parse_params(r.get("params", ""))
 	for k: String in params:
-		if k == "scale":
+		if k == "caption":
+			continue # Panel ink only. An empty caption suppresses it.
+		elif k == "bank":
+			if r.get("panel") != "MDC1" or type != "toggle" or not BANKS.has(params[k]):
+				errors.append("%s: unknown MDC1 switch bank '%s'" % [where, params[k]])
+		elif k == "face_style" and type == "gauge" and params[k] != "round":
+			errors.append("%s: gauge footprint requires a round face" % where)
+		elif k == "scale":
 			if TYPES[type]["control"]:
 				errors.append("%s: controls keep their size (their touch volumes are tuned)" % where)
 			elif not str(params[k]).is_valid_float() or float(params[k]) <= 0.0:
@@ -347,6 +365,7 @@ static func coerce(node: Object, prop: String, text: String) -> Variant:
 ## panel or type are left out (validate() reports them).
 func build(cabin: Cabin) -> Dictionary:
 	var made := {}
+	var banks := {}
 	for r in rows:
 		var panel := cabin.panel_node(r.get("panel", ""))
 		if panel == null or not TYPES.has(r.get("type", "")):
@@ -362,59 +381,162 @@ func build(cabin: Cabin) -> Dictionary:
 		for k: String in params:
 			if k == "scale":
 				node.scale = Vector3.ONE * float(params[k])
-			elif _has_property(node, k):
+			elif k not in ["caption", "bank"] and _has_property(node, k):
 				node.set(k, coerce(node, k, params[k]))
-		node.position = Vector3(float(r["x_mm"]), float(r["y_mm"]), 0.0) / 1000.0
+		var bank := str(params.get("bank", ""))
+		var depth := 0.0
+		if r["panel"] == "MDC1" and r["type"] == "toggle" and BANKS.has(bank):
+			depth = BANKS[bank].depth
+			if not banks.has(bank):
+				banks[bank] = []
+			banks[bank].append(node)
+		node.position = Vector3(float(r["x_mm"]), float(r["y_mm"]), depth) / 1000.0
 		node.rotation.z = deg_to_rad(float(r["rot_deg"]))
 		node.set_meta("row", r)
 		panel.add_child(node)
-		_letter(panel, node, r)
+		_letter(panel, node, r, params)
 		made[r["id"]] = node
+	var mdc1 := cabin.panel_node("MDC1")
+	for key: String in banks:
+		_switch_bank(mdc1, key, banks[key])
+	if mdc1:
+		heading(mdc1, "Detection", "EMERGENCY DETECTION", Vector2(202, 236), 132, 1, 4.5)
+		heading(mdc1, "Attitude", "STABILIZATION & CONTROL", Vector2(-201, 60), 138, 1, 4.1)
+		heading(mdc1, "Gimbal", "GIMBAL POSITION", Vector2(-200, -91), 138, 1, 4.3)
 	return made
 
 
-## Captions and position legends, printed on the panel beside the item.
-func _letter(panel: Node3D, node: Node3D, r: Dictionary) -> void:
+## A title straddled by lines with short downward strokes at each end.
+## The four strokes share one mesh. Distances from the panel datum in mm.
+static func heading(panel: Node3D, key: String, text: String, centre_mm: Vector2, width_mm: float,
+		depth_mm: float = 1.0, height_mm: float = 5.0) -> Label3D:
+	var at := Vector3(centre_mm.x, centre_mm.y, depth_mm) * 0.001
+	var title := _text(panel, key, text, at, height_mm * 0.001, CabinMaterials.lettering_colour())
+	title.set_meta("lettering_role", "group_heading")
+	var gap := title.font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, title.font_size).x * title.pixel_size / 2 + 0.004
+	var edge := width_mm * 0.0005
+	if edge > gap + 0.003:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for side in [-1.0, 1.0]:
+			for rect: Rect2 in [Rect2(side * gap, 0, side * (edge - gap), 0.001),
+					Rect2(side * edge, 0, -side * 0.001, -0.005)]:
+				var quad := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+				for index in [0, 1, 2, 0, 2, 3]:
+					var p: Vector2 = quad[index]
+					st.add_vertex(Vector3(p.x, p.y, 0))
+		var rule := MeshInstance3D.new()
+		rule.name = "Rules"
+		rule.mesh = st.commit()
+		rule.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ink := StandardMaterial3D.new()
+		ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+		ink.albedo_color = title.modulate
+		rule.material_override = ink
+		title.add_child(rule)
+	return title
+
+
+## Each bank owns its shared heading. A thin dark gasket and a raised face
+## step out to meet the bushings. No additional hit areas or Bus writers.
+func _switch_bank(panel: Node3D, key: String, switches: Array) -> void:
+	var spec: Dictionary = BANKS[key]
+	var bounds := AABB(switches[0].position, Vector3.ZERO)
+	for sw: Node3D in switches:
+		bounds = bounds.expand(sw.position)
+	var centre := bounds.get_center() * 1000.0
+	var wide: float = bounds.size.x * 1000.0 + spec.margin * 2
+	var thrust := key == "Thrust"
+	var high := 62.0 if thrust else 80.0
+	for gasket in [true, false]:
+		var plate := MeshInstance3D.new()
+		plate.name = key + ("Gasket" if gasket else "Face")
+		var mesh := BoxMesh.new()
+		var inset := 0.0 if gasket else 3.0
+		var z := 1.6 if gasket else centre.z
+		mesh.size = Vector3(wide - inset, high - inset, z) * 0.001
+		plate.mesh = mesh
+		plate.position = Vector3(centre.x, centre.y + (0.0 if thrust else 9.0), z / 2.0) * 0.001
+		plate.material_override = CabinMaterials.get_material("panel_edge" if gasket else "panel_face")
+		panel.add_child(plate)
+	if thrust:
+		# Keep the mode legends in the clear strip between the covers.
+		heading(panel, key + "Title", spec.title, Vector2(centre.x, centre.y + 22), 44, centre.z + 1, 3.8)
+		for mode in [["NORMAL", 9], ["OFF", -15]]:
+			_text(panel, key + mode[0], mode[0], (centre + Vector3(0, mode[1], 1)) * 0.001,
+				0.0038, CabinMaterials.lettering_colour())
+	else:
+		heading(panel, key + "Title", spec.title, Vector2(centre.x, centre.y + 43), wide - 16, centre.z + 1, 4.6)
+
+
+## Only the printed caption is abbreviated. The full CSV label stays on
+## each switch and its row for inspection, guidance and checklists.
+func _letter(panel: Node3D, node: Node3D, r: Dictionary, params: Dictionary) -> void:
 	var at := node.position
 	var mm := 0.001
+	var cm := CmCabin.PANELS.has(r["panel"])
+	var caption := str(params.get("caption", r["label"])).replace("|", "\n")
 	match r["type"]:
-		"dsky", "deda":
-			return # The DSKY and the DEDA carry their own legends.
+		"dsky", "deda", "gauge":
+			return # These instruments carry their own legends.
 		"lamp":
-			# The legend is on the lens.
-			var lens := _text(node, "Legend", r["label"].replace(" ", "\n"), Vector3(0, 0, 0.0095), LEGEND_HEIGHT, Color(0.1, 0.08, 0.06))
+			var engine := str(r["id"]).begins_with("P1_LV_ENG_")
+			var ink := caption if params.has("caption") else caption.replace(" ", "\n")
+			var lens := _text(node, "Legend", ink, Vector3(0, 0, 0.0095),
+				0.006 if engine else LEGEND_HEIGHT, Color(0.1, 0.08, 0.06))
 			lens.shaded = true
-			return
 		"toggle":
-			_caption(panel, r, at + Vector3(0, 28 * mm, 0.001), 45 * mm, VERTICAL_ALIGNMENT_BOTTOM)
+			if params.get("bank") == "Thrust":
+				var side := -1.0 if caption == "A" else 1.0
+				_text(panel, r["id"] + "Caption", caption, at + Vector3(27 * side, 0, 1) * mm,
+					0.007, CabinMaterials.lettering_colour())
+				return
+			var top := Vector3(0, 27 if cm else 28, 1)
+			var offset := 20 if cm else 16
+			if r["panel"] == "MDC1":
+				top.y = 31 if at.y > 0.15 else 25
+				offset = 18
+			elif r["id"] == "LEB_OPTICS_MODE":
+				top = Vector3(-13, 22, 1)
+			_caption(panel, r, caption, at + top * mm, 45 * mm, VERTICAL_ALIGNMENT_BOTTOM)
 			var labels: PackedStringArray = node.get("labels")
 			var n: int = node.get("positions")
-			_legend(panel, r, 0, labels[n - 1], at + Vector3(0, 16 * mm, 0.001))
-			_legend(panel, r, 1, labels[0], at + Vector3(0, -16 * mm, 0.001))
-			if n == 3:
-				var mid := _legend(panel, r, 2, labels[1], at + Vector3(12 * mm, 0, 0.001))
+			# Offset the detent towards the eye when parallax would put
+			# the tip of a raised/lowered lever over its lettering.
+			var upper := 0.0
+			var lower := 0.0
+			if cm:
+				var side := 1.0 if at.x < 0 else -1.0
+				upper = side * 11 if at.y > 0.01 else 0.0
+				lower = side * 11 if at.y < -0.025 else 0.0
+			_legend(panel, r, 0, labels[n - 1], at + Vector3(upper, 15 if r["id"] == "LEB_OPTICS_MODE" else offset, 1) * mm)
+			_legend(panel, r, 1, labels[0], at + Vector3(lower, -offset, 1) * mm)
+			if n == 3 and not labels[1].is_empty():
+				var mid := _legend(panel, r, 2, labels[1], at + Vector3(12, 0, 1) * mm)
 				mid.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		"rotary":
-			_caption(panel, r, at + Vector3(0, -25 * mm, 0.001), 50 * mm, VERTICAL_ALIGNMENT_TOP)
+			_caption(panel, r, caption, at + Vector3(0, -22 if cm else -25, 1) * mm, 50 * mm, VERTICAL_ALIGNMENT_TOP)
 			var labels: PackedStringArray = node.get("labels")
 			for i in int(node.get("positions")):
 				var a := deg_to_rad(float(node.get("start_angle_deg")) + float(node.get("detent_deg")) * i)
-				_legend(panel, r, i, labels[i], at + Vector3(sin(a), cos(a), 0.0) * 20 * mm + Vector3(0, 0, 0.001))
+				_legend(panel, r, i, labels[i], at + Vector3(sin(a), cos(a), 0) * (30 if cm else 20) * mm + Vector3(0, 0, mm))
 		"pushbutton":
-			_caption(panel, r, at + Vector3(0, -15 * mm, 0.001), 45 * mm, VERTICAL_ALIGNMENT_TOP)
+			_caption(panel, r, caption, at + Vector3(0, -16 if cm else -15, 1) * mm, 45 * mm, VERTICAL_ALIGNMENT_TOP)
 		"fdai":
-			_caption(panel, r, at + Vector3(0, -50 * mm * node.scale.x, 0.001), 100 * mm, VERTICAL_ALIGNMENT_TOP)
+			_caption(panel, r, caption, at + Vector3(0, (-57 if cm else -50) * node.scale.x, 1) * mm, 100 * mm, VERTICAL_ALIGNMENT_TOP)
 		_:
-			_caption(panel, r, at + Vector3(0, -12 * mm, 0.001), 50 * mm, VERTICAL_ALIGNMENT_TOP)
+			_caption(panel, r, caption, at + Vector3(0, -12, 1) * mm, 50 * mm, VERTICAL_ALIGNMENT_TOP)
 
 
-func _caption(panel: Node3D, r: Dictionary, at: Vector3, width: float, valign: VerticalAlignment) -> Label3D:
-	var l := _text(panel, r["id"] + "Caption", r["label"], at, CAPTION_HEIGHT, CabinMaterials.lettering_colour())
+func _caption(panel: Node3D, r: Dictionary, caption: String, at: Vector3, width: float, valign: VerticalAlignment) -> void:
+	if caption.is_empty():
+		return
+	var l := _text(panel, r["id"] + "Caption", caption, at, CAPTION_HEIGHT, CabinMaterials.lettering_colour())
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.width = width / l.pixel_size
 	l.vertical_alignment = valign
 	l.set_meta("lettering_role", "panel_caption")
-	return l
 
 
 func _legend(panel: Node3D, r: Dictionary, i: int, text: String, at: Vector3) -> Label3D:

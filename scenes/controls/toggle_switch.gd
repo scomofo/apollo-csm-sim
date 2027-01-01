@@ -15,6 +15,8 @@
 ## channels whose values aren't the positions in lever order.
 extends ControlBase
 
+const Hardware := preload("res://scenes/controls/cm_hardware.gd")
+
 @export var positions: int = 2
 @export var labels: PackedStringArray = ["OFF", "ON"]
 @export var throw_deg: float = 25.0
@@ -50,6 +52,13 @@ var _unlocked_until: float = -1.0
 
 func _ready() -> void:
 	super()
+	if Hardware.installed(self):
+		Hardware.switch_part($Bushing, "Socket")
+		Hardware.switch_part($Lever/Mesh, "Bat")
+		if guarded:
+			_guard.position.y = 0.020
+			Hardware.switch_part($Guard/Mesh, "Cover")
+			set_guard_open(guard_open)
 	if _guard:
 		_guard.visible = guarded
 	if channel != "" and Bus.has_channel(channel):

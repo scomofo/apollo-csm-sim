@@ -457,10 +457,12 @@ jobs:
               --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy \
               tools/screenshot.tscn -- "$@" 2>&1 | tee -a compat/log.txt
           }
-          shot --phase=lunar_orbit --view=2 --yaw=-0.3 --pitch=-0.12 --hud=0 --out="$PWD/compat/cabin.png"
+          shot --phase=lunar_orbit --view=2 --yaw=-0.3 --pitch=-0.12 --hud=0 --out="$PWD/compat/cabin.png" --cabin-set="$PWD/compat"
           shot --phase=lunar_orbit --view=1 --out="$PWD/compat/chase.png"
           shot --phase=lunar_descent --view=0 --out="$PWD/compat/descent.png"
-          test -s compat/cabin.png && test -s compat/chase.png && test -s compat/descent.png
+          for view in cabin commander sps-closed sps-open centre electrical navigation window hatch crew left dim chase descent; do
+            test -s "compat/$view.png"
+          done
           if grep -E "SHADER ERROR|SCRIPT ERROR|^ERROR" compat/log.txt; then exit 1; fi
 
       - uses: actions/upload-artifact@v4

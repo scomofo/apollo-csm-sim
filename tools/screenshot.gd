@@ -3,6 +3,8 @@
 ## --view: 0 window, 1 chase, 2 cabin. --yaw/--pitch (rad) turn the window
 ## view's look, the chase camera or, in the cabin, the desktop rig's head.
 ## --zoom=<factor> magnifies the desktop cabin camera for detail captures.
+## --cabin-set=<dir> adds CM reference views to a --view=2 capture.
+## The electrical view samples the LMP eye without adding a player seat.
 ## --guide=1 includes the cockpit walkthrough (normally hidden in captures).
 ## --guide-step=<index> stages a tour step and finds its control for a UI capture.
 ## --hud=0 leaves the HUD out. --menu=1 shows the wrist menu, and
@@ -24,6 +26,23 @@ extends Node
 var _frames := 0
 var _out := "user://screenshot.png"
 var _main: Node
+var _cabin_set := ""
+var _next := 0
+
+# Name, seat, yaw, pitch and magnification. All shots share one frozen sim.
+const CABIN_VIEWS := [
+	["commander", "CDR", 0.066, 0.0, 2.12],
+	["sps-closed", "CDR", 0.15, -0.253, 3.42],
+	["sps-open", "CDR", 0.15, -0.253, 3.42],
+	["centre", "CMP", 0.0, 0.0, 2.0],
+	["electrical", "CMP", -0.066, 0.0, 2.12],
+	["navigation", "LEB", 0.0, 0.0, 1.79],
+	["window", "CDR", 0.17, 0.48, 2.65],
+	["hatch", "CMP", 0.0, 1.37, 1.75],
+	["crew", "CMP", -2.67, -0.302, 1.0],
+	["left", "CDR", 0.87, -0.12, 1.35],
+	["dim", "CDR", -0.30, -0.12, 1.0],
+]
 
 
 func _ready() -> void:
@@ -49,6 +68,8 @@ func _ready() -> void:
 			phase = a.trim_prefix("--phase=")
 		elif a.begins_with("--view="):
 			view_mode = int(a.trim_prefix("--view="))
+		elif a.begins_with("--cabin-set="):
+			_cabin_set = a.trim_prefix("--cabin-set=")
 		elif a.begins_with("--out="):
 			_out = a.trim_prefix("--out=")
 		elif a.begins_with("--yaw="):
@@ -86,6 +107,12 @@ func _ready() -> void:
 	_main.start_phase = phase
 	add_child(_main)
 	_main.set_view(view_mode)
+	if not _cabin_set.is_empty():
+		if view_mode != 2 or not _main.cabin is CmCabin:
+			push_error("--cabin-set requires a CSM cabin view")
+			get_tree().quit(1)
+			return
+		_main.tooltip.enabled = false
 	_main.guide.set_capture_visible(walkthrough)
 	if seat != "":
 		_main.cabin.set_seat(seat)
@@ -180,14 +207,46 @@ func _p23(agc: Agc, code: int) -> void:
 	print("P23 on star %d (%s), %.3f deg from the horizon" % [code, Stars.name_of(code), o.trunnion_deg])
 
 
+func _stage_cabin(shot: Array) -> void:
+	var key: String = shot[0]
+	_out = _cabin_set.path_join(key + ".png")
+	_main.cabin.set_seat(shot[1])
+	var camera := _main.rig.get_node("Camera3D") as Camera3D
+	camera.rotation = Vector3(shot[3], shot[2], 0.0)
+	camera.position = Vector3.ZERO
+	# Photograph the backs of all three stations from just inside the
+	# console. This is a documentation view only.
+	if key == "crew":
+		camera.position = Vector3(-0.425, 0.048, -0.47)
+	if key == "electrical":
+		camera.position.x = CmCabin.EYE_LMP.y - CmCabin.EYE_CMP.y
+	_main.rig.set_zoom_factor(shot[4])
+	for id in ["P1_DV_THRUST_A", "P1_DV_THRUST_B"]:
+		_main.cabin.items[id].guard_open = key == "sps-open"
+	_main.card.visible = key not in ["window", "crew", "hatch", "left", "navigation"]
+	if key == "dim":
+		for flood in _main.cabin.find_children("Flood*", "OmniLight3D", true, false):
+			flood.light_energy *= 0.2
+
+
 func _process(_d: float) -> void:
 	_frames += 1
-	if _frames == 30:
-		# An occluded desktop window may skip drawing; capture a rendered frame.
-		RenderingServer.force_draw()
-		var img := get_viewport().get_texture().get_image()
-		var path := ProjectSettings.globalize_path(_out)
-		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-		img.save_png(path)
-		print("saved ", path)
+	var warmup := 5 if _next == 0 else 2
+	if _frames < (30 if _cabin_set.is_empty() else warmup):
+		return
+	# An occluded desktop window may skip drawing. Capture a rendered frame.
+	RenderingServer.force_draw()
+	var img := get_viewport().get_texture().get_image()
+	var path := ProjectSettings.globalize_path(_out)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if img.save_png(path) != OK:
+		push_error("Failed to save " + path)
+		get_tree().quit(1)
+		return
+	print("saved ", path)
+	if _cabin_set.is_empty() or _next == CABIN_VIEWS.size():
 		get_tree().quit()
+		return
+	_stage_cabin(CABIN_VIEWS[_next])
+	_next += 1
+	_frames = 0

@@ -21,6 +21,8 @@ extends Node3D
 @export_enum("round", "vertical") var face_style: String = "round"
 @export var face_caption: String = ""
 
+const Hardware := preload("res://scenes/controls/cm_hardware.gd")
+
 const VERTICAL_MIN_Y := -0.052
 const VERTICAL_MAX_Y := 0.052
 
@@ -48,8 +50,9 @@ func _ready() -> void:
 	_update()
 
 
-## Provisional presentation of the existing display range, not a sourced
-## instrument-face drawing. One MultiMesh batches all eleven scale marks.
+## The CM meters follow the DC voltmeter on AOH Vol I Fig 3-1 sheet 5.
+## The provisional artwork divides the simulated 0–40 V range into 1 V
+## steps. A single MultiMesh carries all the ticks on either dial style.
 func _build_scale() -> void:
 	var bezel: MeshInstance3D = $Bezel
 	bezel.transform = Transform3D.IDENTITY
@@ -64,7 +67,10 @@ func _build_scale() -> void:
 	var instances := MultiMesh.new()
 	instances.transform_format = MultiMesh.TRANSFORM_3D
 	instances.mesh = mark
-	instances.instance_count = 11
+	var dc_volts := Hardware.installed(self) and channel in ["eps.bus_a_v", "eps.bus_b_v"] \
+			and min_value == 0.0 and max_value == 40.0
+	var intervals := 40 if dc_volts else 10
+	instances.instance_count = intervals + 1
 	var ticks := MultiMeshInstance3D.new()
 	ticks.name = "ScaleMarks"
 	ticks.multimesh = instances
@@ -73,13 +79,14 @@ func _build_scale() -> void:
 	var numerals := Node3D.new()
 	numerals.name = "Numerals"
 	add_child(numerals)
-	for i in range(11):
-		var display := lerpf(min_value, max_value, i / 10.0)
+	for i in range(intervals + 1):
+		var display := lerpf(min_value, max_value, float(i) / intervals)
 		var angle := deg_to_rad(scale_angle_for(display))
 		var major := i % 5 == 0
 		var length := 0.0036 if major else 0.0020
 		var radius := 0.025 - length / 2.0
-		var basis := Basis(Vector3.BACK, -angle) * Basis.from_scale(Vector3(0.0009, length, 0.0002))
+		var width := 0.0006 if dc_volts and not major else 0.0009
+		var basis := Basis(Vector3.BACK, -angle) * Basis.from_scale(Vector3(width, length, 0.0002))
 		instances.set_instance_transform(i, Transform3D(basis,
 			Vector3(sin(angle) * radius, cos(angle) * radius, 0.0078)))
 		if major:
@@ -96,6 +103,14 @@ func _build_scale() -> void:
 			label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			label.position = Vector3(sin(angle) * 0.0165, cos(angle) * 0.0165, 0.0079)
 			numerals.add_child(label)
+	if dc_volts:
+		_face_label(self, "FaceCaption", "DC VOLTS", Vector3(0, -0.011, 0.0079), 0.000065)
+		var flange := Hardware.new()
+		flange.block(Vector3(0, 0, 1.8), Vector3(59.9, 59.9, 3.6), Hardware.ENAMEL, 1.5)
+		for x in [-25, 25]:
+			for y in [-25, 25]:
+				flange.screw(Vector3(x, y, 3.6), x * 0.02)
+		flange.mount(self, "MountingFlange")
 	var hub := MeshInstance3D.new()
 	hub.name = "Hub"
 	var hub_mesh := CylinderMesh.new()
@@ -199,12 +214,12 @@ func _build_vertical_face() -> void:
 			Basis.from_scale(Vector3(length, 0.0007, 0.0002)),
 			Vector3(0.003 + length / 2.0, y, 0.012)))
 		if major:
-			_vertical_label(numerals, "N%d" % i, _format_tick(display), Vector3(0.017, y, 0.0122), 0.00011)
+			_face_label(numerals, "N%d" % i, _format_tick(display), Vector3(0.017, y, 0.0122), 0.00011)
 	if face_caption != "":
-		_vertical_label(self, "FaceCaption", face_caption, Vector3(0, -0.063, 0.0122), 0.00009)
+		_face_label(self, "FaceCaption", face_caption, Vector3(0, -0.063, 0.0122), 0.00009)
 
 
-func _vertical_label(parent: Node3D, node_name: String, text: String, at: Vector3, pixel_size: float) -> void:
+func _face_label(parent: Node3D, node_name: String, text: String, at: Vector3, pixel_size: float) -> void:
 	var label := Label3D.new()
 	label.name = node_name
 	label.text = text

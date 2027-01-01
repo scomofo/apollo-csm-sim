@@ -4,6 +4,8 @@
 ## starts from the value the Bus already holds instead of publishing its own.
 extends ControlBase
 
+const Hardware := preload("res://scenes/controls/cm_hardware.gd")
+
 ## Emitted on every press (after the value and bus update).
 signal activated
 
@@ -11,6 +13,7 @@ signal activated
 @export var lamp_channel: String = ""
 @export var lamp_colour: Color = Color(1.0, 0.85, 0.3)
 
+var cm_key := false
 var pressed: bool = false
 var value: bool = false
 
@@ -28,6 +31,13 @@ func _ready() -> void:
 	_lamp_mat.emission = lamp_colour
 	_lamp_mat.emission_energy_multiplier = 0.0
 	$Cap/Mesh.material_override = _lamp_mat
+	if Hardware.installed(self) or cm_key:
+		Hardware.chamfer($Bezel, 1.1)
+		Hardware.chamfer($Cap/Mesh, 1.6)
+		_lamp_mat.roughness = 0.52
+		_lamp_mat.metallic_specular = 0.2
+		if lamp_channel.is_empty():
+			_lamp_mat.albedo_color = Color("434747") if cm_key else Color("b8b5aa")
 	if lamp_channel != "":
 		Bus.subscribe(lamp_channel, _on_lamp)
 	if channel != "" and Bus.has_channel(channel):
