@@ -182,7 +182,7 @@ electrical load and attitude.
 | CDR | 8 | Follow each AUTO RCS SELECT feed to its main and logic breaker. The separate DIRECT breakers feed the rotation axes. | Four selectors group the sixteen individual jet positions by SM quad. Translation uses automatic coils. The existing quad valves still isolate propellant. |
 | CDR | 7 | Use FDAI / GPI to power either instrument or both. Either feed can power the gimbal display. Cut the selected servo supply to disconnect its loop while its motor runs. | The ball freezes and the rate pointers disappear on loss of feed. Each servo requires the corresponding AC branch and main. |
 | CDR, CMP, LMP | 9, 10, 6 | Each station has its own power switch, master level and four receiver switches. The lower bay uses CMP audio. | PAD and S-band give short ground-call cues before and after liftoff. VHF carries selected LM event cues and intercom monitors breathing. Master alarms and CAPCOM text remain available. |
-| CMP | 12 | Look left of panel 10. When docked, LM charges the simulated tunnel, ΔP reads its pressure relative to the CM, VENT discharges it and OFF isolates it. | The LM and unvented CM each supply a nominal 5 psi reference. The tunnel has an estimated 16 s time constant. The reading has no effect on hatch state, docking impulse, mission venting or oxygen inventory. |
+| CMP | 12 | Look left of panel 10. When docked, LM charges the simulated tunnel, ΔP reads its pressure relative to the CM, VENT discharges it and OFF isolates it. | The LM and unvented CM each supply a nominal 5 psi reference. The tunnel has an estimated 16 s time constant. On return, pressure interlocks protect [the hatches and separation](#docked-transfer). The model leaves docking impulse, cabin venting and oxygen inventory unchanged. |
 | LMP | 5 | Select a fuel-cell pump supply, then open its AC branch. Check the kW strips and the fan and pump circuits. | AC availability uses two branch breakers. Losing a pump takes that cell off load. This does not trip its contactor. |
 | LMP | 4 | Change the glycol feed or suit compressor selection. The counter reports running compressors. OFF at SPS GAUGE parks the propellant indicator. | The compressor count is a simulator readout. Electrical load changes by an estimated 70 W per compressor, with one running in the baseline. |
 | CDR, LMP | 15, 16 | Switch COAS on and look through the corresponding rendezvous window. UTILITY lights the local work area. Left uses main A, right main B. | The sight is a fixed, finite-distance reticle aligned to the wider part of the opening. The utility socket drives an estimated lamp. The light and reticle have no separate electrical load. |
@@ -582,8 +582,9 @@ alignment from the simulated ports. Here **positive** speed means
 closing. Check for offset, drift, rotation and excessive speed before
 contact. **Authentic** hides this display. The sight mounting, target
 geometry, tape scales and automatic selection are simulator estimates.
-Capture still mates the vehicles immediately and replaces the probe
-with the tunnel collar.
+After capture, switch to chase view and press **U** to watch the
+probe retract. The crew can open the tunnel after hard dock and
+pressure equalization.
 
 #### Replay a flight
 
@@ -613,6 +614,74 @@ In `flight.json`, `range_m` is distance between ports and `closing_mps`
 is the approach component along Columbia's axis. Read `contact` for
 the actual instant of capture. Radar measurements require `radar_lock`.
 Each save resumes under player control.
+
+### Docked transfer
+
+![The twelve latches around Columbia's docking ring](images/eagle_hard_dock.png)
+
+This sequence starts when Eagle's **ascent stage** returns to Columbia.
+Use **I** to open Crew Transfer from any desktop view. In the cabin,
+**M** or the headset wrist menu opens the same controls. **BACK** gives
+access to the normal menu. Use 1× for the passage. The controls show
+latches, pressure in psi, both hatch positions and where the case is.
+
+| Step | What to do | What to check |
+| --- | --- | --- |
+| Capture | Press **U** in chase view for the collar. | The probe draws the rings together. All 12 latches engage by 4.9 s after contact. |
+| Equalize | Choose **EQUALIZE**. | Panel 12 charges the tunnel from the LM. At 4.90 psi the differential is within 0.10 psi of cabin pressure. |
+| Open | Choose **OPEN CM**, then **OPEN LM**. | Each hatch takes 1.6 s. The valve returns to differential. **U** in the cabin or **INSPECT** looks down the bore. |
+| Enter Eagle | Choose **TO LM** or press **L** in the cabin. | The crossing takes 7 s. Flight control stays with Columbia. In a headset you stay seated until arrival. |
+| Transfer the case | Inspect the engine cover and choose **SAMPLES**. | In 5 s the case passes through both rings to the rack in Columbia. The indicator changes from LM through TRANSIT to CM. |
+| Return | Choose **TO CM** or press **L**, then **CLOSE LM** and **CLOSE CM**. | The LM hatch cannot close behind someone still in Eagle. The overboard vent stays isolated while either hatch is open. |
+| Release | Choose **VENT**. At Houston's GO, choose **JETTISON**, then **CONFIRM** within five seconds. | Both hatches must be shut with the crew back, the fill valve off and tunnel pressure at or below 0.10 psi. Inspect separation in chase view. |
+
+![Looking from Columbia through both open hatches at Eagle's engine cover](images/eagle_transfer.png)
+
+![The sample case in Columbia to the left of the tunnel](images/eagle_samples.png)
+
+The case is available after a surface launch with a recorded descent
+stage. It stays in the CM after jettison. Airborne staging and old
+flights without a saved landing site have no case. The wrist menu
+requires stowage when a case is present. The physical **LM JETT**
+control retains manual authority over cargo. Both release paths and
+undocking check the tunnel interlocks. Houston's GO is a crew cue.
+
+![Columbia and Eagle 37 seconds after jettison](images/eagle_jettison.png)
+
+The flight model combines momenta at contact. The subsequent ring
+travel and latch sequence affect access to the tunnel. The pressure
+model uses fixed 5 psi cabins and a 16 s tunnel time constant. The
+geometry, door paths, crew and case times are estimates. Probe and
+drogue removal, individual astronauts, case mass and gas consumption
+are omitted. For two minutes after jettison the exterior view estimates
+Eagle's drift at 0.52 m/s along the release axis. It does not propagate
+a separate orbit for the discarded stage.
+
+#### Replay the transfer
+
+Use `ring.json` from the [rendezvous flight](#ascent-and-rendezvous).
+The [transfer flight](../tools/transfer_flight.gd) follows the final
+approach through capture, both crossings, Houston's GO and jettison.
+It writes 20 playable saves plus `transfer.json` with the measurements.
+Copy just the desired saves into `user://saves/` and choose **F1 → SAVES**.
+Try `hard` for the whole procedure, `passage` for the open tunnel,
+`aboard` for samples or `go` for release. Mid-motion saves resume in place.
+
+```sh
+APOLLO_REVIEW_DIR=/tmp/eagle19 APOLLO_TRANSFER_DIR=/tmp/eagle20 \
+  godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \
+  -gtest=res://tools/transfer_flight.gd -gexit
+godot --path . --disable-render-loop --fixed-fps 60 --resolution 1600x900 \
+  --rendering-driver opengl3 --rendering-method gl_compatibility \
+  --audio-driver Dummy tools/transfer_review.tscn -- \
+  --saves=/tmp/eagle20 --out-dir=/tmp/views20
+```
+
+Add `--only=capture,hard,passage,aboard,away` for a short review.
+The `aboard` and `passing` views include additional camera angles.
+Use `--movie` with a separate output directory for 176 frames from
+the CM to the LM. Play at 25 fps. The [headset
+checks](QUEST_STANDALONE.md#return-docking-and-crew-transfer) are open.
 
 ## Repeat the comparison
 

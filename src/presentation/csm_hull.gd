@@ -7,6 +7,12 @@ extends "res://src/presentation/spacecraft_mesh.gd"
 ## is indexed to the centre of Eagle's overhead window at that rotation.
 const TARGET := Vector3(2.00, 0.303, 1.20)
 const NOSE_TIP := Vector3(3.5, 0, 0)
+## Model stations in metres. The final fraction of the retraction
+## interval is reserved for the twelve ring latches to snap home.
+const RING_X := 3.0
+const Transfer := preload("res://src/systems/docked_transfer.gd")
+const SEATED := Transfer.LATCH_START
+const LATCH_COUNT := Transfer.LATCH_COUNT
 const WHITE := Color("ecebe3")
 const SILVER := Color("a4abb0")
 const GRAY := Color("65707a")
@@ -24,25 +30,96 @@ static func build(cm: Node3D, sm: Node3D) -> void:
 		var builder = new()
 		var material := ShaderMaterial.new()
 		material.shader = preload("res://src/presentation/shaders/csm_hull.gdshader")
-		for part in ["Capsule", "Probe", "Collar", "DockingTarget", "ServiceModule", "Antenna"]:
+		for part in ["Capsule", "Probe", "Braces", "Collar", "Latch", "DockingTarget", "ServiceModule", "Antenna"]:
 			_meshes[part] = builder._make(part, material)
 	for part in _meshes:
+		if part == "Latch":
+			continue
 		var shell := MeshInstance3D.new()
 		shell.name = part
 		shell.mesh = _meshes[part]
 		var parent := sm if part in ["ServiceModule", "Antenna"] else cm
 		parent.add_child(shell)
+	cm.get_node("Capsule").add_child(_make_hooks())
 
 
-## Capture is instantaneous in Dynamics. Replace the extended probe
-## with the mated tunnel collar while keeping the port station fixed.
-static func configure(cm: Node3D, sm: Node3D, cfg: String, dock: String) -> void:
+static func _make_hooks() -> MultiMeshInstance3D:
+	var hooks := MultiMeshInstance3D.new()
+	hooks.name = "RingLatches"
+	hooks.multimesh = MultiMesh.new()
+	hooks.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	hooks.multimesh.mesh = _meshes["Latch"]
+	hooks.multimesh.instance_count = LATCH_COUNT
+	hooks.hide()
+	return hooks
+
+
+## The probe tip and drogue travel together. Dynamics has already
+## combined the masses, so the stroke changes only the visible joint.
+static func port_x(stroke: float) -> float:
+	return lerpf(NOSE_TIP.x, RING_X, clampf(stroke / SEATED, 0.0, 1.0))
+
+
+static func _latches(hooks: MultiMeshInstance3D, stroke: float) -> void:
+	# Drive the hinge angles in the same sequence as the latch count.
+	var advance := clampf(inverse_lerp(SEATED, 1.0, stroke), 0.0, 1.0) * LATCH_COUNT
+	if hooks.get_meta("advance", -1.0) == advance:
+		return
+	hooks.set_meta("advance", advance)
+	for i in LATCH_COUNT:
+		var angle := deg_to_rad(34.0) * (1.0 - smoothstep(0.0, 1.0, advance - i))
+		var turn := Basis(X, TAU * i / LATCH_COUNT)
+		var hinge := X * 2.935 + turn.y * 0.593
+		hooks.multimesh.set_instance_transform(i, Transform3D(turn * Basis(Z, angle), hinge))
+
+
+## A negative stroke selects the fixed legacy collar used on the
+## outbound stack. Only return docking drives the sliding probe.
+static func configure(cm: Node3D, sm: Node3D, cfg: String, dock: String, stroke := -1.0) -> void:
 	var docked := SpacecraftData.lm_docked(cfg)
+	var returning := docked and stroke >= 0.0
 	var probe := cfg == "csm" and dock in ["free", "tde"]
-	cm.get_node("Probe").visible = probe
-	cm.get_node("Collar").visible = docked
+	var port := port_x(stroke)
+	var piston := cm.get_node("Probe") as Node3D
+	piston.visible = probe or (returning and stroke < SEATED)
+	piston.position.x = port - NOSE_TIP.x
+	# Keep the tripod feet on the plate as its struts fold flat.
+	var braces := cm.get_node("Braces") as Node3D
+	braces.visible = piston.visible and port > 3.19
+	braces.scale.x = clampf((port - 3.185) / 0.315, 0.01, 1.0)
+	braces.position.x = 2.988 * (1.0 - braces.scale.x)
+	var collar := cm.get_node("Collar") as Node3D
+	collar.visible = docked
+	collar.transform = _collar_pose() if returning else Transform3D.IDENTITY
+	var hooks := cm.get_node("Capsule/RingLatches") as MultiMeshInstance3D
+	hooks.visible = returning or (probe and stroke >= 0.0)
+	if hooks.visible:
+		_latches(hooks, stroke)
 	cm.get_node("DockingTarget").visible = docked or (probe and dock == "free")
 	sm.get_node("Antenna").visible = cfg in ["csm", "csm_lm"]
+
+
+static func _collar_pose() -> Transform3D:
+	var ratio := (RING_X - 2.93) / (NOSE_TIP.x - 2.93)
+	return Transform3D(Basis.from_scale(Vector3(ratio, 1, 1)), X * 2.93 * (1.0 - ratio))
+
+
+## The release severs the collar from Columbia. The locked hardware
+## leaves with the ascent stage, whose mesh still uses the extended station.
+static func discarded_ring() -> Node3D:
+	var ring := Node3D.new()
+	ring.name = "DiscardedRing"
+	ring.position.x = NOSE_TIP.x - RING_X
+	var collar := MeshInstance3D.new()
+	collar.name = "Collar"
+	collar.mesh = _meshes["Collar"]
+	collar.transform = _collar_pose()
+	ring.add_child(collar)
+	var hooks := _make_hooks()
+	ring.add_child(hooks)
+	_latches(hooks, 1.0)
+	hooks.show()
+	return ring
 
 
 func _make(part: String, material: ShaderMaterial) -> ArrayMesh:
@@ -51,6 +128,8 @@ func _make(part: String, material: ShaderMaterial) -> ArrayMesh:
 	match part:
 		"Capsule": _capsule()
 		"Probe": _probe()
+		"Braces": _braces()
+		"Latch": _latch()
 		"Collar":
 			_tube(X * 2.93, X * 3.44, 0.486, 0.49, GRAY, 32)
 			_tube(X * 3.42, NOSE_TIP, 0.54, 0.54, WHITE, 32)
@@ -141,10 +220,25 @@ func _probe() -> void:
 	_tube(X * 3.432, NOSE_TIP, 0.087, 0.031, SILVER, 16)
 	for i in 3:
 		var r := _radial(TAU * i / 3.0)
+		_tube(X * 3.42 + r * 0.054, X * 3.465 + r * 0.097, 0.021, 0.017, BLACK)
+
+
+func _braces() -> void:
+	for i in 3:
+		var r := _radial(TAU * i / 3.0)
 		var foot := X * 2.988 + r * 0.402
 		_tube(foot, X * 3.303 + 0.068 * r, 0.033, 0.023, WHITE)
 		_tube(foot, X * 3.119 + 0.092 * r, 0.022, 0.015, COPPER)
-		_tube(X * 3.42 + r * 0.054, X * 3.465 + r * 0.097, 0.021, 0.017, BLACK)
+
+
+## One articulated dog, in its local pivot frame. The short end folds
+## over the LM flange once the drogue is flush against Columbia.
+func _latch() -> void:
+	_tube(-Z * 0.060, Z * 0.060, 0.039, 0.039, SEAL, 12)
+	_tube(-Z * 0.065, Z * 0.065, 0.024, 0.024, COPPER, 12)
+	_box(Vector3(0.097, 0.028, 0), Vector3(0.22, 0.045, 0.071), SILVER, true)
+	_box(Vector3(0.191, -0.019, 0), Vector3(0.044, 0.073, 0.071), WHITE)
+	_box(Vector3(0.108, 0.053, 0), Vector3(0.065, 0.008, 0.072), RED)
 
 
 ## Docking target with a raised cross. When the commander looks down

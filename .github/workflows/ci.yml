@@ -475,7 +475,7 @@ jobs:
           # Check real transforms, lighting, glass and shadow transitions.
           timeout 240 xvfb-run -a ~/godot/godot --path . --disable-render-loop \
             --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy \
-            -s addons/gut/gut_cmdln.gd -gdir= -gtest=res://tests/unit/test_lunar_ground.gd,res://tests/unit/test_lm_docking_sight.gd,res://tests/unit/test_cm_rendering.gd,res://tests/unit/test_cm_instrument_glass.gd,res://tests/unit/test_cm_panel_finish.gd,res://tests/unit/test_cm_backlight.gd,res://tests/unit/test_space_view.gd,res://tests/unit/test_lm_detail.gd,res://tests/unit/test_lm_landing_display.gd,res://tests/unit/test_lm_surface.gd,res://tests/unit/test_lm_gear.gd,res://tests/unit/test_earth_sightline.gd,res://tests/unit/test_csm_hull.gd,res://tests/unit/test_lm_departure.gd,res://tests/unit/test_lm_rendezvous_display.gd -gexit \
+            -s addons/gut/gut_cmdln.gd -gdir= -gtest=res://tests/unit/test_lunar_ground.gd,res://tests/unit/test_lm_docking_sight.gd,res://tests/unit/test_cm_rendering.gd,res://tests/unit/test_cm_instrument_glass.gd,res://tests/unit/test_cm_panel_finish.gd,res://tests/unit/test_cm_backlight.gd,res://tests/unit/test_space_view.gd,res://tests/unit/test_lm_detail.gd,res://tests/unit/test_lm_landing_display.gd,res://tests/unit/test_lm_surface.gd,res://tests/unit/test_lm_gear.gd,res://tests/unit/test_earth_sightline.gd,res://tests/unit/test_csm_hull.gd,res://tests/unit/test_lm_departure.gd,res://tests/unit/test_lm_rendezvous_display.gd,res://tests/unit/test_transfer_tunnel.gd -gexit \
             2>&1 | tee -a compat/log.txt
           if grep -E "SHADER ERROR|SCRIPT ERROR|^ERROR" compat/log.txt; then exit 1; fi
 

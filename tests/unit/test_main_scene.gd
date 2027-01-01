@@ -95,7 +95,7 @@ func test_the_cabin_has_the_checklist_card_highlight_and_wrist_menu() -> void:
 	var eye: Vector3 = main.cabin.anchor.global_position
 	var to_eye: Vector3 = (eye - main.card.global_position).normalized()
 	assert_gt(main.card.global_basis.z.dot(to_eye), 0.999, "the card faces the commander's eye")
-	assert_almost_eq(eye.distance_to(main.card.global_position), 0.49, 0.01, "at reading distance")
+	assert_almost_eq(eye.distance_to(main.card.global_position), 0.516, 0.001, "at reading distance above ORDEAL")
 	main.rt.free_nodes()
 
 

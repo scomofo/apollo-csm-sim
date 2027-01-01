@@ -409,6 +409,9 @@ Slice 3b gives the LM its own systems:
   descent stage's Moon-fixed pose and touchdown stroke for the
   [ascent and rendezvous views](CABIN_FIDELITY.md#ascent-and-rendezvous).
   Airborne staging leaves no surface landmark.
+- **Return docking** connects both cabins. The [docked transfer
+  guide](CABIN_FIDELITY.md#docked-transfer) covers the latches, tunnel
+  valve, crew and sample passage and release of the ascent stage.
 - **DOI.** `Rtcc.plan_doi()` sizes a retrograde burn on the descent
   engine to put the next pericynthion at 50,000 ft, flying the throttle
   schedule the LGC flies: 10 % for 15 s, then 40 %, as Apollo 11 did.

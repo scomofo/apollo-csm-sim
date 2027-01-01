@@ -200,6 +200,8 @@ func _ready() -> void:
 		dynamics.docking_contact.connect(_on_docking_contact)
 		dynamics.lm_touchdown.connect(_on_lm_touchdown)
 		dynamics.lm_liftoff.connect(_on_lm_liftoff)
+	if systems.has("cabin_systems"):
+		systems["cabin_systems"].hard_dock.connect(_on_hard_dock)
 	if systems.has("lv"):
 		systems["lv"].event_fired.connect(_on_lv_event)
 	if systems.has("eds"):
@@ -588,8 +590,12 @@ func _crew_commands() -> void:
 						_say("Houston copies undocking. {lm} is flying free.")
 				"ctl.seq.lm_jett":
 					if dynamics.jettison_lm():
+						if systems.has("cabin_systems"):
+							systems["cabin_systems"].transfer.depart(dynamics.attitude.q)
 						_fire("lm_jettison")
 						_say("Houston copies LM jettison.")
+					elif Bus.get_value("dock.transfer.active", false):
+						_say("LM jettison inhibited. Check latches, transfer and tunnel pressure.")
 				"ctl.seq.cm_sm_sep":
 					if dynamics.config in ["csm", "csm_lm"]:
 						# With the LM docked (Apollo 13's), it stays on the CM.
@@ -616,11 +622,23 @@ func _on_docking_contact(contact: Dictionary) -> void:
 		_update_phase()
 	elif contact["captured"]:
 		_fire("docking")
-		_say("Houston copies hard dock. {csm} and {lm} are docked.")
+		if dynamics.lm_config == "lm_ascent" and systems.has("cabin_systems"):
+			var mated := bool(contact.get("retract", false))
+			systems["cabin_systems"].transfer.begin(mated)
+			if mated:
+				_on_hard_dock()
+			else:
+				_say("Houston copies capture. Probe retracting.")
+		else:
+			_say("Houston copies hard dock. {csm} and {lm} are docked.")
 		_update_phase()
 	else:
 		_fire("docking_contact")
 		_say("Houston: contact, %s. Back off and try again." % Docking.describe(contact))
+
+
+func _on_hard_dock() -> void:
+	_say("Houston copies hard dock. Twelve latches. Check tunnel pressure.")
 
 
 ## Eagle's footpads met the surface.

@@ -34,7 +34,11 @@
 ## < FAILURE and FAILURE >, each failure's light and whether it has failed
 ## or is armed, and FAIL, which fails it now (Failures.fail()).
 ##
-## Reads:  perf.frame_ms_max
+## When Eagle docks after ascent, M or the left hand opens TRANSFER.
+## The runtime owns the pressure, hatch and crew interlocks. BACK keeps
+## all normal wrist controls available. Confirm jettison within five seconds.
+##
+## Reads:  perf.frame_ms_max, dock.transfer.*
 ## Writes: ctl.ground.pad_request, present.menu.visible,
 ##         present.checklist.highlight_enabled, player.eye_height_offset_m,
 ##         player.sound_db
@@ -51,6 +55,8 @@ signal resume_requested(path: String)
 signal setting_changed
 ## Read-only checklist guidance actions for the main scene.
 signal guide_requested(action: String)
+## A permitted tunnel operation. The runtime validates the request again.
+signal transfer_requested(action: String)
 
 const PUSHBUTTON := preload("res://scenes/controls/pushbutton.tscn")
 const HEIGHT_STEP := 0.01
@@ -78,6 +84,12 @@ const SAVES_BUTTONS := [
 const FAILURES_BUTTONS := [
 	["failure_prev", "< FAILURE"], ["failure_next", "FAILURE >"], ["fail", "FAIL"], ["failures_back", "BACK"],
 ]
+const TRANSFER_BUTTONS := [
+	["equalize", "EQUALIZE"], ["cm", "OPEN CM"], ["lm", "OPEN LM"], ["cross", "TO LM"],
+	["samples", "SAMPLES"], ["inspect", "INSPECT"], ["vent", "VENT"], ["jettison", "JETTISON"],
+	["transfer_slower", "RATE -"], ["transfer_faster", "RATE +"], ["transfer_pause", "PAUSE"], ["transfer_back", "BACK"],
+]
+const CONFIRM_MS := 5000
 ## The pages under the main one: their buttons.
 const PAGES := {"flight": FLIGHT_BUTTONS, "saves": SAVES_BUTTONS, "failures": FAILURES_BUTTONS}
 ## The buttons that change a setting.
@@ -131,7 +143,7 @@ var saves := SavedFlights.new()
 var failures: Failures
 ## The catalog's failure the instructor's page shows.
 var failure_index: int = 0
-## The page showing: "main", "flight", "saves" or "failures".
+## The page showing: "main", "flight", "saves", "failures" or "transfer".
 var page: String = "main"
 var status_label: Label3D
 ## Desktop guide panel to keep clear of; never used for a controller-mounted menu.
@@ -146,6 +158,8 @@ var _page_of: Dictionary = {}
 var _page_rows: Dictionary = {}
 ## The save DELETE was pressed on once, "" when it wasn't the last button.
 var _delete_armed: String = ""
+var _jettison_until := 0
+var _transfer_prompt: Label3D
 var _touch_layers: Dictionary = {}
 ## The four PAD buttons, in order.
 var _pad_buttons: Array[Node3D] = []
@@ -183,18 +197,11 @@ func _ready() -> void:
 			b.connect("activated", _on_pad.bind(i))
 			_pad_buttons.append(b)
 		else:
-			b.connect("activated", _on_button.bind(BUTTONS[i][0]))
+			b.connect("activated", _on_button.bind(BUTTONS[i][0]), CONNECT_DEFERRED if hand else 0)
 	# The flight and saves pages: their buttons in the bottom rows, their
 	# lines above.
 	for p: String in PAGES:
-		var list: Array = PAGES[p]
-		@warning_ignore("integer_division")
-		var page_rows := (list.size() + COLS - 1) / COLS
-		_page_rows[p] = page_rows
-		for i in list.size():
-			@warning_ignore("integer_division")
-			var b := _make_button(list[i][0], list[i][1], p, rows - page_rows + i / COLS, i % COLS, rows)
-			b.connect("activated", _on_button.bind(list[i][0]))
+		_build_page(p, PAGES[p])
 	choice_label = Label3D.new()
 	choice_label.name = "Choice"
 	choice_label.font_size = 32
@@ -203,11 +210,33 @@ func _ready() -> void:
 	choice_label.modulate = CabinMaterials.lettering_colour()
 	choice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	choice_label.width = FLIGHT_TEXT_WIDTH_PX
-	choice_label.position = Vector3(0, ((rows - 1) / 2.0 - (rows - int(_page_rows["flight"]) - 1) / 2.0) * PITCH.y,
-		0.001)
+	choice_label.position = Vector3(0, _page_rows["flight"] * PITCH.y * 0.5, 0.001)
 	add_child(choice_label)
 	_set_shown(false)
 	set_vehicle(vehicle)
+
+
+func _build_page(id: String, list: Array) -> void:
+	var rows := ceili(BUTTONS.size() / float(COLS))
+	var page_rows := ceili(list.size() / float(COLS))
+	_page_rows[id] = page_rows
+	for i in list.size():
+		@warning_ignore("integer_division")
+		var b := _make_button(list[i][0], list[i][1], id, rows - page_rows + i / COLS, i % COLS, rows)
+		# XR touches arrive during the physics overlap callback. Finish
+		# that step before hiding touch areas or moving the crew rig.
+		b.connect("activated", _on_button.bind(list[i][0]), CONNECT_DEFERRED if hand else 0)
+		if id == "transfer":
+			# Lower, bevelled caps keep the outer legends clear at a wide FOV.
+			const Hardware := preload("res://scenes/controls/cm_hardware.gd")
+			var cap := b.get_node("Cap/Mesh") as MeshInstance3D
+			cap.scale.z = 0.60
+			cap.position.z = -0.003
+			var bezel := b.get_node("Bezel") as MeshInstance3D
+			bezel.scale.z = 0.55
+			bezel.position.z = 0.00165
+			Hardware.chamfer(cap, 1.5)
+			Hardware.chamfer(bezel, 1.1)
 
 
 ## Button [param id] lettered [param legend] on [param p_page], at
@@ -236,9 +265,11 @@ func _make_button(id: String, legend: String, p_page: String, row: int, col: int
 	l.modulate = CabinMaterials.lettering_colour()
 	l.position = Vector3(0, 0.0145, 0.001)
 	b.add_child(l)
+	# A lazily built page can be mounted while the wrist is hidden.
+	# Preserve the layer before ControlBase disables hidden touch areas.
+	_touch_layers[id] = touch.collision_layer
 	add_child(b)
 	_buttons[id] = b
-	_touch_layers[id] = touch.collision_layer
 	_page_of[id] = p_page
 	return b
 
@@ -276,6 +307,11 @@ func _process(_delta: float) -> void:
 			_set_shown(true)
 		elif _shown and d < hide_dot and not _pinned:
 			_set_shown(false)
+	if _shown and page == "transfer":
+		if Bus.get_value("dock.transfer.active", false):
+			_refresh_transfer()
+		else:
+			show_page("main")
 	if _shown:
 		status_label.text = "GET %s   x%d%s   %.1f ms   %s" % [SimClock.get_display(), int(SimClock.rate),
 			"   PAUSED" if SimClock.paused else "", float(Bus.get_value("perf.frame_ms_max", 0.0)),
@@ -287,15 +323,20 @@ func _process(_delta: float) -> void:
 func _fit_beside_guide() -> void:
 	if hand or not head is Camera3D:
 		return
-	if not is_instance_valid(guide_panel) or not guide_panel.is_visible_in_tree():
+	var guided := is_instance_valid(guide_panel) and guide_panel.is_visible_in_tree()
+	var transfer := _shown and page == "transfer"
+	if not guided and not transfer:
 		if _guide_fitted:
 			transform = Transform3D(Basis.looking_at(DESKTOP_POSITION, Vector3.UP), DESKTOP_POSITION)
 			_guide_fitted = false
 		return
 	var camera := head as Camera3D
 	var size := get_viewport().get_visible_rect().size
-	var available := Rect2(16, size.y * 0.50, maxf(1, guide_panel.global_position.x - 32), size.y * 0.47)
-	var depth := 0.28
+	# The tunnel view can stay magnified. Keep the controls alongside its axis.
+	var available := Rect2(size.x * 0.59, size.y * 0.07, size.x * 0.40, size.y * 0.86)
+	if guided:
+		available = Rect2(16, size.y * 0.50, maxf(1, guide_panel.global_position.x - 32), size.y * 0.47)
+	var depth := 0.18 if transfer else 0.28
 	var top_left := camera.project_position(available.position, depth)
 	var width := top_left.distance_to(camera.project_position(available.position + Vector2(available.size.x, 0), depth))
 	var height := top_left.distance_to(camera.project_position(available.position + Vector2(0, available.size.y), depth))
@@ -335,6 +376,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _set_shown(on: bool) -> void:
+	if on and not _shown and page in ["main", "transfer"]:
+		if Bus.get_value("dock.transfer.active", false):
+			show_page("transfer")
+		elif page == "transfer":
+			show_page("main")
+	if not on:
+		_jettison_until = 0
 	_shown = on
 	visible = on
 	_show_buttons()
@@ -358,13 +406,35 @@ func _show_buttons() -> void:
 		t.collision_layer = int(_touch_layers[id]) if on else 0
 	if choice_label:
 		choice_label.visible = page != "main"
+	if _transfer_prompt:
+		_transfer_prompt.visible = page == "transfer"
 
 
-## Turn to [param p_page]: "main", "flight", "saves" or "failures".
+## Turn to the requested page, cancelling any pending confirmation.
 func show_page(p_page: String) -> void:
 	page = p_page
 	_delete_armed = ""
-	if page == "flight":
+	_jettison_until = 0
+	choice_label.position.y = _page_rows["flight"] * PITCH.y * 0.5
+	choice_label.font_size = 32
+	if page == "transfer":
+		if not hand and rig and rig.has_method("release_mouse_look"):
+			rig.call("release_mouse_look")
+		if not _transfer_prompt:
+			_build_page("transfer", TRANSFER_BUTTONS)
+			_transfer_prompt = Label3D.new()
+			_transfer_prompt.name = "TransferPrompt"
+			_transfer_prompt.position = Vector3(0, 0.014, 0.001)
+			_transfer_prompt.pixel_size = 0.00018
+			_transfer_prompt.font_size = 40
+			_transfer_prompt.width = FLIGHT_TEXT_WIDTH_PX
+			_transfer_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_transfer_prompt.outline_size = 0
+			add_child(_transfer_prompt)
+		choice_label.position.y = 0.064
+		choice_label.font_size = 40
+		_refresh_transfer()
+	elif page == "flight":
 		if choice == null:
 			choice = FlightChoice.new()
 		choice_label.text = choice.text()
@@ -374,6 +444,96 @@ func show_page(p_page: String) -> void:
 	elif page == "failures":
 		_show_failure()
 	_show_buttons()
+
+
+## Open directly from the desktop, independent of the last wrist page.
+func open_transfer() -> bool:
+	if not Bus.get_value("dock.transfer.active", false):
+		return false
+	_pinned = true
+	if _shown or page not in ["main", "transfer"]:
+		show_page("transfer")
+	_set_shown(true)
+	return true
+
+
+func _transfer_enabled(id: String) -> bool:
+	if not Bus.get_value("dock.transfer.active", false):
+		return false
+	if id != "inspect" and SimClock.controls_locked():
+		return false
+	return id in Bus.get_value("dock.transfer.enabled", [])
+
+
+static func _hatch_state(fraction: float) -> String:
+	if fraction <= 0.0:
+		return "SHUT"
+	return "OPEN" if fraction >= 1.0 else "MOVING"
+
+
+func _refresh_transfer() -> void:
+	if not _transfer_enabled("jettison") or Time.get_ticks_msec() >= _jettison_until:
+		_jettison_until = 0
+	var armed := _jettison_until > 0
+	var location := str(Bus.get_value("dock.transfer.location", "cm")).to_upper()
+	var samples := float(Bus.get_value("dock.transfer.samples", 0.0))
+	var cargo := "LM" if samples <= 0.0 else ("CM" if samples >= 1.0 else "TRANSIT")
+	if not Bus.get_value("dock.transfer.has_samples", true):
+		cargo = "N/A"
+	var cm := float(Bus.get_value("dock.transfer.cm_hatch", 0.0))
+	var lm := float(Bus.get_value("dock.transfer.lm_hatch", 0.0))
+	choice_label.text = "CREW TRANSFER    /    %s\n%02d / 12 LATCHES     %.2f PSI\nCM %s     LM %s\nSAMPLES    %s" % [
+		location, int(Bus.get_value("dock.transfer.latches", 0)), float(Bus.get_value("dock.transfer.psi", 0.0)),
+		_hatch_state(cm), _hatch_state(lm), cargo]
+	_transfer_prompt.modulate = Color("ffab70") if armed else Color("94f2bc")
+	var prompt := str(Bus.get_value("dock.transfer.status", ""))
+	if armed:
+		prompt = "CONFIRM LM JETTISON"
+	elif SimClock.controls_locked():
+		prompt = "REDUCE TIME RATE"
+	_transfer_prompt.font_size = 32 if prompt.length() > 26 else 40
+	_transfer_prompt.text = prompt
+	var captions := {
+		"cm": "CLOSE CM" if cm > 0.0 else "OPEN CM",
+		"lm": "CLOSE LM" if lm > 0.0 else "OPEN LM",
+		"cross": "TO CM" if location == "LM" else "TO LM",
+		"jettison": "CONFIRM" if armed else "JETTISON",
+		"transfer_pause": "RESUME" if SimClock.paused else "PAUSE",
+	}
+	for entry in TRANSFER_BUTTONS:
+		var id: String = entry[0]
+		var enabled := id.begins_with("transfer_") or _transfer_enabled(id)
+		var b := button(id)
+		var legend := b.get_node("Legend") as Label3D
+		var caption: String = captions.get(id, entry[1])
+		if b.label != caption:
+			legend.text = caption
+			b.label = caption
+		var lit := Color("ffab70") if id == "jettison" else Color("c2f1d2")
+		var ink := lit if enabled else Color("899195")
+		if legend.modulate == ink:
+			continue
+		legend.modulate = ink
+		var cap := b.get_node("Cap/Mesh") as MeshInstance3D
+		var lamp := cap.material_override as StandardMaterial3D
+		var colour := Color("e55e32") if id == "jettison" else Color("74be96")
+		lamp.albedo_color = colour if enabled else Color("474e51")
+		lamp.emission = colour
+		lamp.emission_energy_multiplier = 0.28 if enabled else 0.0
+
+
+func _transfer_action(id: String) -> void:
+	var confirm := Time.get_ticks_msec() < _jettison_until
+	_jettison_until = 0
+	if page != "transfer" or not _shown or not _transfer_enabled(id):
+		return
+	if id == "jettison" and not confirm:
+		_jettison_until = Time.get_ticks_msec() + CONFIRM_MS
+		_refresh_transfer()
+		return
+	if id in ["inspect", "cross", "jettison"]:
+		close()
+	transfer_requested.emit(id)
 
 
 ## The instructor's page's lines, for the failure shown.
@@ -448,6 +608,12 @@ func _on_pad(i: int) -> void:
 
 
 func _on_button(id: String) -> void:
+	if _page_of.get(id) == "transfer":
+		if not id.begins_with("transfer_"):
+			_transfer_action(id)
+			return
+		id = id.trim_prefix("transfer_")
+	_jettison_until = 0
 	if id in pad_requests():
 		Bus.set_value("ctl.ground.pad_request", id)
 		return

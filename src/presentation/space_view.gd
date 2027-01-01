@@ -33,9 +33,13 @@ extends Node3D
 
 const RENDER_DIST := 2000.0
 const CHASE_DIST := 38.0
-## Where the CSM's docking port is in the model (body axes, origin at the
-## CM/SM interface): the end of the probe's base.
-const CSM_PORT_X := 3.5
+const CsmHull := preload("res://src/presentation/csm_hull.gd")
+## Station of the extended probe in the model, from the CM/SM joint.
+const CSM_PORT_X := CsmHull.NOSE_TIP.x
+## Estimated drift speed just after ascent-stage jettison. This short
+## visual coast does not impart a second impulse to the simulated CSM.
+const JETT_MPS := 0.52
+const JETT_VISIBLE_S := preload("res://src/systems/docked_transfer.gd").DEPARTURE_S
 ## A free LM farther than this is drawn at this distance, scaled to keep
 ## its apparent size, so it stays in front of the Earth and Moon (and the
 ## CSM, seen from the LM).
@@ -106,6 +110,8 @@ var departure := Departure.new()
 var gear_stroke := 0.0
 var surface_chase := false
 var _csm_occulted := false
+var _discarded_ring: Node3D
+var _joint_fill: OmniLight3D
 ## 0 window, 1 chase, 2 cabin: the CM cabin (src/cabin/cm_cabin.gd) is
 ## drawn in place of the CM, or Eagle's in place of the LM, and the
 ## player's rig has the camera.
@@ -120,6 +126,8 @@ var look_yaw: float = 0.0
 var look_pitch: float = 0.0
 var chase_yaw: float = 0.6
 var chase_pitch: float = 0.25
+## Desktop side view of the return probe and ring latches.
+var inspect_collar := false
 ## ECI to cabin (render) axes for the current attitude.
 var eci_to_cabin: Basis = Frames.BODY_TO_GODOT
 ## The star sky; its cabin_to_eci uniform keeps the stars fixed in ECI.
@@ -348,7 +356,7 @@ func _build_csm() -> Node3D:
 	var sm := Node3D.new()
 	root.add_child(cm)
 	root.add_child(sm)
-	preload("res://src/presentation/csm_hull.gd").build(cm, sm)
+	CsmHull.build(cm, sm)
 	_parts["cm"] = cm
 	_parts["sm"] = sm
 	var plume := _along_x(sm, 1.2, 4.0, -10.3, -22.0, _mat(Color(1.0, 0.75, 0.45, 0.45), 0.0, 1.0, 3.0))
@@ -637,15 +645,30 @@ func _process(_delta: float) -> void:
 	csm.transform = Transform3D(body, Vector3.ZERO)
 	var cfg := str(Bus.get_value("dyn.config", "stack"))
 	_parts["sm"].visible = SpacecraftData.sm_attached(cfg)
-	_parts["lm"].visible = SpacecraftData.lm_docked(cfg)
-	var staged := str(Bus.get_value("lm.dyn.config", "lm")) == "lm_ascent"
-	_parts["lm"].get_node("Descent").visible = not staged
-	lm_free.get_node("Descent").visible = not staged
-	# The LM flying free, or at transposition and docking still on the
-	# S-IVB.
 	var dock := str(Bus.get_value("dock.state", ""))
-	preload("res://src/presentation/csm_hull.gd").configure(_parts["cm"], _parts["sm"], cfg, dock)
-	lm_free.visible = dock in ["free", "tde"]
+	var staged := str(Bus.get_value("lm.dyn.config", "lm")) == "lm_ascent"
+	var transfer := dock == "docked" and staged and bool(Bus.get_value("dock.transfer.active", false))
+	var stroke := float(Bus.get_value("dock.transfer.stroke", 1.0)) if transfer else -1.0
+	var age := float(Bus.get_value("dock.transfer.jett_s", -1.0))
+	var released := dock == "none" and cfg == "csm" and age >= 0.0 and age < JETT_VISIBLE_S
+	CsmHull.configure(_parts["cm"], _parts["sm"], cfg, dock, 0.0 if staged and dock == "free" else stroke)
+	# A soft inspection fill for the shadow between the two spacecraft,
+	# confined to the external camera. Cabin lighting stays independent.
+	if not transfer or view_mode != 1:
+		inspect_collar = false
+	_illuminate_joint(view_mode == 1 and (transfer or released), age)
+	if released and _discarded_ring == null:
+		_discarded_ring = CsmHull.discarded_ring()
+		lm_free.add_child(_discarded_ring)
+	if _discarded_ring != null:
+		_discarded_ring.visible = released
+	# The connected cabins replace both exterior shells in transfer view.
+	var mated := _parts["lm"] as Node3D
+	mated.visible = SpacecraftData.lm_docked(cfg) and not (view_mode == 2 and transfer)
+	mated.position.x = CsmHull.port_x(stroke) - CSM_PORT_X
+	mated.get_node("Descent").visible = not staged
+	lm_free.get_node("Descent").visible = not staged and not released
+	lm_free.visible = released or dock in ["free", "tde"]
 	lm_free.get_node("SIVB").visible = dock == "tde"
 	if from_lm:
 		var far := LM_RENDER_MAX
@@ -656,6 +679,8 @@ func _process(_delta: float) -> void:
 		_place_csm_from_lm(far, eye_at)
 		var lm_cfg := str(Bus.get_value("lm.dyn.config", "lm"))
 		lm_free.transform = Transform3D(body, Vector3.ZERO) * _lm_docked(lm_cfg).affine_inverse()
+	elif released:
+		_place_released_lm(age, q)
 	elif lm_free.visible:
 		_place_lm_free(q)
 	Departure.engine(lm_free, t)
@@ -696,7 +721,14 @@ func _process(_delta: float) -> void:
 		var right := fwd.cross(up).normalized()
 		var b := Basis(right, up, -fwd)
 		b = b * Basis(Vector3.UP, look_yaw) * Basis(Vector3.RIGHT, look_pitch)
-		camera.transform = Transform3D(b, fwd * 3.6)
+		# On release put the eye behind the receding drogue.
+		var eye := lerpf(2.65, 3.6, smoothstep(0.0, 4.0, age)) if released else 3.6
+		camera.transform = Transform3D(b, fwd * eye)
+	elif inspect_collar:
+		csm.visible = true
+		var eye := body * Vector3(3.33, 2.15, -0.19)
+		var joint := body * Vector3(3.05, 0, 0)
+		camera.transform = Transform3D(Basis.IDENTITY, eye).looking_at(joint, -body.z)
 	elif launch:
 		# The Saturn V upright, from beside it, as the cameras on the ground
 		# and in the chase planes saw it: its thrust up the screen, the camera
@@ -712,7 +744,51 @@ func _process(_delta: float) -> void:
 		var up := body * Vector3(0, 0, -1)
 		var off := body * (Basis(Vector3(0, 0, 1), chase_yaw) * Basis(Vector3(0, 1, 0), -chase_pitch) * Vector3(-1, 0, 0))
 		var dist := CHASE_DIST * (2.2 if cfg == "stack" else 1.0)
-		camera.transform = Transform3D(Basis.IDENTITY, off * dist).looking_at(Vector3.ZERO, up)
+		var focus := Vector3.ZERO
+		if transfer or released:
+			# Keep both vehicles in frame. Ease the eye back to Columbia
+			# before dropping the short-lived visual track.
+			var lm_pose := lm_free.transform if released else csm.transform * mated.transform
+			var near := body * Vector3(-3.4, 0, 0)
+			var far := lm_pose * _lm_docked("lm_ascent").origin
+			var reach := far - near
+			var weight := 1.0 - smoothstep(0.85 * JETT_VISIBLE_S, JETT_VISIBLE_S, age) if released else 1.0
+			focus = (near + reach * 0.5 - reach.normalized() * 2.0) * weight
+			var pitch := absf(reach.normalized().dot(up.slide(off).normalized()))
+			var framing := 14.0 + maxf(0.0, reach.length() - 8.0) * lerpf(0.69, 1.0, pitch)
+			dist = lerpf(dist, framing, weight)
+		camera.transform = Transform3D(Basis.IDENTITY, focus + off * dist).looking_at(focus, up)
+
+
+func _illuminate_joint(enabled: bool, age: float) -> void:
+	if not enabled or age >= 8.0:
+		if _joint_fill:
+			_joint_fill.hide()
+		return
+	if _joint_fill == null:
+		_joint_fill = OmniLight3D.new()
+		_joint_fill.name = "JointFill"
+		_joint_fill.position = Vector3(3.15, 1.7, -0.76)
+		_joint_fill.light_color = Color(1.0, 0.95, 0.87)
+		_joint_fill.omni_range = 4.0
+		csm.add_child(_joint_fill)
+	# When sunlight already reaches the inspected side of the ring,
+	# dim the fill to keep the white latches and dish below clipping.
+	var facing := (_joint_fill.position - Vector3(CsmHull.RING_X, 0, 0)).normalized()
+	var lit := smoothstep(0.1, 0.6, sun.basis.z.dot(csm.basis * facing))
+	_joint_fill.light_energy = lerpf(1.2, 0.08, lit) * (1.0 - smoothstep(0.0, 8.0, age))
+	_joint_fill.show()
+
+
+## The free LM mesh is based at the CM/SM joint. Preserve the release
+## attitude in inertial space while the CSM can turn beneath it. Coast
+## from the same retracted ring position seen on the previous frame.
+func _place_released_lm(age: float, q: Quaternion) -> void:
+	var release: Quaternion = Bus.get_value("dock.transfer.jett_q", q)
+	var turn := eci_to_cabin * Basis(release)
+	var cg := CSM_PORT_X - float(Docking.params()["csm_port_m"])
+	var joint := Frames.BODY_TO_GODOT.x * cg + turn.x * (CsmHull.RING_X - cg + JETT_MPS * age)
+	lm_free.transform = Transform3D(turn, joint - turn.x * CSM_PORT_X)
 
 
 ## The camera from the LM: its forward windows, or, above
@@ -780,7 +856,7 @@ func _place(mi: MeshInstance3D, offset: Vector3, radius: float) -> void:
 
 
 func look(dx: float, dy: float) -> void:
-	if view_mode == 2:
+	if view_mode == 2 or inspect_collar:
 		return
 	if view_mode == 0:
 		look_yaw = clampf(look_yaw - dx, -PI * 0.6, PI * 0.6)

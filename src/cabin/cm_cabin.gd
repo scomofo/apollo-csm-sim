@@ -16,6 +16,7 @@ class_name CmCabin
 extends Cabin
 
 const Console := preload("res://src/cabin/cm_console.gd")
+const TransferTunnel := preload("res://src/cabin/transfer_tunnel.gd")
 const Glass := preload("res://src/cabin/cm_instrument_glass.gd")
 
 ## Commander's (left couch) design eye point, m.
@@ -82,8 +83,8 @@ const AUX := {
 	"MDC16": {"seat": "LMP", "centre": Vector3(1.324, 0.846, -0.517), "size": Vector2(0.170, 0.092)},
 }
 ## Pressure vessel: inner radius VESSEL_R0 - VESSEL_SLOPE * x between the
-## aft bulkhead and the forward bulkhead, then the tunnel to the forward
-## hatch. VESSEL_R0 is ~3.7 m inner diameter at the base, the working
+## aft and forward bulkheads, then the tunnel to the docking ring.
+## VESSEL_R0 is ~3.7 m inner diameter at the base, the working
 ## estimate derived from the wall stack (see the cabin research notes).
 const VESSEL_R0 := 1.85
 const VESSEL_SLOPE := 0.46
@@ -91,7 +92,7 @@ const AFT_X := 0.25
 const FORWARD_X := 2.3
 ## Rounded scan radius, see docs/CM107_CALIBRATION.md.
 const TUNNEL_R := 0.38
-const TUNNEL_X := 2.9
+const TUNNEL_X := TransferTunnel.RING_X
 ## Window openings in the wall: axial extent (m) and the angle about +X of
 ## their centre (deg; 0 is +Y, the crew's right, and -90 is -Z, the crew's
 ## up), with their angular half width. The five crew windows (AOH §2.12.4.1.1):
@@ -121,6 +122,7 @@ const COUCH_Y := [-0.62, 0.0, 0.62]
 ## Facets every 2.5 degrees, split axially at the window edges.
 const AROUND_STEPS := 144
 
+var transfer := TransferTunnel.new(false, FORWARD_X, TUNNEL_R)
 var _lighting := preload("res://src/cabin/cm_lighting.gd").new()
 
 
@@ -237,12 +239,12 @@ func _build_vessel() -> void:
 	var aft := Vector2(AFT_X, r_aft)
 	var forward := Vector2(FORWARD_X, r_fwd)
 	var tunnel := Vector2(FORWARD_X, TUNNEL_R)
-	var hatch := Vector2(TUNNEL_X, TUNNEL_R)
+	var ring := Vector2(TUNNEL_X, TUNNEL_R)
 	_revolve("AftBulkhead", [Vector2(AFT_X, 0), aft], bulkhead)
 	_revolve("Wall", profile, wall, true)
 	_revolve("ForwardBulkhead", [forward, tunnel], bulkhead)
-	_revolve("Tunnel", [tunnel, hatch], bulkhead)
-	_revolve("ForwardHatch", [hatch, Vector2(TUNNEL_X, 0)], bulkhead)
+	_revolve("Tunnel", [tunnel, ring], bulkhead)
+	add_child(transfer)
 
 
 func _build_window_reveals() -> void:

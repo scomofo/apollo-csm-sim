@@ -126,6 +126,7 @@ var guide: CockpitGuide
 var card: ChecklistCard
 var highlight: ChecklistHighlight
 var menu: WristMenu
+var passage := preload("res://src/presentation/crew_passage.gd").new()
 var comfort: Comfort
 var tooltip: GazeTooltip
 var perf: PerfMonitor
@@ -256,6 +257,8 @@ func _ready() -> void:
 		card.visible = not on
 		hud.set_guided_checklist(on))
 	menu.guide_requested.connect(_guide_action)
+	passage.setup(cabin, lm_cabin, rig, menu, xr)
+	menu.transfer_requested.connect(_transfer_action)
 	# Both vehicles' checklists open for the phase the flight starts in, or
 	# the start phase that is none (Apollo 13's tank_failure).
 	_first_phase = str(Bus.get_value("mission.phase", start_phase))
@@ -584,6 +587,7 @@ func set_view(mode: int) -> void:
 	view.sky_material.set_shader_parameter("cabin", in_cabin)
 	cabin.visible = in_cabin and not lm
 	lm_cabin.visible = in_cabin and lm
+	passage.refresh()
 	hud.set_cabin_view(in_cabin)
 	if xr:
 		(rig.get_node("XRCamera3D") as Camera3D).make_current()
@@ -599,7 +603,21 @@ func set_view(mode: int) -> void:
 		view.camera.make_current()
 
 
+func _transfer_action(action: String) -> void:
+	if action == "inspect":
+		if xr:
+			passage.inspect.call_deferred()
+		else:
+			passage.inspect()
+	elif rt.systems.cabin_systems.transfer_command(action):
+		if action == "samples" and not xr:
+			menu.close()
+			passage.inspecting = true
+		passage.refresh()
+
+
 func _process(_delta: float) -> void:
+	passage.refresh()
 	if quit_after_s >= 0.0 and SimClock.get_seconds - _start_get_s >= quit_after_s:
 		print("Main: flew %d s of %s from %s; quitting" % [roundi(SimClock.get_seconds - _start_get_s),
 			rt.mission.id(), start_phase])
@@ -679,7 +697,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_BRACKETRIGHT: SimClock.faster()
 			KEY_P: SimClock.paused = not SimClock.paused
 			KEY_C: set_view((view.view_mode + 1) % 3)
-			KEY_L: vehicles.toggle()
+			KEY_I:
+				if Bus.get_value("dock.transfer.active", false):
+					if menu.is_shown() and menu.page == "transfer":
+						menu.close()
+					else:
+						set_view(VIEW_CABIN)
+						menu.open_transfer()
+			KEY_U:
+				if view.view_mode == VIEW_CABIN and not xr:
+					passage.inspect()
+				elif view.view_mode == 1 and Bus.get_value("dock.transfer.active", false):
+					view.inspect_collar = not view.inspect_collar
+			KEY_ESCAPE, KEY_HOME:
+				if passage.inspecting:
+					passage.inspect()
+			KEY_L:
+				if not vehicles.toggle() and view.view_mode == VIEW_CABIN and not xr:
+					_transfer_action("cross")
 			KEY_H: hud.toggle_help()
 			KEY_F1:
 				if menu.is_shown() and menu.page == "flight":

@@ -16,8 +16,16 @@ var _approach := false
 var _camera: Camera3D
 
 
+func _default_stages() -> Array:
+	return ASCENT + ORBIT
+
+
+func _movie_start() -> String:
+	return "final" if _approach else "ignition"
+
+
 func _ready() -> void:
-	var stages := ASCENT + ORBIT
+	var stages := _default_stages()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--saves="):
 			_saves = arg.trim_prefix("--saves=")
@@ -31,7 +39,7 @@ func _ready() -> void:
 			_movie = true
 			_approach = true
 	if _movie:
-		stages = ["final" if _approach else "ignition"]
+		stages = [_movie_start()]
 	_out = ProjectSettings.globalize_path(_out)
 	if DisplayServer.get_name() == "headless" or DirAccess.make_dir_recursive_absolute(_out) != OK or stages.is_empty():
 		push_error("Rendezvous review needs a renderer, checkpoints and writable output")
@@ -141,9 +149,13 @@ func _draw(label: String) -> bool:
 	if _main.view.view_mode == 2:
 		RenderingServer.force_draw()
 	var img := get_viewport().get_texture().get_image()
+	_log_frame(label)
+	return img.save_png(_out.path_join(label + ".png")) == OK
+
+
+func _log_frame(label: String) -> void:
 	var view: Node = _main.view
 	print(label, " GET ", SimClock.get_seconds, "  dock ", Bus.get_value("dock.state"),
 		"  stage=", view.departure.visible, "  origin=", view.departure.position,
 		"  dust=", view.surface.dust, "  range=", Bus.get_value("dock.range_m", 0.0),
 		"  lock=", Bus.get_value("lm.rr.locked", false))
-	return img.save_png(_out.path_join(label + ".png")) == OK

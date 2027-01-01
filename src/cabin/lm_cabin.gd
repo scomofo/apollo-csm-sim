@@ -26,6 +26,7 @@ class_name LmCabin
 extends Cabin
 
 const Console := preload("res://src/cabin/lm_console.gd")
+const TransferTunnel := preload("res://src/cabin/transfer_tunnel.gd")
 const Structure := preload("res://src/cabin/lm_structure.gd")
 
 ## Crew compartment: a cylinder along Z, its radius CC_R and its axis
@@ -96,6 +97,8 @@ const WALL_STEP_DEG := 2.0
 
 ## The LPD's marks: degrees -> the mark's node.
 var lpd_marks: Dictionary = {}
+var transfer := TransferTunnel.new(true, MID_TOP_X, TUNNEL_R)
+var _mated := false
 var sight := preload("res://src/cabin/lm_docking_sight.gd").new()
 var landing := preload("res://src/cabin/lm_landing.gd").new()
 var _lighting := preload("res://src/cabin/lm_lighting.gd").new()
@@ -166,11 +169,25 @@ func _process(_delta: float) -> void:
 		sight.refresh()
 
 
+## During transfer, link the overhead opening to the CM forward hatch.
+## The two cabins share a parent and both origins are in the CM frame.
+func set_mated(mated: bool) -> void:
+	_mated = mated
+	if mated:
+		basis = Frames.BODY_TO_GODOT * Basis(Docking.LM_IN_CSM)
+	else:
+		basis = Frames.LM_BODY_TO_GODOT
+	place(str(Bus.get_value("lm.dyn.config", "lm")))
+
+
 ## Put the cabin where it is from the centre of mass of the LM in
 ## configuration [param cfg] ("lm", or "lm_ascent" once staged), the
 ## space view's origin: the port lm_port_m above it.
 func place(cfg: String) -> void:
-	position = Frames.LM_BODY_TO_GODOT * Vector3(Docking.lm_port_m(cfg), 0.0, 0.0)
+	if _mated:
+		position = Frames.BODY_TO_GODOT * (Vector3.RIGHT * TransferTunnel.port_x())
+	else:
+		position = Frames.LM_BODY_TO_GODOT * Vector3(Docking.lm_port_m(cfg), 0.0, 0.0)
 
 
 ## A panel face's axes (body), yawed [param yaw_deg] to the right about
@@ -310,8 +327,7 @@ static func _on_wall(theta_deg: float, z: float) -> Vector3:
 	return Vector3(CC_AXIS_X + CC_R * cos(t), CC_R * sin(t), z)
 
 
-## The docking tunnel up from the midsection's ceiling, closed at the top
-## by the hatch and drogue.
+## The overhead hatch opens into the midsection at the base of the tunnel.
 func _build_tunnel(mat: Material) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -323,8 +339,7 @@ func _build_tunnel(mat: Material) -> void:
 			Vector3(0.0, TUNNEL_R * cos(a1), TUNNEL_R * sin(a1)), Vector3(0.0, TUNNEL_R * cos(a0), TUNNEL_R * sin(a0))]
 		for k in [0, 1, 2, 0, 2, 3]:
 			st.add_vertex(q[k])
-		for k in [[0.0, 0.0], [a0, TUNNEL_R], [a1, TUNNEL_R]]:
-			st.add_vertex(Vector3(-0.04, float(k[1]) * cos(k[0]), float(k[1]) * sin(k[0])))
+	add_child(transfer)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.name = "Tunnel"

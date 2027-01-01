@@ -18,8 +18,14 @@ var _menu: WristMenu
 func before_each() -> void:
 	Bus.reset()
 	SimClock.reset()
-	_rig = add_child_autofree(DESKTOP_RIG.instantiate())
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1024, 600)
+	viewport.own_world_3d = true
+	add_child_autofree(viewport)
+	_rig = DESKTOP_RIG.instantiate()
+	viewport.add_child(_rig)
 	_cam = _rig.get_node("Camera3D")
+	_cam.current = true
 	_book = ChecklistBook.load_default()
 	_menu = WristMenu.new()
 	_menu.setup(_rig, _cam, null, _book)
@@ -177,3 +183,130 @@ func test_hidden_buttons_ignore_input_and_let_the_pointer_through() -> void:
 	assert_ne((pause.get_node("Touch") as Area3D).collision_layer, 0)
 	pause.actuate_far(0)
 	assert_true(SimClock.paused)
+
+
+func _docked() -> void:
+	Bus.set_value("dock.transfer.active", true)
+	Bus.set_value("dock.transfer.latches", 12)
+	Bus.set_value("dock.transfer.psi", 4.96)
+	Bus.set_value("dock.transfer.status", "OPEN CM HATCH")
+	Bus.set_value("dock.transfer.enabled", ["cm", "inspect"])
+
+
+func test_transfer_is_contextual_and_uses_the_flight_interlocks() -> void:
+	assert_false(_menu.open_transfer())
+	_docked()
+	_key(KEY_M)
+	assert_eq(_menu.page, "transfer")
+	assert_string_contains(_menu.choice_label.text, "12 / 12 LATCHES")
+	assert_string_contains(_menu.choice_label.text, "4.96 PSI")
+	assert_eq(_menu._transfer_prompt.text, "OPEN CM HATCH")
+	var requests := []
+	_menu.transfer_requested.connect(func(id: String) -> void: requests.append(id))
+	_menu.button("lm").actuate_far(0)
+	_menu.button("cm").actuate_far(0)
+	assert_eq(requests, ["cm"])
+	assert_true(_menu.is_shown())
+	Bus.set_value("dock.transfer.cm_hatch", 1.0)
+	Bus.set_value("dock.transfer.lm_hatch", 0.5)
+	Bus.set_value("dock.transfer.status", "OPENING LM HATCH")
+	_menu._process(0)
+	assert_string_contains(_menu.choice_label.text, "LM MOVING")
+	assert_eq(_menu.button("cm").label, "CLOSE CM")
+	assert_eq(_menu._transfer_prompt.text, "OPENING LM HATCH")
+	_menu.button("transfer_back").actuate_far(0)
+	assert_eq(_menu.page, "main")
+	assert_false(_menu.button("cm").is_visible_in_tree())
+	assert_eq(_menu.button("cm").get_node("Touch").collision_layer, 0)
+	assert_true(_menu.open_transfer())
+	_menu.button("inspect").actuate_far(0)
+	assert_false(_menu.is_shown())
+	assert_eq(requests, ["cm", "inspect"])
+	Bus.set_value("dock.transfer.active", false)
+	_key(KEY_M)
+	_menu._process(0)
+	assert_eq(_menu.page, "main")
+
+
+func test_transfer_confirmation_cancels_on_hide_or_interlock_change() -> void:
+	_docked()
+	Bus.set_value("dock.transfer.enabled", ["jettison", "vent"])
+	_menu.open_transfer()
+	var requests := []
+	_menu.transfer_requested.connect(func(id: String) -> void: requests.append(id))
+	_menu.activate("jettison")
+	assert_true(requests.is_empty())
+	assert_eq(_menu.button("jettison").label, "CONFIRM")
+	_menu.activate("vent")
+	_menu.activate("jettison")
+	assert_eq(requests, ["vent"])
+	_menu.close()
+	_menu.open_transfer()
+	_menu.activate("jettison")
+	Bus.set_value("dock.transfer.enabled", [])
+	_menu._process(0.0)
+	Bus.set_value("dock.transfer.enabled", ["jettison"])
+	_menu.activate("jettison")
+	assert_eq(requests, ["vent"])
+	_menu.activate("jettison")
+	assert_eq(requests, ["vent", "jettison"])
+	assert_false(_menu.is_shown())
+	_menu.activate("jettison")
+	_menu.activate("jettison")
+	assert_eq(requests, ["vent", "jettison"])
+
+
+func test_transfer_buttons_take_the_desktop_pointer_at_both_zoom_levels() -> void:
+	_docked()
+	Bus.set_value("dock.transfer.enabled", ["cross", "samples"])
+	Bus.set_value("dock.transfer.location", "lm")
+	Bus.set_value("dock.transfer.lm_hatch", 1.0)
+	Bus.set_value("dock.transfer.cm_hatch", 1.0)
+	Bus.set_value("dock.transfer.status", "TRANSFER SAMPLES")
+	_menu._on_hand_button("menu_button")
+	assert_eq(_menu.page, "transfer")
+	assert_eq(_menu.button("cross").label, "TO CM")
+	var requests := []
+	_menu.transfer_requested.connect(func(id: String) -> void: requests.append(id))
+	for zoom in [1.0, 5.0]:
+		_rig.set_zoom_factor(zoom)
+		_menu._process(0)
+		await wait_physics_frames(2)
+		for entry in WristMenu.TRANSFER_BUTTONS:
+			var touch := _menu.button(entry[0]).get_node("Touch") as Area3D
+			var point: Vector2 = _cam.unproject_position(touch.global_position)
+			assert_true(_cam.get_viewport().get_visible_rect().has_point(point), entry[0] + " within view")
+			assert_eq(_rig._control_at(point), _menu.button(entry[0]), entry[0] + " receives pointer")
+	_menu.activate("samples")
+	_menu.activate("cross")
+	assert_false(_menu.is_shown())
+	assert_eq(requests, ["samples", "cross"])
+	Bus.set_value("dock.transfer.location", "transit")
+	Bus.set_value("dock.transfer.has_samples", false)
+	Bus.set_value("dock.transfer.status", "CLEAR")
+	_key(KEY_M)
+	assert_eq(_menu.page, "transfer")
+	assert_string_contains(_menu.choice_label.text, "TRANSIT")
+	assert_string_contains(_menu.choice_label.text, "SAMPLES    N/A")
+	assert_eq(_menu._transfer_prompt.text, "CLEAR")
+
+
+func test_fingertip_can_dismiss_the_xr_transfer_page_for_inspection() -> void:
+	_docked()
+	var hand := Node3D.new()
+	_rig.add_child(hand)
+	var wrist := WristMenu.new()
+	wrist.setup(_rig, _cam, hand, _book)
+	wrist._on_hand_button("menu_button")
+	var touch := wrist.button("inspect").get_node("Touch") as Area3D
+	var finger := Interactor.new()
+	_rig.add_child(finger)
+	finger.global_position = touch.global_position + wrist.global_basis.z * 0.1
+	var requests := []
+	wrist.transfer_requested.connect(func(id: String) -> void: requests.append(id))
+	await wait_physics_frames(3)
+	finger.global_position = touch.global_position
+	await wait_physics_frames(3)
+	await wait_process_frames(1)
+	assert_eq(requests, ["inspect"])
+	assert_false(wrist.is_shown())

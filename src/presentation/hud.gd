@@ -24,6 +24,7 @@ C             window / chase / cabin view   (right-drag: look)
 Cabin view    click a control, scroll to move it; right-click: mouse look,
               Z: inspect, Home: recentre, M: wrist menu
 Eagle CDR     B: sight Columbia ahead, U: Earth on surface / docking sight
+Return dock   I: transfer menu, U: tunnel or chase collar, L: cross after opening
 O             the optics (sextant and telescope): W/S A/D move them,
               X MARK, Y MARK REJECT; flying the LM, the AOT: the LM
               turns on the ACA, X MARK X, Y MARK Y, Z REJECT,
@@ -794,6 +795,8 @@ func _process(_delta: float) -> void:
 		"EAGLE" if vehicle == "lm" else "COLUMBIA",
 		str(int(SimClock.rate)), "  PAUSED" if SimClock.paused else "",
 		"[controls locked]" if SimClock.controls_locked() else ""]
+	if Bus.get_value("dock.transfer.active", false):
+		_top.text += "    I  TRANSFER   %s" % str(Bus.get_value("dock.transfer.status", ""))
 	_sync_controls()
 	if vehicle == "lm":
 		_flight.text = _lm_flight_text()

@@ -386,7 +386,7 @@ func _publish_coast(coasting: bool) -> void:
 ## its part of the stack did, and the probe pushes them apart along the
 ## docking axis, momentum conserved. Returns false unless the LM is docked.
 func undock() -> bool:
-	if config != "csm_lm":
+	if config != "csm_lm" or not _tunnel_secure():
 		return false
 	var p := Docking.params()
 	var m_lm := _lm_mass(lm_config)
@@ -696,6 +696,7 @@ func _rebound(g: Dictionary) -> void:
 
 func _publish_docking() -> void:
 	Bus.set_value("lm.descent_stage", descent_stage)
+	Bus.set_value("dock.capture_get", _contact_get)
 	var docked := SpacecraftData.lm_docked(config)
 	var state := "docked" if docked else "none"
 	if lm != null:
@@ -738,6 +739,12 @@ func _publish_docked_lm() -> void:
 	Bus.set_value("lm.dyn.landed", false)
 
 
+## Both the undocking lever and LM JETT require the crew, hatches and
+## pressure to be clear of the passage during return operations.
+func _tunnel_secure() -> bool:
+	return lm_config != "lm_ascent" or bool(Bus.get_value("dock.transfer.secure", true))
+
+
 ## LM JETT from the CM (Apollo 13's, an hour before entry): the docking
 ## tunnel's pressure pushes the vehicles apart along the docking axis, its
 ## impulse (spacecraft.json "docking": tunnel_impulse_ns) shared by their
@@ -745,7 +752,7 @@ func _publish_docked_lm() -> void:
 ## the LM is gone and the CSM flies on as it was [simplified]. Returns
 ## false unless the LM is docked.
 func jettison_lm() -> bool:
-	if not SpacecraftData.lm_docked(config):
+	if not SpacecraftData.lm_docked(config) or not _tunnel_secure():
 		return false
 	if config == "cm_lm":
 		var push := float(Docking.params().get("tunnel_impulse_ns", 0.0)) / (mass - _lm_mass(lm_config))

@@ -346,11 +346,12 @@ event, rather than at a GET.
 | Space, Backspace | PRO, CLR |
 | Insert, Delete | KEY REL, RSET |
 | T (hold) | SPS THRUST ON, the manual backup (in Columbia) |
-| L | Fly Eagle or Columbia, while Eagle flies free |
+| L | Switch vehicles while Eagle flies free. In the docked cabin, cross between Columbia and Eagle with both hatches open. |
+| I | Open or close [Crew Transfer](docs/CABIN_FIDELITY.md#docked-transfer) after the ascent stage docks. |
 | `[` `]`, P | Time rate slower/faster (1× to 10,000×), pause |
 | C | Window, chase or cabin view (Columbia's or Eagle's) |
 | Right-drag | Look around (window and chase views) |
-| U | At Eagle's commander station, look up at Earth when landed or through the docking sight within 2 nmi of Columbia after ascent. Shift-scroll magnifies. U, Z or Esc returns. |
+| U | After return docking, inspect the collar in chase view or the tunnel in cabin view. At Eagle's commander station, look up at Earth when landed or through the docking sight within 2 nmi of Columbia after ascent. Shift-scroll magnifies. U, Z or Esc returns. |
 | B | At Eagle's commander station in flight, look at Columbia at 5× if it is visible through the forward window. B, Z or Esc returns. See the [ascent and rendezvous guide](docs/CABIN_FIDELITY.md#ascent-and-rendezvous). |
 | In the cabin view: click, scroll | Work the control under the cursor: a click cycles a switch or presses a key, scrolling moves a switch up or down |
 | In the cabin view: right-click, Z, Home | Mouse look on and off; inspect the control under the cursor; recentre |
@@ -1095,6 +1096,14 @@ flies free, **L** changes vehicles. The HUD becomes Eagle's:
 - Its engines, RCS and LGC, its caution and warning lights, and Mission
   Control's LM PADs: DOI, PDI, ASCENT and CSI.
 - The FDAI, on Eagle's attitude and rates and its LGC's errors.
+
+**Back together.** After return capture, press **I** for Crew Transfer.
+Wait for 12 latches, equalize, then open the CM and LM hatches in order.
+Press **L** to move into Eagle and choose **SAMPLES** to pass the case
+to Columbia. Return, close LM then CM, and vent the tunnel. At Houston's
+GO, select **JETTISON** and **CONFIRM**. The [docked transfer
+guide](docs/CABIN_FIDELITY.md#docked-transfer) includes playable checkpoints
+and the headset controls.
 
 The hand controllers fly its ACA and TTCA. The desktop chase camera is
 available above 40 km and again below 300 m over the ground. Right-drag
@@ -2039,10 +2048,11 @@ ones:
   calibrations, the self test and the telemetry are left out (412 reads
   passed), the DEDA's words go in and read out at once rather than on
   the half second, and only V32 sets R47's clock zero.
-- **Docking.** Capture docks the vehicles hard at once, without a soft
-  dock and probe retraction. Only the probe can touch the LM: the
-  vehicles' bodies pass through each other. The docking geometry, the
-  push apart at undocking and the capture limits are estimates.
+- **Docking.** Return capture combines the two orbits at contact.
+  The probe then pulls the rings together and twelve latches secure
+  the tunnel. Only the probe tests for contact. The hulls can pass
+  through one another. Docking geometry, capture limits and short-range
+  separation speeds are estimates.
 - **The cabin.** The Smithsonian scan guides the console angles and
   window layout. The Block II Operations Handbook, Figure 3-1, sheets
   1–6 in `reference/nasa-history-diagrams/`, identifies the controls.

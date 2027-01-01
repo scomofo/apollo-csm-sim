@@ -235,6 +235,23 @@ sight. Verify panel dimming and the removal of the training readout
 in Authentic mode. Check frame time as the two detailed hulls draw
 together. The desktop sight shortcuts must leave the headset pose alone.
 
+### Return docking and crew transfer
+
+Use the [transfer checkpoints](CABIN_FIDELITY.md#docked-transfer).
+At `hard`, bring up the wrist menu. Check Crew Transfer with each
+controller ray and fingertip, including at the enlarged menu size.
+Check that the CM hatch stays locked while pressure builds. At
+`passage`, look through both open hatches. Choose **TO LM** while
+seated. The viewpoint should stay at the departure seat until it
+switches to the arrival seat. Check head tracking throughout.
+
+At `aboard`, inspect the case and pass the samples. Return to Columbia,
+close both hatches and vent. Check that **CONFIRM** expires after five
+seconds and that a single press never releases the ascent stage.
+Measure frame time and inspect both eyes for seams in the bore, hand
+occlusion and near clipping with both cabins visible. These checks
+still need a physical headset.
+
 ## The headset pass
 
 Hardware acceptance is open. Use a Quest 3 with controllers and the
