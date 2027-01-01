@@ -70,19 +70,16 @@ static func _bulkhead(cabin: LmCabin, front: Transform3D) -> void:
 	var frame := Hardware.new()
 	# Bridge from the angled flight instruments to the telescope pedestal.
 	frame.block(Vector3(0, -1415, 27), Vector3(455, 369, 62), SHADE, 7)
-	frame.block(Vector3(0, -1440, 58), Vector3(407, 266, 11), SEAL, 4)
-	frame.block(Vector3(0, -1440, 65), Vector3(396, 255, 12), HOUSING, 3)
+	# Central spine and side saddles support the two canted landing instruments.
+	frame.block(Vector3(0, -1450, 82), Vector3(58, 204, 108), SEAL, 4)
 	frame.block(Vector3(0, -1780, 57), Vector3(35, 369, 114), SHADE, 5)
 	frame.block(Vector3(0, -1780, 116), Vector3(24, 350, 7), FRAME, 3)
 	for row in range(-2, 3):
 		frame.screw(Vector3(0, -1780 + row * 79, 119.5), row * 0.81)
 	for side in [-1, 1]:
-		var x: int = 96 * side
-		frame.block(Vector3(x, -1452, 72), Vector3(159, 128, 4), SEAL, 1.6)
-		for row in 11:
-			frame.block(Vector3(x, -1507 + row * 11, 76), Vector3(152, 6, 9), FRAME, 1.8)
+		frame.block(Vector3(90 * side, -1450, 61), Vector3(110, 198, 51), HOUSING, 5)
 		for row in [-1, 1]:
-			frame.screw(Vector3(side * 185, -1440 + row * 113, 71), row * 0.6)
+			frame.screw(Vector3(side * 210, -1440 + row * 113, 58), row * 0.6)
 			frame.block(Vector3(215 * side, -1440 + 83 * row, 61), Vector3(17, 33, 14), LIGHT, 3)
 		# Cable runs and standoffs along the jamb, outboard of both windows.
 		for i in 3:

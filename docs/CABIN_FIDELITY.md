@@ -417,6 +417,61 @@ are estimates. The electrical displays and overhead light controls
 are simulator aids. Their locations, finishes and light levels have
 not been measured against the flight vehicle.
 
+### Landing instruments
+
+![Eagle approaching the site in P64 with the landing point beside the window scale](images/eagle_approach.png)
+
+Start **Lunar descent** and fly the PDI checklist. From either station,
+look just above the attitude indicator. The two instrument cases share
+the same radar measurements. They add no switches or touch targets.
+The placement, ranges, colour coding and combination of readouts in
+these cases are estimates for the simulator.
+
+![Landing radar instruments and P64 guidance at the commander’s station](images/eagle_landing.png)
+
+| Indication | How to read it |
+| --- | --- |
+| SEARCH, ALT ONLY, VEL ONLY, TRACK | Neither, one or both measurements are valid. ALT ONLY means altitude is available. Without velocity, the rate tape and both cross-pointers disappear behind flags. |
+| ANT 1 / 2, HIGH / LOW SCALE | The radar reports its antenna position and tracking range. Its low scale engages below 2,500 ft of slant range and high scale returns above 2,800 ft. |
+| ALT | Beam range projected along the local vertical, less the distance from the centre of mass to the footpads. This approximates clearance over a tangent plane. Sloping terrain can give a different result from height directly under Eagle. |
+| RATE | Surface-relative vertical speed in ft/s. Positive is up. The amber lines bracket the current value. DIV gives the minor graduation on each tape. Tape spacing changes independently of radar range scale. |
+| HORIZ VEL | The horizontal needle moves up for forward motion. The vertical needle moves right for motion to the right. FWD and RGT give signed rates. Both axes share the indicated full scale of 10, 50, 200, 1,000 or 6,000 ft/s. |
+| LR OFF | Check the LDG RDR breaker on Panel 3. After a power cycle, velocity can return after 20 s and altitude after 22 s if the beams are in range. |
+| P64 | The LGC provides the N64 landing point angle and remaining redesignation time, displayed up to 99 s. In AUTO, use the hand controller to move the target. The gold window chevron follows the unrounded angle while it lies on the 0°–65° scale. |
+| P66 | DES RATE changes the commanded vertical speed by 1 ft/s per click. SET and the blue index show that command. The index stops at the tape edge. A radar outage removes measured speed while the LGC can still supply SET. |
+
+![Probe contact while the vehicle is still descending](images/eagle_contact.png)
+
+Blue CONTACT repeats the existing probe signal. At touchdown the
+radar stops returning data and the instrument reads LANDED. The probes
+remain in contact. The instrument uses Eagle's electrical bus and the
+PANEL selector. The radar and the computer have independent validity
+checks. The tape and cross-pointer inputs come from measured radar
+returns even if the crew has not enabled navigation updates.
+
+### Replaying a powered descent
+
+Run the [landing exercise](../tools/landing_review.gd) in an imported
+Godot 4.4.1 source checkout. Use a new output directory for each flight.
+The first command uses the test pilot's hand-controller and rate-switch
+inputs. It records eight save files from P63 through P68 and a separate
+`landing.json` telemetry log. The second command uses a display to
+render the saved moments at both stations, plus a separate LDG RDR
+breaker check at low altitude.
+
+```sh
+godot --headless --path . tools/landing_review.tscn -- --out-dir=/tmp/eagle17
+godot --path . --disable-render-loop --fixed-fps 60 --resolution 1600x900 \
+  --rendering-driver opengl3 --rendering-method gl_compatibility \
+  --audio-driver Dummy tools/landing_review.tscn -- --out-dir=/tmp/eagle17 --replay
+```
+
+Use `--replay=approach` for a single checkpoint. To fly a save, copy its
+JSON file into `user://saves/` and open SAVES from the flight menu.
+The recorded pilot inputs stop at the checkpoint. Pause with P if you
+need to inspect the controls before continuing. Older saves without radar
+measurements start with invalid flags until the next radar step.
+
 ## Repeat the comparison
 
 Use an imported Godot 4.4.1 checkout with a display. The CI
@@ -494,6 +549,13 @@ use `--phase=lunar_surface --yaw=-0.27 --pitch=-0.35` in the Eagle
 command, set `--out=/tmp/eagle/eagle-surface.png` and omit `--eagle-set`.
 
 ### Regression checks
+
+- [Landing data](../tests/unit/test_lm_landing_data.gd),
+  [instrument geometry](../tests/unit/test_lm_landing_display.gd),
+  [radar](../tests/unit/test_landing_radar.gd) and
+  [LGC outputs](../tests/unit/test_lgc_landing_outputs.gd) check beam
+  acquisition, tilt, signs, scale changes, the P64 and P66 handoff,
+  probe contact, loss of power and restored samples.
 
 - `python3 tools/cabin_csv_check.py` checks row types, footprints,
   signal names and mission data.

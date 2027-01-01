@@ -96,6 +96,7 @@ const WALL_STEP_DEG := 2.0
 
 ## The LPD's marks: degrees -> the mark's node.
 var lpd_marks: Dictionary = {}
+var landing := preload("res://src/cabin/lm_landing.gd").new()
 var _lighting := preload("res://src/cabin/lm_lighting.gd").new()
 
 
@@ -107,6 +108,7 @@ func _init() -> void:
 	Structure.build(self)
 	_build_panels()
 	_build_lpd()
+	landing.build(self)
 	_build_lights()
 	_build_anchor()
 	place("lm")
@@ -157,6 +159,8 @@ func computer(rt: SimRuntime) -> AgcCore:
 
 func _process(_delta: float) -> void:
 	place(str(Bus.get_value("lm.dyn.config", "lm")))
+	if is_visible_in_tree():
+		landing.refresh()
 
 
 ## Put the cabin where it is from the centre of mass of the LM in
@@ -179,6 +183,12 @@ static func face(yaw_deg: float, tilt_deg: float) -> Basis:
 static func lpd_mark(deg: float) -> Vector3:
 	var d := FRONT_Z - EYE_CDR.z
 	return Vector3(EYE_CDR.x - d * tan(deg_to_rad(deg)), EYE_CDR.y, FRONT_Z)
+
+
+## The engraving sits on the inner pane 4 mm closer to the crew.
+## Project the same ray to that pane so even the 65° mark stays true.
+static func lpd_inner(deg: float) -> Vector3:
+	return EYE_CDR.lerp(lpd_mark(deg), 1.0 - 0.004 / (FRONT_Z - EYE_CDR.z))
 
 
 ## A bulkhead's outline, (Y, X) in m: the cylinder's cross-section above
@@ -360,7 +370,7 @@ func _build_lpd() -> void:
 	add_child(root)
 	var mat := CabinMaterials.get_material("lpd")
 	for deg in range(0, LPD_MAX_DEG + 1, LPD_STEP_DEG):
-		var at := lpd_mark(deg) - Vector3(0, 0, 0.004)
+		var at := lpd_inner(deg)
 		var long := deg % LPD_FIGURE_DEG == 0
 		var mark := Cabin._box(root, "Mark%d" % deg, at, Vector3(0.0015, 0.030 if long else 0.018, 0.001), Basis.IDENTITY, mat)
 		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

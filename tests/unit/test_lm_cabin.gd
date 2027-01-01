@@ -122,7 +122,9 @@ func test_the_lpd_marks_are_where_the_commander_looks_at_their_angles() -> void:
 		assert_almost_eq(d.y, 0.0, 1e-9, "straight ahead of the commander")
 		assert_true(Geometry2D.is_point_in_polygon(Vector2(m.y, m.x), window), "%d deg on the window" % deg)
 		var node: Node3D = cabin.lpd_marks[deg]
-		assert_almost_eq(node.position, m - Vector3(0, 0, 0.004), Vector3.ONE * 1e-6, "drawn on its inner pane")
+		assert_almost_eq(node.position.z, m.z - 0.004, 1e-6, "drawn on its inner pane")
+		var sight := node.position - LmCabin.EYE_CDR
+		assert_almost_eq(rad_to_deg(atan2(-sight.x, sight.z)), float(deg), 1e-4, "engraving aligned")
 	assert_not_null(cabin.get_node("LPD/Figure60"), "figures every 10 deg")
 
 

@@ -212,6 +212,14 @@ largest pixel difference by area was in the power close-up, where 676
 of 1,440,000 pixels changed in at least one RGB channel. Check scale
 edges, cap travel and lighting under stereo rendering on the device.
 
+### Landing instruments
+
+Eagle shares one 688 × 840 2D viewport across the two landing
+instruments. It redraws on changed instrument data when Eagle's cabin
+is visible. The needles sit at separate depths over each dial. Include
+the offscreen viewport when profiling powered descent. The main view
+draw counter alone excludes that work.
+
 ## The headset pass
 
 Hardware acceptance is open. Use a Quest 3 with controllers and the
@@ -252,7 +260,10 @@ headset, controllers, date and OpenXR runtime in
    forward sightlines with each eye. From the commander position look
    up, turn PANEL and FLOOD separately, then look through the telescope.
    At the pilot station compare LOAD A with the ammeter. Confirm the
-   window reflections leave the landing scale legible.
+   window reflections leave the landing scale legible. On a separate
+   powered descent check both eyes at the P64 window chevron, read ALT
+   and RATE as the scales change, and watch the cross-pointers in P66.
+   Check the probe indication before the footpads touch.
 5. **Q4.** Compare the Earth, Moon, sky and terrain with a PC run.
    Confirm stereo readability and note visible judder or discomfort.
 6. Quit normally from the headset menu to write both files. Reconnect

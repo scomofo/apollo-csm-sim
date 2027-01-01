@@ -173,7 +173,11 @@ func _publish() -> void:
 
 
 func snapshot() -> Dictionary:
-	return {"antenna": antenna, "low_scale": low_scale, "power_get": power_get, "powered": powered}
+	# Save the last completed measurement. The LGC consumes it before
+	# the radar runs again on the first step of a resumed descent.
+	return {"antenna": antenna, "low_scale": low_scale, "power_get": power_get, "powered": powered,
+		"alt_good": alt_good, "range_m": range_m, "vel_good": vel_good,
+		"vel_body": [vel_body.x, vel_body.y, vel_body.z]}
 
 
 func restore(d: Dictionary) -> void:
@@ -181,4 +185,11 @@ func restore(d: Dictionary) -> void:
 	low_scale = bool(d.get("low_scale", false))
 	power_get = float(d.get("power_get", -1.0e9))
 	powered = bool(d.get("powered", true))
+	# Older saves have no returns. Leave both flags invalid until the
+	# next measurement, even if a previous flight was tracking.
+	alt_good = powered and bool(d.get("alt_good", false))
+	range_m = float(d.get("range_m", 0.0)) if alt_good else 0.0
+	var v: Array = d.get("vel_body", [])
+	vel_good = powered and bool(d.get("vel_good", false)) and v.size() == 3
+	vel_body = Vector3(v[0], v[1], v[2]) if vel_good else Vector3.ZERO
 	_publish()

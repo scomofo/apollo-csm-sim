@@ -956,6 +956,7 @@ func snapshot() -> Dictionary:
 		"config": config, "landed": landed, "landed_speed": landed_speed,
 		"bank": bank, "bank_rate": bank_rate, "max_g": max_g, "sensed_dv": Array(sensed_dv),
 		"lm_config": lm_config, "contact_get": _contact_get,
+		"probe_contact": bool(Bus.get_value("lm.contact_light", false)),
 		"vent_force": [vent_force.x, vent_force.y, vent_force.z],
 		"jet_imbalance": [jet_imbalance.x, jet_imbalance.y, jet_imbalance.z],
 	}
@@ -988,10 +989,9 @@ func restore(d: Dictionary, lm_d: Dictionary = {}) -> void:
 	if lm != null:
 		_arm_contact()
 	publish_state()
-	# What _check_surface() published at touchdown: a landed LM's probes
-	# still touch, and its last touchdown stands.
-	if lm != null:
-		if lm.landed:
-			Bus.set_value("lm.contact_light", lm.config == "lm")
-		if not lm.touchdown.is_empty():
-			Bus.set_value("lm.touchdown", lm.touchdown)
+	# Probe contact can precede footpad touchdown. Preserve that brief
+	# interval on pause and discard contact when changing flights.
+	Bus.set_value("lm.contact_light", lm != null and lm.config == "lm" and
+		(lm.landed or bool(d.get("probe_contact", false))))
+	if lm != null and not lm.touchdown.is_empty():
+		Bus.set_value("lm.touchdown", lm.touchdown)

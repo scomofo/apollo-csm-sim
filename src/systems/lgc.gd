@@ -192,6 +192,8 @@
 ## Writes: the core's channels under lm. (lm.guid.*, lm.dsky.*),
 ##         lm.guid.dps_on, lm.guid.dps_throttle, lm.guid.aps_on (P12, P42),
 ##         lm.guid.lr_antenna (1 in P63, 2 from P64), lm.guid.delta_h_m,
+##         lm.guid.lpd_deg and lm.guid.lpd_time_s (P64, before N64 packing),
+##         lm.guid.rod_mps (P66 commanded vertical speed, positive up),
 ##         lm.lgc.ags_downlink (V47's AGS downlist: the LM's and CSM's
 ##         state vectors in stable member axes, ft and ft/s; {} when R47
 ##         isn't sending), lm.guid.r47
@@ -484,6 +486,22 @@ func engine_running() -> bool:
 	return bool(Bus.get_value("lm.dps.on", false)) or bool(Bus.get_value("lm.aps.on", false))
 
 
+func _publish() -> void:
+	super()
+	# The core restores the program before the descent registers.
+	if not _restoring:
+		_publish_landing_cues()
+
+
+## Use the same unrounded solution as N64 and the P66 throttle loop.
+## Clear both displays on loss of computer power or leaving the program.
+func _publish_landing_cues() -> void:
+	var active := _powered and not failed
+	Bus.set_value("lm.guid.lpd_deg", _lpd if active and program == 64 else 0.0)
+	Bus.set_value("lm.guid.lpd_time_s", lpd_time() if active else 0.0)
+	Bus.set_value("lm.guid.rod_mps", rod_cmd if active and program == 66 else 0.0)
+
+
 func publish_engine(on: bool) -> void:
 	Bus.set_value("lm.guid.dps_on", on and (program in [40, 70] or program in DESCENT_BURN))
 	Bus.set_value("lm.guid.dps_throttle", throttle())
@@ -626,6 +644,7 @@ func start_dark() -> void:
 
 ## The platform's orientation and the state vector are lost.
 func powered_down() -> void:
+	_publish_landing_cues()
 	imu.cage(Basis(_true_att()))
 	nav = null
 	# There is no extra_step() while unpowered to clear the radar deadline.
@@ -1922,6 +1941,7 @@ func snapshot() -> Dictionary:
 		"site": [landing_site.x, landing_site.y, landing_site.z],
 		"frame": [gf.x.x, gf.x.y, gf.x.z, gf.y.x, gf.y.y, gf.y.z, gf.z.x, gf.z.y, gf.z.z],
 		"pdi_tig": pdi_tig, "tgo": tgo, "throttle": descent_throttle, "rod_cmd": rod_cmd, "guide_get": _guide_get,
+		"lpd_deg": _lpd,
 		"lr_update": lr_update, "delta_h": delta_h, "lr_timer": _lr_timer, "ls_corrected": ls_corrected,
 		"step_get": _step_get, "restart_hold": _restart_hold, "letabort_get": _letabort_get, "zoom_get": _zoom_get,
 	}
@@ -2039,6 +2059,10 @@ func restore(d: Dictionary) -> void:
 		tgo = float(dd["tgo"])
 		descent_throttle = float(dd["throttle"])
 		rod_cmd = float(dd["rod_cmd"])
+		_lpd = float(dd.get("lpd_deg", 0.0))
+		if program == 64 and not dd.has("lpd_deg"):
+			# Older saves kept the site and state vector but not the display angle.
+			_descent_state()
 		_guide_get = float(dd["guide_get"])
 		_step_get = float(dd.get("step_get", _guide_get))
 		_restart_hold = float(dd.get("restart_hold", -1.0))
@@ -2055,3 +2079,4 @@ func restore(d: Dictionary) -> void:
 			dsky.show(6 if program == 68 else 16, {64: 64, 65: 60, 66: 60, 68: 43}[program], program == 68)
 	# MODREG last: PROG shows what the crew may have loaded.
 	erasable.restore(d.get("erasable", {"modreg": program}))
+	_publish_landing_cues()

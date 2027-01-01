@@ -198,3 +198,24 @@ func test_the_lgcs_terrain_model_is_apollo_15s_apennines() -> void:
 	assert_almost_eq(Lgc.terrain_height(-250000.0), 358.35, 0.05, "and level beyond")
 	Mission.load_default()
 	assert_eq(Lgc.terrain_height(-20000.0), 0.0, "Apollo 11's LGC has none")
+
+
+func test_resume_preserves_first_return_and_clears_it_for_older_saves() -> void:
+	Bus.set_value("lm.guid.lr_antenna", 2)
+	_place(300.0, _upright(), Vector3(-1, 2, 3))
+	lr.tick(0.02)
+	assert_true(lr.alt_good and lr.vel_good)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(lr.snapshot()))
+	var distance := lr.range_m
+	var speed := lr.vel_body
+	Bus.set_value("ctl.lm.cb_ldg_rdr", false)
+	lr.tick(0.02)
+	assert_false(lr.alt_good or lr.vel_good)
+	lr.restore(saved)
+	assert_true(Bus.get_value("lm.lr.alt_good") and Bus.get_value("lm.lr.vel_good"))
+	assert_almost_eq(float(Bus.get_value("lm.lr.range_m")), distance, 0.00001)
+	assert_almost_eq(Bus.get_value("lm.lr.vel_body"), speed, Vector3.ONE * 0.00001)
+	lr.restore({"antenna": 2, "low_scale": true, "powered": true})
+	assert_false(Bus.get_value("lm.lr.alt_good") or Bus.get_value("lm.lr.vel_good"))
+	assert_eq(Bus.get_value("lm.lr.range_m"), 0.0)
+	assert_eq(Bus.get_value("lm.lr.vel_body"), Vector3.ZERO)

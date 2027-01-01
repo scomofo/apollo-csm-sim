@@ -1126,9 +1126,17 @@ at MED and steps through OFF, DIM, MED and BRT. With both off, the
 computer and warning lights still have their own supplies. See the
 [Eagle close-ups and modelling limits](docs/CABIN_FIDELITY.md#eagle).
 
-The landing point designator's scale is on your window: a mark every 5°
-down to 65°. In P64 the landing point sits on the mark N64 gives. The
-checklist card is by your left shoulder, and the wrist menu's PAD buttons
+Look above either attitude indicator for the [landing instruments](docs/CABIN_FIDELITY.md#landing-instruments).
+**ALT** gives estimated footpad clearance. **RATE** is negative during
+descent. The cross-pointers show horizontal velocity, with forward up
+and right to the right. A missing beam blanks only the readings it supplies.
+
+In P64, match the LPD angle to the gold chevron on the commander's
+window. The fixed scale runs from 0° to 65° in 5° steps. In P66, compare
+the blue SET index with the measured rate as you work DES RATE. Blue
+CONTACT means a probe has touched. Wait for LANDED to confirm touchdown.
+
+The checklist card is by your left shoulder, and the wrist menu's PAD buttons
 ask for Eagle's PADs. L takes you to the other vehicle's cabin while
 Eagle flies free, and you go aboard with the docking state as on the
 HUD.
