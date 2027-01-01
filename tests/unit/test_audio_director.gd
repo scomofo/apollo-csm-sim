@@ -41,6 +41,22 @@ func test_crew_controls_click_by_their_type() -> void:
 	assert_eq(Bus.get_value("audio.last"), "button")
 
 
+func test_replacing_a_flight_retires_the_previous_cabins_audio() -> void:
+	var old := _director()
+	Bus.set_value("ctl.cabin.integral", 1)
+	assert_eq(old.counts.get("rotary"), 1)
+	# Main removes the old flight, restores the new controls, then
+	# frees the detached scene at the end of the frame.
+	remove_child(old)
+	Bus.reset()
+	Bus.set_value("ctl.cabin.integral", 2)
+	assert_eq(_events(), {}, "restoring the new dimmer is silent")
+	var current := _director()
+	Bus.set_value("ctl.cabin.integral", 3)
+	assert_eq(current.counts.get("rotary"), 1, "the new cabin hears the detent")
+	assert_eq(old.counts.get("rotary"), 1, "the retired director stays silent")
+
+
 func test_every_dsky_key_clicks() -> void:
 	build("lunar_orbit")
 	var a := _director()

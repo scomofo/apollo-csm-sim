@@ -221,6 +221,10 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	# A replacement flight republishes its controls before the old
+	# scene is freed. Its detached players must stop listening now.
+	if Bus.value_changed.is_connected(_on_bus):
+		Bus.value_changed.disconnect(_on_bus)
 	if _render_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_render_task)
 		_render_task = -1
