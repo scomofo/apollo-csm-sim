@@ -461,7 +461,8 @@ func test_the_commander_faces_the_console_inside_the_vessel() -> void:
 			assert_lt(Vector2(c.y, c.z).length(), CmCabin.wall_radius(c.x), "%s fits inside the wall" % panel_name)
 	cabin.set_seat("CDR")
 	# The wall is open at the five windows and closed elsewhere: of its
-	# 41 x 144 quads, the windows take 8 x 8 (twice), 8 x 6 (twice) and 7 x 6.
+	# seven axial spans, the two side and hatch openings cross two each.
+	# The two wider rendezvous openings each span one interval.
 	var faces := (cabin.get_node("Wall") as MeshInstance3D).mesh.get_faces()
 	var across := 0
 	for i in range(0, faces.size(), 3):
@@ -469,7 +470,7 @@ func test_the_commander_faces_the_console_inside_the_vessel() -> void:
 		if CmCabin.window_at(m.x, rad_to_deg(atan2(m.z, m.y))) != "":
 			across += 1
 	assert_eq(across, 0, "no wall across a window")
-	assert_eq(faces.size() / 3, 2 * (41 * 144 - (2 * 64 + 2 * 48 + 42)), "the wall has the five openings")
+	assert_eq(faces.size() / 3, 2 * (7 * 144 - (2 * 8 + 3 * 2 * 6)), "the wall has the five openings")
 
 
 func test_navigation_panel_faces_the_navigator_at_the_lower_bay() -> void:

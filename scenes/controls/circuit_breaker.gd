@@ -49,6 +49,7 @@ func set_closed(value: bool) -> void:
 	closed = value
 	if _stem:
 		_stem.position.z = 0.004 if closed else 0.010
+		handle_moved.emit()
 	if channel != "":
 		Bus.set_value(channel, closed)
 

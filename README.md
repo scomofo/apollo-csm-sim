@@ -44,6 +44,9 @@ pull a fuel-cell breaker and watch the other two cells pick up the load.
 Open **F2 → CM auxiliary panels** to explore all eleven smaller panels.
 Switch on COAS at the left window, compare orbital and inertial pitch
 on the two attitude indicators or check the tunnel gauge while docked.
+Look outboard from either end couch to follow the cable runs around the
+side windows. From the centre couch, look up between the two triangular
+windows to see the handholds and removable liner.
 
 ![The checklist card with the TEI PAD and CAPCOM, and the wrist menu](docs/images/cabin_checklist.png)
 

@@ -88,10 +88,24 @@ func build(cabin: Cabin) -> void:
 
 
 func _finish() -> void:
+	if OUTLINES.has(str(_panel.name)):
+		_edge_trim(PackedVector2Array(OUTLINES[str(_panel.name)]))
 	var mesh := _parts.mount(_panel, str(_panel.name) + "Equipment", true)
 	mesh.set_meta("visual_only", true)
 	# All equipment on this face shares one surface and casts one shadow.
 	mesh.material_override = CabinMaterials.get_material("cm_fittings")
+
+
+## A narrow rolled lip inside the dark joint. Leave clearance at each
+## step, with the strongest rub along the exposed lower edge.
+func _edge_trim(outline: PackedVector2Array) -> void:
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i + 1) % outline.size()]
+		var direction := (b - a).normalized()
+		var inner := (a + b) * 0.5 + Vector2(-direction.y, direction.x) * 3.6
+		_parts.block(Vector3(inner.x, inner.y, 0.8), Vector3(a.distance_to(b) - 9, 2.2, 2.2),
+			GRAPHITE, 0.85, direction.angle(), LIGHT if i == 0 else FRAME)
 
 
 func _title(text: String, x: float, y: float, w: float, z := 1.0, h := 5.0) -> void:
@@ -101,14 +115,15 @@ func _title(text: String, x: float, y: float, w: float, z := 1.0, h := 5.0) -> v
 ## Rim and recessed field. The face is 0.45 mm above the datum, under
 ## the 1 mm legend plane. Keep all trim out of the usable switch field.
 func _field(x: float, y: float, w: float, h: float, paint := INSET) -> void:
-	_parts.block(Vector3(x, y, 0.1), Vector3(w, h, 0.35), GRAPHITE)
-	_parts.block(Vector3(x, y, 0.3), Vector3(w - 5, h - 5, 0.3), paint)
+	# A 1.2 mm compressed gasket is visible just inside the raised rim.
+	_parts.block(Vector3(x, y, 0.1), Vector3(w, h, 0.35), Fittings.RUBBER)
+	_parts.block(Vector3(x, y, 0.3), Vector3(w - 6.4, h - 6.4, 0.3), paint)
 	for side in [-1, 1]:
 		var ry: float = y + side * (h / 2 - 1)
-		_parts.block(Vector3(x, ry, 1), Vector3(w, 2, 2), FRAME, 0.35)
-		_parts.block(Vector3(x + side * (w / 2 - 1), y, 1), Vector3(2, h, 2), FRAME, 0.35)
+		_parts.block(Vector3(x, ry, 1), Vector3(w, 2, 2), FRAME, 0.68, 0, LIGHT)
+		_parts.block(Vector3(x + side * (w / 2 - 1), y, 1), Vector3(2, h - 4, 2), FRAME, 0.68, 0, LIGHT)
 		for sx in [-1, 1]:
-			_parts.screw(Vector3(x + sx * (w / 2 - 6), ry - side * 5, 0.5), side * sx * 0.64)
+			_parts.screw(Vector3(x + sx * (w / 2 - 6), ry - side * 5, 0.45), x * 0.023 + ry * 0.035 + side * sx * 0.64)
 
 
 ## Passive blanks and cap nuts are visibly different from moving levers.
@@ -198,12 +213,12 @@ func _electrical() -> void:
 	_field(90, 55, 146, 99)
 	_title("AC VOLTS      /      AMPS", 90, 93, 120)
 	for x in [57, 123]:
-		_parts.turned([[28, 1], [28, 5, GRAPHITE], [26, 7, FRAME], [23, 7, GRAPHITE], [22, 6, DARK]], 40, Vector2(x, 46))
+		_parts.turned([[28, 1], [28, 5, GRAPHITE], [26, 7, FRAME, LIGHT], [23, 7, GRAPHITE], [22, 6, DARK, FRAME]], 40, Vector2(x, 46))
 		for j in 21:
 			var angle := (j - 10) * 0.194
 			var r := Vector2.DOWN.rotated(-angle) * 19.0
 			_parts.block(Vector3(x + r.x, 46 + r.y, 6.2), Vector3(0.65, 3.9 if j % 5 == 0 else 1.9, 0.2), LIGHT, 0.0, -angle)
-	_parts.turned([[28, 0], [28, 3, GRAPHITE], [26, 5, FRAME], [21, 5, DARK]], 24, Vector2(5, -51))
+	_parts.turned([[28, 0], [28, 3, GRAPHITE], [26, 5, FRAME, LIGHT], [21, 5, DARK]], 24, Vector2(5, -51))
 	# Recessed capped connector, with its contact pattern and key.
 	for i in 8:
 		var pin := Vector2(5, -51) + Vector2.from_angle(TAU * i / 8) * 12.0
@@ -221,7 +236,7 @@ func _navigation() -> void:
 	# The dual eyepiece view has 152-pixel clear radii on the original
 	# 640 by 360 texture (OpticsView). Retain the full field and legends.
 	for x in [-175, -5]:
-		_parts.turned([[84, 3.9], [84, 8, GRAPHITE], [83, 10, FRAME], [82, 10, DARK],
+		_parts.turned([[84, 3.9], [84, 8, GRAPHITE], [83, 10, FRAME, LIGHT], [82, 10, DARK],
 			[82, 4, DARK]], 80, Vector2(x, 123.2), false)
 		for sign_y in [-1, 1]:
 			for sign_x in [-1, 1]:
@@ -272,6 +287,7 @@ func _surround(cabin: Cabin) -> void:
 		# utility boxes. Keep them behind all the crew-facing hardware.
 		Cabin._box(root, "Return%d" % s, Vector3(1.399, s * 0.868, -0.27), Vector3(0.195, 0.554, 0.058), face, frame)
 		_lower_rail(root, s, face)
+		_locker(root, s, face)
 	Cabin._box(root, "AudioSupport", Vector3(1.415, -0.073, 0.007), Vector3(0.378, 0.053, 0.063), face, frame)
 	# Small boxes are working mounts with the same local datum as 1–3.
 	# Reduce the lower console to the two racks shown in Fig 3-1, leaving
@@ -321,7 +337,7 @@ func _surround(cabin: Cabin) -> void:
 func _bank_guard(xs: Array, y: float) -> void:
 	for x in xs:
 		for sign_x in [-1, 1]:
-			_parts.block(Vector3(x + sign_x * 13, y, 3), Vector3(2, 27, 5), FRAME, 0.8)
+			_parts.block(Vector3(x + sign_x * 13, y, 3), Vector3(2, 27, 5), FRAME, 0.8, 0, LIGHT)
 
 
 ## Estimated angled lower support with recessed louvres. Use one mesh per
@@ -350,3 +366,40 @@ func _lower_rail(root: Node3D, side: int, face: Basis) -> void:
 	mount.material_override = CabinMaterials.get_material("cm_fittings")
 	mount.transform = Transform3D(face * Basis(Vector3.RIGHT, -0.37),
 		Vector3(1.338, side * (0.944 - width * 0.0005), 0.041))
+
+
+## Recessed stowage behind the lower louvres. The two outboard cases
+## support the console and leave the centre passage to LEB 122 clear.
+## Arrangement, dimensions and the closed, recessed handles are estimates.
+func _locker(root: Node3D, side: int, face: Basis) -> void:
+	var box := Fittings.new()
+	var paint := Color("969990")
+	var lid := Color("b3b2a5")
+	box.block(Vector3(0, 0, -45), Vector3(588, 542, 104), GRAPHITE, 8)
+	for sign_x in [-1, 1]:
+		# The posts extend up behind the plenum. A return ties each
+		# post into the sill above it, behind the instrument faces.
+		var x: int = sign_x * 285
+		box.block(Vector3(x, 15, 14), Vector3(23, 575, 34), FRAME, 3)
+		box.block(Vector3(x, 279, 35), Vector3(24, 55, 80), PANEL, 3)
+		for y in [-255, 6, 225]:
+			box.screw(Vector3(x, y, 31), y * 0.15)
+	for row in 2:
+		var y := 131 - row * 262
+		var columns := 2 if (side < 0) == (row == 0) else 1
+		var pitch := 540.0 / columns
+		for i in columns:
+			var x := (i - (columns - 1) * 0.5) * pitch
+			box.block(Vector3(x, y, 11), Vector3(pitch - 4, 255, 15), paint, 4)
+			box.block(Vector3(x, y, 19), Vector3(pitch - 21, 234, 8), lid, 3)
+			box.block(Vector3(x, y + 58, 24), Vector3(108, 49, 4), FRAME, 2)
+			box.block(Vector3(x, y + 58, 26), Vector3(94, 35, 3), GRAPHITE, 1)
+			box.block(Vector3(x, y + 65, 28), Vector3(100, 12, 10), LIGHT, 3)
+			for s in [-1, 1]:
+				box.block(Vector3(x + s * (pitch * 0.5 - 39), y - 112, 24),
+					Vector3(46, 18, 7), FRAME, 2)
+				box.screw(Vector3(x + s * (pitch * 0.5 - 39), y + 95, 23), s * 0.42)
+	var mount := box.mount(root, "Locker%d" % side)
+	mount.set_meta("visual_only", true)
+	mount.material_override = CabinMaterials.get_material("cm_fittings")
+	mount.transform = Transform3D(face, Vector3(1.45, side * 0.591, 0.344))

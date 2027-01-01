@@ -101,6 +101,7 @@ func set_position_index(i: int) -> void:
 	if _lever:
 		var t := 0.0 if positions == 1 else float(position_index) / float(positions - 1)
 		_lever.rotation.x = deg_to_rad(lerpf(throw_deg, -throw_deg, t))
+		handle_moved.emit()
 	if channel != "":
 		Bus.set_value(channel, position_index == 1 if publish_bool else value_at(position_index))
 

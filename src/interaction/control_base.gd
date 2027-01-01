@@ -15,6 +15,10 @@
 class_name ControlBase
 extends Node3D
 
+## A lever, breaker or selector has reached a new physical position.
+## Used by the panel renderer, including on externally driven changes.
+signal handle_moved
+
 ## Bus channel this control publishes to.
 @export var channel: String = ""
 @export var label: String = ""

@@ -164,7 +164,37 @@ The rotation and translation grips, four stowage bags, hatch fittings
 and restraints are static. Their shapes, fabric, paint and lighting are
 estimates. The existing keyboard, controller and headset inputs are unchanged.
 
-The three finishes use small repeating textures. Brushed metal responds
+### Sidewalls and overhead
+
+![The commander's side window, paired cable bundles, junction boxes and vents](images/cabin_sidewall.png)
+
+Look left from **CDR** or right from **LMP**. Two bundles of six wires
+run from the housing aft of each side window to the case above it.
+Follow the lacing past the hold-downs to the knurled connector shells.
+The bends follow the taper of the cabin and clear the window hardware.
+The vent grilles, access covers and lower console lockers are fixed.
+They add no controls, electrical paths or air flow to the simulation.
+
+![Looking up from the centre couch between the rendezvous windows](images/cabin_overhead.png)
+
+From **CMP**, look up past the caution lights. The padded covers run
+between the hatch and the forward bulkhead. The hems follow the shell,
+with mounting strips between the covers and a handhold by each window.
+The stowage cases below the console leave an opening for access to the
+lower equipment bay. The housings, cable paths, liner pattern, handholds
+and stowage layout are estimates.
+
+### Surface finishes
+
+Satin enamel, brushed alloy, woven upholstery and soft liner use four
+shared, repeating [surface samples](../src/presentation/cabin_finish.gd).
+Each combines a colour and roughness map with a height-derived normal map.
+On the panel, look for compressed gaskets, the slots in the fasteners
+and the rubbed edges of the switch fittings and attitude indicator rims.
+Wear is illustrative. The patterns do not reproduce particular marks on
+the museum spacecraft.
+
+Brushed metal responds
 to the view direction through the sky radiance map, with cabin and window
 light estimated separately from the visible sky. The reflection carries
 no live image of the crew or console. See the
@@ -213,7 +243,9 @@ views change only the covers. The electrical and isolated shots compare
 a closed and open FC 1 feed at the right couch. The resources and quantity
 shots use the RCS selector. Compare window and coas for the alignment
 sight. The rcs-select, ordeal, right, compressors and tunnel poses show
-the wing and centre racks. The crew shot looks aft from the console.
+the wing and centre racks. The `sidewall-left`, `sidewall-right` and
+`overhead` views show the window equipment, cable runs and handholds.
+The crew shot looks aft from the console.
 The card is hidden for unobstructed fixture and bay views. The final
 `dim` view reduces the four local floodlights to 20% for a contrast
 check. It does not simulate an eclipse.
@@ -232,6 +264,13 @@ check. It does not simulate an eclipse.
 - [Auxiliary systems](../tests/unit/test_cm_aux_panels.gd), [power controls](../tests/unit/test_cm_power_panels.gd)
   and [station audio](../tests/unit/test_cm_audio_panels.gd) cover the
   instrument supplies, jet routing, communications and circuit interactions.
+- [Sidewall tests](../tests/unit/test_cm_sidewalls.gd) trace both ends of
+  each wire and check the views through the windows and to the panels.
+  [Finish](../tests/unit/test_cabin_finishes.gd) and [wear](../tests/unit/test_cm_wear.gd)
+  tests check texture seams, material sharing, fasteners and clearances.
+  [Rendering tests](../tests/unit/test_cm_rendering.gd) check the liner,
+  print depth, ORDEAL dimmer and handle motion. Run under OpenGL to
+  verify the transforms sent to the renderer.
 - [Lettering tests](../tests/unit/test_cm_lettering.gd) project panel
   captions, headings and position legends against each other and the
   live hardware at the design eye and 32 mm to either side. They exercise
@@ -267,6 +306,9 @@ godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \
 godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 \
   --audio-driver Dummy -s addons/gut/gut_cmdln.gd -gdir= \
   -gtest=res://tests/unit/test_cockpit_layout.gd -gunit_test_name=window -gexit
+godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 \
+  --audio-driver Dummy -s addons/gut/gut_cmdln.gd -gdir= \
+  -gtest=res://tests/unit/test_cm_rendering.gd,res://tests/unit/test_cm_sidewalls.gd,res://tests/unit/test_cabin_finishes.gd,res://tests/unit/test_cm_wear.gd -gexit
 ```
 
 **Hardware acceptance remains open.** Follow [VR acceptance](VR_ACCEPTANCE.md)

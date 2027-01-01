@@ -61,6 +61,7 @@ func set_position_index(i: int) -> void:
 	position_index = clampi(i, 0, positions - 1)
 	if _knob:
 		_knob.rotation.z = -deg_to_rad(start_angle_deg + detent_deg * position_index)
+		handle_moved.emit()
 	if channel != "":
 		Bus.set_value(channel, value_at(position_index))
 

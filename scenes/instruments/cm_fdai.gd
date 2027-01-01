@@ -25,21 +25,28 @@ static func build(dial: Node3D, ball: MeshInstance3D) -> void:
 	ball.material_override = paint
 
 	var case := Hardware.new()
-	case.turned([[54.8, 0], [54.8, 5, Hardware.DARK], [53.5, 6.5, Hardware.STEEL],
+	# Black mounting gasket, alloy shoulder and four retained screws.
+	case.turned([[54.8, 0], [54.8, 2.2, Hardware.RUBBER], [54.2, 2.7, Hardware.DARK],
+		[54.2, 5, Hardware.ENAMEL], [53.5, 6.5, Hardware.STEEL, Hardware.RIM],
 		[52.5, 7, Hardware.ENAMEL], [38.2, 7, Hardware.ENAMEL],
 		[40.8, 0, Hardware.DARK]], 72, Vector2.ZERO, false)
-	# Open annulus. The undercut clears the sphere at each change in depth.
-	case.turned([[46, 7], [46, 17, Hardware.DARK], [47, 19, Hardware.STEEL],
-		[47, 21, Hardware.ENAMEL], [46, 23, Hardware.STEEL], [35.5, 23, Hardware.DARK],
-		[34.5, 22, Hardware.STEEL], [34.5, 13, Hardware.DARK],
-		[38.2, 7, Hardware.DARK]], 72, Vector2.ZERO, false)
+	for x in [-35.8, 35.8]:
+		for y in [-35.8, 35.8]:
+			case.screw(Vector3(x, y, 7), x * 0.03 + y * 0.019)
+	# A narrow seal separates the housing from the retaining ring.
+	# The undercut clears the sphere at each change in depth.
+	case.turned([[45, 7], [45, 15.7, Hardware.ENAMEL], [45.8, 16.6, Hardware.STEEL],
+		[45.8, 18, Hardware.RUBBER], [47, 19, Hardware.ENAMEL], [47, 21.2, Hardware.ENAMEL],
+		[46.1, 22.65, Hardware.STEEL, Hardware.RIM], [45.6, 23, Hardware.RIM, Hardware.POLISH],
+		[35.5, 23, Hardware.DARK], [34.5, 22, Hardware.STEEL, Hardware.ALLOY],
+		[34.5, 13, Hardware.DARK], [38.2, 7, Hardware.DARK]], 72, Vector2.ZERO, false)
 	# Fixed roll scale around the aperture, labelled in tens of degrees.
 	for i in 72:
 		var angle := TAU * i / 72.0
 		var along := Vector3(sin(angle), cos(angle), 0)
 		var length_mm := 4.6 if i % 6 == 0 else 3.2 if i % 2 == 0 else 1.6
-		case.block(along * (35.7 + length_mm * 0.5) + Vector3.BACK * 23.2,
-			Vector3(1.1 if i % 6 == 0 else 0.6, length_mm, 0.4), Hardware.IVORY, 0, -angle)
+		case.stroke(along * (35.7 + length_mm * 0.5) + Vector3.BACK * 23.4,
+			Vector2(1.1 if i % 6 == 0 else 0.6, length_mm), Hardware.IVORY, -angle)
 		if i % 6 == 0:
 			var label := Label3D.new()
 			label.name = "Graduation%d" % (i * 5)
@@ -64,8 +71,8 @@ static func build(dial: Node3D, ball: MeshInstance3D) -> void:
 		var along := Vector3.UP if vertical else Vector3.RIGHT
 		case.block(origin - Vector3.BACK * 2.5, Vector3(42, 4.0, 1.2), Hardware.DARK, 0.5, angle)
 		for t in range(-4, 5):
-			case.block(origin + along * (5 * t) - Vector3.BACK * 1.5,
-				Vector3(0.7, 3.8 if t % 2 == 0 else 2, 0.4), Hardware.IVORY, 0, angle)
+			case.stroke(origin + along * (5 * t) - Vector3.BACK * 1.3,
+				Vector2(0.7, 3.8 if t % 2 == 0 else 2), Hardware.IVORY, angle)
 		var pointer := Hardware.new()
 		pointer.block(Vector3.ZERO, Vector3(1.9, 6.0, 1.3), MARK, 0.35, angle)
 		var needle := pointer.mount(dial, ["RollRate", "PitchRate", "YawRate"][i], true)

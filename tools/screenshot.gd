@@ -5,7 +5,7 @@
 ## --zoom=<factor> magnifies the desktop cabin camera for detail captures.
 ## --cabin-set=<dir> adds CM reference views to a --view=2 capture.
 ## --eagle-set=<dir> adds LM views to a --phase=lunar_descent capture.
-## --unbatched is a comparison run without fixed panel instancing.
+## --unbatched is a comparison run without panel or lettering batches.
 ## --guide=1 includes the cockpit walkthrough (normally hidden in captures).
 ## --guide-step=<index> stages a tour step and finds its control for a UI capture.
 ## --hud=0 leaves the HUD out. --menu=1 shows the wrist menu, and
@@ -44,6 +44,9 @@ const CABIN_VIEWS := [
 	["quantity", "CMP", 0.30, -0.17, 3.36],
 	["environment", "CMP", -0.31, -0.18, 3.21],
 	["navigation", "LEB", 0.0, 0.0, 1.79],
+	["overhead", "CMP", 0.0, 0.66, 1.65],
+	["sidewall-left", "CDR", 1.60, -0.03, 1.25],
+	["sidewall-right", "LMP", -1.60, -0.03, 1.25],
 	["window", "CDR", 0.17, 0.48, 2.65],
 	["coas", "CDR", 0.17, 0.48, 2.65],
 	["hatch", "CMP", 0.0, 1.37, 1.75],
@@ -251,7 +254,7 @@ func _stage_cabin(shot: Array) -> void:
 	for id in ["P1_DV_THRUST_A", "P1_DV_THRUST_B"]:
 		_main.cabin.items[id].guard_open = key == "sps-open"
 	_main.cabin.items.P15_COAS.position_index = int(key == "coas")
-	_main.card.visible = key not in ["window", "coas", "crew", "hatch", "left", "navigation", "rcs-select", "ordeal", "tunnel", "right", "compressors"]
+	_main.card.visible = key not in ["overhead", "sidewall-left", "sidewall-right", "window", "coas", "crew", "hatch", "left", "navigation", "rcs-select", "ordeal", "tunnel", "right", "compressors"]
 	# Compare the same panel in two live states, without advancing GET.
 	if key in ["isolated", "feeds"]:
 		_main.cabin.items.P3_CB_FC1.actuate(1 if key == "isolated" else -1)

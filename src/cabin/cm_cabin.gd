@@ -102,8 +102,7 @@ const CLICK_RANGE := 2.0
 const CARD_CENTRE := EYE_CDR + Vector3(0.187, -0.27, -0.398)
 ## Couch centrelines, y (m): commander, centre, right.
 const COUCH_Y := [-0.62, 0.0, 0.62]
-## Wall mesh resolution: 5 cm along the axis, 2.5 deg around it.
-const WALL_STEPS := 41
+## Facets every 2.5 degrees, split axially at the window edges.
 const AROUND_STEPS := 144
 
 
@@ -112,6 +111,7 @@ func _init() -> void:
 	basis = Frames.BODY_TO_GODOT
 	_build_vessel()
 	_build_window_reveals()
+	preload("res://src/cabin/cm_overhead.gd").new().build(self)
 	_build_couches()
 	_build_panels()
 	Console.new().build(self)
@@ -193,11 +193,26 @@ func _build_vessel() -> void:
 	var bulkhead := CabinMaterials.get_material("bulkhead")
 	var r_aft := wall_radius(AFT_X)
 	var r_fwd := wall_radius(FORWARD_X)
-	_revolve("AftBulkhead", Vector2(AFT_X, 0.0), Vector2(AFT_X, r_aft), 1, bulkhead, false)
-	_revolve("Wall", Vector2(AFT_X, r_aft), Vector2(FORWARD_X, r_fwd), WALL_STEPS, wall, true)
-	_revolve("ForwardBulkhead", Vector2(FORWARD_X, r_fwd), Vector2(FORWARD_X, TUNNEL_R), 1, bulkhead, false)
-	_revolve("Tunnel", Vector2(FORWARD_X, TUNNEL_R), Vector2(TUNNEL_X, TUNNEL_R), 4, bulkhead, false)
-	_revolve("ForwardHatch", Vector2(TUNNEL_X, TUNNEL_R), Vector2(TUNNEL_X, 0.0), 1, bulkhead, false)
+	# A generator of the cone is straight. Split it only at the
+	# window stations, sharing every ring across adjacent spans.
+	var cuts := [AFT_X, FORWARD_X]
+	for window: Dictionary in WINDOWS.values():
+		for edge: float in [window.x.x, window.x.y]:
+			if not cuts.has(edge):
+				cuts.append(edge)
+	cuts.sort()
+	var profile: Array[Vector2] = []
+	for x: float in cuts:
+		profile.append(Vector2(x, wall_radius(x)))
+	var aft := Vector2(AFT_X, r_aft)
+	var forward := Vector2(FORWARD_X, r_fwd)
+	var tunnel := Vector2(FORWARD_X, TUNNEL_R)
+	var hatch := Vector2(TUNNEL_X, TUNNEL_R)
+	_revolve("AftBulkhead", [Vector2(AFT_X, 0), aft], bulkhead)
+	_revolve("Wall", profile, wall, true)
+	_revolve("ForwardBulkhead", [forward, tunnel], bulkhead)
+	_revolve("Tunnel", [tunnel, hatch], bulkhead)
+	_revolve("ForwardHatch", [hatch, Vector2(TUNNEL_X, 0)], bulkhead)
 
 
 func _build_window_reveals() -> void:
@@ -232,13 +247,13 @@ static func window_point(window_name: String, uv: Vector2, margin: float = 0.0, 
 
 ## A surface of revolution about +X between profile points (x, r), cut
 ## where the windows are when [param cut].
-func _revolve(node_name: String, a: Vector2, b: Vector2, steps: int, mat: Material, cut: bool) -> void:
+func _revolve(node_name: String, profile: Array[Vector2], mat: Material, cut := false) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var dphi := 360.0 / AROUND_STEPS
-	for i in steps:
-		var p0 := a.lerp(b, float(i) / steps)
-		var p1 := a.lerp(b, float(i + 1) / steps)
+	for i in profile.size() - 1:
+		var p0 := profile[i]
+		var p1 := profile[i + 1]
 		for j in AROUND_STEPS:
 			var f0 := -180.0 + j * dphi
 			if cut and window_at((p0.x + p1.x) * 0.5, f0 + dphi * 0.5) != "":

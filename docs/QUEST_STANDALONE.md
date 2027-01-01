@@ -99,29 +99,48 @@ below finds them over it.
 
 The [panel batcher](../src/cabin/cabin_batches.gd) groups identical fixed
 bezels, switch sockets, breaker collars and fasteners within each panel.
-It keeps hands, lamps, moving parts and physics shapes independent. A
-hidden cabin hides its batches. Paint, brushed metal and fabric use
-three shared, mipmapped 128 × 128 textures. The sky shader approximates
-reflected light in cabin views without a per-frame local reflection probe.
+In Columbia it also groups handles by panel and mesh. Changing a selector,
+toggle or breaker updates that instance from its own pivot, including when
+a trip or a saved flight moves the handle. No frame loop polls the controls.
+The hit areas, switch guards, keycaps and lamp lenses stay independent.
+
+[Fixed panel lettering](../src/cabin/cm_print.gd) uses the same glyphs,
+line breaks and mounting depths as the individual labels. Fourteen panels
+share a font atlas. ORDEAL retains its dimmer and the instruments keep
+their own legends and live digits. Unsupported fonts and styles fall back
+to individual labels. The wall follows the same cone, with axial cuts
+only at window boundaries. Each sidewall has three cached meshes. The
+forward liner and its rails use two more.
+
+The four 128 × 128 surface finishes share colour and roughness in RGBA
+and store the two normal components in RG. Together the images occupy
+512 KiB with mipmaps, excluding font data and driver overhead. The sky
+shader approximates the reflected light without a local reflection probe.
 
 Use the [capture command](CABIN_FIDELITY.md#repeat-the-comparison) twice,
 adding `--unbatched` after the argument separator on one run. Compare
 the visible draw and primitive counts logged for the same view. The
 1600 × 900 Columbia overview on Godot 4.4.1 with Mesa software OpenGL
-gave the following results. Both runs used the same camera and frozen GET.
+gave the following results with the same camera and frozen GET.
 
 | Configuration | Draw calls | Primitives |
 | --- | ---: | ---: |
 | Phase 9, fixed hardware batched | 1,980 | 160,054 |
 | Phase 10, unbatched | 3,125 | 155,634 |
 | Phase 10, fixed hardware batched | 2,405 | 156,906 |
+| Phase 11, unbatched | 3,165 | 176,272 |
+| Phase 11, hardware and lettering batched | 1,804 | 179,814 |
 
-Batching saved 720 submissions (23.0%) in Phase 10. The two Phase 10
-images differed at four of 1,440,000 pixels. Panel groups can include
-geometry outside the camera frustum. With batching enabled in both
-versions the 59 additional controls and revised structure cost 425
-extra calls in this view. Timing and compositing still need the headset
-pass below.
+Phase 11 saves 1,361 visible calls (43.0%) relative to the same scene
+unbatched and 601 (25.0%) relative to Phase 10 with batching. In the
+Phase 11 overview, 416 of 1,440,000 pixels differed with batching on
+and off. Only 20 differed by more than four levels in any 8-bit channel.
+
+The additional geometry raises the overview primitive count by 14.6%
+relative to Phase 10. A visible group can submit parts outside the
+camera frustum. The new materials also add texture reads. These counts
+measure rendering work in the desktop Compatibility renderer. Assess the
+net effect on frame time and compositing on the headset.
 
 ## The headset pass
 

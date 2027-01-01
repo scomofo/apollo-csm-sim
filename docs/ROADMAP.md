@@ -95,7 +95,11 @@ world around it.
 
 [Columbia's cabin](CABIN_FIDELITY.md) now has the stepped 14-section
 console, the lower navigation station, shaped windows, hatch fittings,
-tubular couches and restraints. All 14 console sections have live hardware.
+tubular couches and restraints. The outboard bays include cable bundles,
+housings and vents. The removable overhead liner and lockers under the
+console are visual estimates. [Panel rendering](QUEST_STANDALONE.md#comparing-panel-rendering-costs)
+now batches stationary print and updates individual handles when a control
+moves. All 14 console sections have live hardware.
 The four CM tables supply 184 control and display rows and 160 touch targets,
 including both DSKY keyboards. The optional CM auxiliary panels lesson covers
 each of the 11 smaller sections. The [Quest run](QUEST_STANDALONE.md#the-headset-pass)

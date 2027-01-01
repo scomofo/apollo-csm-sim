@@ -30,6 +30,7 @@ func build(cabin: Node3D) -> void:
 	_finish(cabin, "CrewHatch")
 	_stowage()
 	_finish(cabin, "SideStowage")
+	preload("res://src/cabin/cm_sidewalls.gd").new().build(cabin)
 
 
 ## Merge the repeated pads, rails and fittings by material at construction

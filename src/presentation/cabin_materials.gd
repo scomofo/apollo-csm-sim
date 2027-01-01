@@ -14,13 +14,16 @@ extends RefCounted
 
 ## Role -> {basis, confidence}.
 const PROVENANCE := {
+	"bare_alloy": {"basis": "Brushed exposed hardware. Alloy, polish and grain spacing estimated.", "confidence": "estimated"},
+	"liner": {"basis": "Removable overhead and sidewall covers. Liner finish estimated.", "confidence": "estimated"},
+	"cable": {"basis": "Flexible insulating jackets. Polymer and finish estimated.", "confidence": "estimated"},
 	"cm_enamel": {"basis": "Block II console, estimated satin blue-grey face and returns", "confidence": "estimated"},
 	"cm_fittings": {"basis": "Paint and metal hardware, AOH Fig 3-1 grouping, estimated finish", "confidence": "estimated"},
-	"bezel": {"basis": "Satin dark-grey lamp and gauge bezels, kept from gemini-capsule until the CM panels are sourced", "confidence": "estimated"},
-	"wall": {"basis": "Off-white cabin walls: a general impression of the CM interior, not yet matched to photographs", "confidence": "estimated"},
+	"bezel": {"basis": "Satin dark-grey lamp and gauge bezels. Brushed finish estimated.", "confidence": "estimated"},
+	"wall": {"basis": "Off-white cabin liner. Crease depth, colour and texture estimated.", "confidence": "estimated"},
 	"bulkhead": {"basis": "Light grey aft and forward bulkheads and tunnel: a general impression, not yet matched to photographs", "confidence": "estimated"},
 	"panel_face": {"basis": "Medium-grey main display console faces with light legends: a general impression, not yet matched to photographs", "confidence": "estimated"},
-	"couch": {"basis": "Pale couch pads: a general impression, not yet matched to photographs", "confidence": "estimated"},
+	"couch": {"basis": "Pale couch pads. Twill, yarn size and colour estimated.", "confidence": "estimated"},
 	"dsky_case": {"basis": "Dark grey DSKY case and keys: a general impression, not yet matched to photographs", "confidence": "estimated"},
 	"lpd": {"basis": "Landing point designator marks on the commander's window, drawn bright red-orange so they read against the ground; the flown scale's colour is not sourced", "confidence": "estimated"},
 	"panel_edge": {"basis": "Dark edge reveal between removable MDC panels", "confidence": "estimated"},
@@ -30,48 +33,25 @@ const PROVENANCE := {
 	"couch_frame": {"basis": "Tubular metal couch structure", "confidence": "estimated"},
 }
 
+const Finish := preload("res://src/presentation/cabin_finish.gd")
 static var _cache: Dictionary = {}
 static var _tiles: Dictionary = {}
 
 
-## Seamless weave, paint stipple and brushed alloy. Triplanar coordinates
-## stay in metres on the generated meshes, including those without UVs.
-## One small mip chain per finish for both cabins, no per-frame updates.
-static func _tile(finish: String) -> ImageTexture:
-	if _tiles.has(finish):
-		return _tiles[finish]
-	const SIZE := 128
-	var tile := Image.create(SIZE, SIZE, false, Image.FORMAT_RGB8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 107
-	for y in SIZE:
-		var grain := rng.randf()
-		for x in SIZE:
-			var shade := rng.randf()
-			match finish:
-				"weave":
-					# Over and under at alternate thread crossings.
-					var a := sin(TAU * x / 8.0)
-					var b := sin(TAU * y / 8.0)
-					shade = 0.91 + 0.065 * (a if a * b > 0.0 else b) + shade * 0.025
-				"metal":
-					shade = 0.83 + grain * 0.12 + shade * 0.05
-				_:
-					shade = 0.95 + shade * 0.05
-			tile.set_pixel(x, y, Color(shade, shade, shade))
-	tile.generate_mipmaps()
-	var texture := ImageTexture.create_from_image(tile)
-	_tiles[finish] = texture
-	return texture
-
-
+## Reuse four small tiles with mipmaps for both cabins. Triplanar mapping works
+## on the generated surfaces without adding UVs to every piece of trim.
 static func _surface(mat: StandardMaterial3D, finish: String) -> StandardMaterial3D:
+	if not _tiles.has(finish):
+		_tiles[finish] = Finish.new(finish)
+	var tile: Finish = _tiles[finish]
 	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3.ONE * (16.0 if finish == "weave" else 6.0)
-	mat.albedo_texture = _tile(finish)
+	mat.uv1_scale = Vector3.ONE * (1000.0 / float(Finish.SPAN_MM[finish]))
+	mat.albedo_texture = tile.colour_roughness
+	mat.roughness_texture = tile.colour_roughness
+	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
+	mat.normal_enabled = true
+	mat.normal_texture = tile.normal
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	if finish != "weave":
-		mat.roughness_texture = mat.albedo_texture
 	return mat
 
 
@@ -89,27 +69,34 @@ static func roles() -> Array:
 	return PROVENANCE.keys()
 
 
+## One material per vertex-coloured batch, including instanced hardware.
+static func _batch(finish: String, metallic: float, roughness: float) -> StandardMaterial3D:
+	var mat := _surface(_metal(Color.WHITE, metallic, roughness), finish)
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	return mat
+
+
 static func _built(role: String) -> Material:
 	match role:
+		"bare_alloy":
+			return _batch("metal", 0.66, 0.39)
+		"liner":
+			return _batch("liner", 0.0, 0.91)
+		"cable":
+			return _batch("paint", 0.0, 0.91)
 		"cm_enamel":
-			return _surface(_metal(Color("50595e"), 0.16, 0.67), "paint")
+			return _surface(_metal(Color("50595e"), 0.0, 0.68), "paint")
 		"cm_fittings":
-			var fittings := _metal(Color.WHITE, 0.17, 0.56)
-			fittings.vertex_color_use_as_albedo = true
-			fittings.vertex_color_is_srgb = true
-			return _surface(fittings, "paint")
+			return _batch("paint", 0.045, 0.64)
 		"bezel":
-			var m := StandardMaterial3D.new()
-			m.albedo_color = Color(0.15, 0.16, 0.18)
-			m.roughness = 0.38
-			m.metallic = 0.5
-			return m
+			return _surface(_metal(Color(0.15, 0.16, 0.18), 0.48, 0.45), "metal")
 		"wall":
-			return _surface(_plain(Color(0.74, 0.73, 0.68), 0.88, true), "paint")
+			return _surface(_plain(Color(0.74, 0.73, 0.68), 0.91, true), "liner")
 		"bulkhead":
 			return _surface(_plain(Color(0.58, 0.59, 0.58), 0.65, true), "paint")
 		"panel_face":
-			return _surface(_metal(Color(0.25, 0.26, 0.27), 0.20, 0.55), "paint")
+			return _surface(_metal(Color(0.25, 0.26, 0.27), 0.02, 0.66), "paint")
 		"couch":
 			return fabric(Color(0.88, 0.86, 0.80))
 		"dsky_case":
@@ -117,15 +104,15 @@ static func _built(role: String) -> Material:
 		"panel_edge":
 			return _plain(Color(0.025, 0.028, 0.03), 0.80)
 		"fastener":
-			return _metal(Color(0.52, 0.53, 0.52), 0.80, 0.22)
+			return _surface(_metal(Color(0.52, 0.53, 0.52), 0.80, 0.30), "metal")
 		"window_frame":
-			var m := _surface(_metal(Color(0.61, 0.62, 0.60), 0.75, 0.28), "metal")
+			var m := _surface(_metal(Color(0.61, 0.62, 0.60), 0.75, 0.35), "metal")
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			return m
 		"window_seal":
 			return _plain(Color(0.012, 0.014, 0.015), 0.98, true)
 		"couch_frame":
-			return _surface(_metal(Color(0.45, 0.46, 0.45), 0.70, 0.30), "metal")
+			return _surface(_metal(Color(0.45, 0.46, 0.45), 0.70, 0.36), "metal")
 		"lpd":
 			var m := StandardMaterial3D.new()
 			m.albedo_color = lpd_colour()
