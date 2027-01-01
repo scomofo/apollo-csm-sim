@@ -20,10 +20,10 @@
 ## the LM (LunarGround, from the height maps) takes the place of the
 ## Moon's sphere, at the sphere's scale; the camera's near plane comes in
 ## toward it, and the CSM is drawn nearer than it, so the ground can't
-## hide the CSM. Below CHASE_MIN_ALT_M the chase view gives way to the
-## window view [simplified: a camera beside the LM would see the scaled
-## Moon from far to one side of the LM, and near the surface from inside
-## it]. In Eagle's cabin view (src/cabin/lm_cabin.gd) the player's eye
+## hide the CSM. Between the orbital chase and the last 300 m the
+## chase view uses the window. During close chase everything near the
+## landing site is in metres, including the spent descent stage.
+## In Eagle's cabin view (src/cabin/lm_cabin.gd) the player's eye
 ## (eye_camera) is 1 to 2 m from the centre of mass, and the cabin is
 ## drawn at true scale around it: the ground is drawn about the eye at the
 ## sphere's scale or, lower down, one that keeps it CABIN_GROUND_M below
@@ -43,6 +43,7 @@ const LM_RENDER_MAX := 1000.0
 ## The LM's body axes in the render axes: +X (up) is +Y, +Y (right) is +X
 ## and +Z (forward, out of the windows) is -Z.
 const LM_BODY_TO_GODOT: Basis = Frames.LM_BODY_TO_GODOT
+const Departure := preload("res://src/presentation/lm_departure.gd")
 const Gear := preload("res://src/presentation/lm_gear.gd")
 const Surface := preload("res://src/presentation/lm_surface.gd")
 ## Between the orbital chase and the low surface view, use the window.
@@ -101,8 +102,10 @@ var lm_free: Node3D
 ## The ground below the LM, drawn from it near the Moon.
 var ground: LunarGround
 var surface := Surface.new()
+var departure := Departure.new()
 var gear_stroke := 0.0
 var surface_chase := false
+var _csm_occulted := false
 ## 0 window, 1 chase, 2 cabin: the CM cabin (src/cabin/cm_cabin.gd) is
 ## drawn in place of the CM, or Eagle's in place of the LM, and the
 ## player's rig has the camera.
@@ -149,6 +152,7 @@ func _ready() -> void:
 	lm_free.add_child(_build_tde_sivb())
 	lm_free.visible = false
 	add_child(lm_free)
+	add_child(departure)
 	ground = LunarGround.new()
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
@@ -338,38 +342,14 @@ func _along_x(parent: Node3D, r0: float, r1: float, x0: float, x1: float, mat: M
 ## CM/SM interface. Dimensions from the Apollo CSM [published, rounded].
 func _build_csm() -> Node3D:
 	var root := Node3D.new()
-	var silver := _mat(Color(0.85, 0.86, 0.88), 0.35, 0.35)
 	var white := _mat(Color(0.92, 0.92, 0.9), 0.1, 0.6)
 	var dark := _mat(Color(0.15, 0.15, 0.16), 0.5, 0.5)
 	var cm := Node3D.new()
-	root.add_child(cm)
-	_along_x(cm, 1.956, 0.4, 0.0, 3.2, silver)          # CM cone
-	_along_x(cm, 0.4, 0.35, 3.2, 3.5, dark)             # docking probe base
-	_along_x(cm, 1.97, 1.956, -0.25, 0.0, dark)         # heat-shield edge
-	_parts["cm"] = cm
 	var sm := Node3D.new()
+	root.add_child(cm)
 	root.add_child(sm)
-	_along_x(sm, 1.956, 1.956, -7.5, -0.25, silver)     # SM cylinder
-	_along_x(sm, 1.25, 0.55, -10.3, -7.5, dark)         # SPS nozzle
-	for i in 4:
-		var q := MeshInstance3D.new()
-		var b := BoxMesh.new()
-		b.size = Vector3(0.9, 0.35, 0.6)
-		q.mesh = b
-		q.material_override = white
-		var ang := i * PI / 2.0 + PI / 4.0
-		q.position = Vector3(-2.0, cos(ang) * 2.05, sin(ang) * 2.05)
-		q.rotation = Vector3(ang, 0, 0)
-		sm.add_child(q)
-	var hga := MeshInstance3D.new()
-	var d := CylinderMesh.new()
-	d.top_radius = 0.0
-	d.bottom_radius = 0.5
-	d.height = 0.3
-	hga.mesh = d
-	hga.material_override = white
-	hga.position = Vector3(-7.9, -2.9, 0)
-	sm.add_child(hga)
+	preload("res://src/presentation/csm_hull.gd").build(cm, sm)
+	_parts["cm"] = cm
 	_parts["sm"] = sm
 	var plume := _along_x(sm, 1.2, 4.0, -10.3, -22.0, _mat(Color(1.0, 0.75, 0.45, 0.45), 0.0, 1.0, 3.0))
 	plume.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -481,6 +461,13 @@ func _place_csm_from_lm(far: float, eye: Vector3 = Vector3.ZERO) -> void:
 	var rl: Array = Bus.get_value("lm.dyn.r_m", r)
 	var rel := Vector3(r[0] - rl[0], r[1] - rl[1], r[2] - rl[2])
 	var primary := str(Bus.get_value("lm.dyn.primary", "moon"))
+	# Scaling a distant craft about the eye can otherwise pull it in
+	# front of the Moon. Test the true segment before compressing it.
+	# Below the reference sphere rely on the local site terrain instead.
+	_csm_occulted = false
+	if primary == "moon" and Bus.get_value("dyn.primary", primary) == primary \
+			and Vector3(rl[0], rl[1], rl[2]).length() > Bodies.R_MOON:
+		_csm_occulted = RendezvousRadar.blocked(rl, [rel.x, rel.y, rel.z])
 	if str(Bus.get_value("dyn.primary", primary)) != primary:
 		var m := Bodies.moon_state(float(Bus.get_value("time.get_s", 0.0)))
 		rel += Vector3(m[0], m[1], m[2]) * (1.0 if primary == "earth" else -1.0)
@@ -557,7 +544,7 @@ func _process(_delta: float) -> void:
 	# From the LM near the Moon: the eye's height over the ground below it,
 	# the sphere through that ground, and the ground itself in its place.
 	var near_moon := from_lm and primary == "moon"
-	gear_stroke = Gear.drop_at(t)
+	gear_stroke = departure.eye_drop(t)
 	surface_chase = false
 	var close := false
 	var centre_h := INF
@@ -588,7 +575,10 @@ func _process(_delta: float) -> void:
 			ground_scale = 1.0
 			moon.visible = false
 		elif cabin_view:
-			ground_scale = maxf(s_moon, CABIN_GROUND_M / maxf(agl, 1.0))
+			# Keep the top of the parked stage clear of the cabin, even
+			# when the rest of the surface is drawn at reduced scale.
+			var deck := 4.2 if close and not (Bus.get_value("lm.descent_stage", {}) as Dictionary).is_empty() else 0.0
+			ground_scale = maxf(s_moon, CABIN_GROUND_M / maxf(agl - deck, 1.0))
 			# Low down, the sphere at its scale would come into the cabin.
 			if agl * s_moon < CABIN_GROUND_M:
 				moon.visible = false
@@ -614,8 +604,9 @@ func _process(_delta: float) -> void:
 	var sd := Bodies.sun_direction(t)
 	sun.basis = eci_to_cabin * Basis.looking_at(-sd, Vector3(0, 0, 1) if absf(sd.z) < 0.99 else Vector3(1, 0, 0))
 	_lighting(single or close, sd, to_earth, to_moon, cabin_view or close, limb_radius)
-	if drawn and close and Bus.get_value("lm.dyn.config", "lm") == "lm":
-		surface.update(ground, eye_at, ground_scale, sun.basis.z, solar_visibility, centre_h, gear_stroke, t)
+	departure.update_pose(ground, drawn and close, t)
+	if drawn and close:
+		surface.update(ground, eye_at, ground_scale, sun.basis.z, solar_visibility, centre_h, gear_stroke, t, departure)
 	else:
 		surface.clear(ground)
 	(lm_free.get_node("Descent") as Gear).update_pose(t, surface.pad_offsets)
@@ -653,6 +644,7 @@ func _process(_delta: float) -> void:
 	# The LM flying free, or at transposition and docking still on the
 	# S-IVB.
 	var dock := str(Bus.get_value("dock.state", ""))
+	preload("res://src/presentation/csm_hull.gd").configure(_parts["cm"], _parts["sm"], cfg, dock)
 	lm_free.visible = dock in ["free", "tde"]
 	lm_free.get_node("SIVB").visible = dock == "tde"
 	if from_lm:
@@ -666,6 +658,7 @@ func _process(_delta: float) -> void:
 		lm_free.transform = Transform3D(body, Vector3.ZERO) * _lm_docked(lm_cfg).affine_inverse()
 	elif lm_free.visible:
 		_place_lm_free(q)
+	Departure.engine(lm_free, t)
 	var launch := cfg == "saturn_v"
 	_parts["sivb"].visible = cfg == "stack" or launch
 	var attached: Array = Bus.get_value("lv.attached", [false, false, false])
@@ -688,7 +681,7 @@ func _process(_delta: float) -> void:
 	# Camera, in body axes too, so only the crew's own look turns it.
 	if cabin_view:
 		# Inside Eagle: its cabin in place of its model, the rig's camera.
-		csm.visible = true
+		csm.visible = not _csm_occulted
 		lm_free.visible = false
 	elif from_lm:
 		_lm_camera(body)
@@ -725,7 +718,7 @@ func _process(_delta: float) -> void:
 ## The camera from the LM: its forward windows, or, above
 ## CHASE_MIN_ALT_M, the chase view around it.
 func _lm_camera(body: Basis) -> void:
-	csm.visible = true
+	csm.visible = not _csm_occulted
 	var up := body * Vector3(1, 0, 0)
 	var fwd := body * Vector3(0, 0, 1)
 	if surface_chase:
@@ -738,14 +731,34 @@ func _lm_camera(body: Basis) -> void:
 			ahead = up.slide(zenith).normalized()
 		var elevation := clampf(chase_pitch, -0.10, 1.35)
 		var offset := ahead.rotated(zenith, chase_yaw) * cos(elevation) + zenith * sin(elevation)
-		camera.transform = Transform3D(Basis.IDENTITY, offset * 11.8).looking_at(Vector3.ZERO, zenith)
+		var focus := Vector3.ZERO
+		var distance := 11.8
+		if departure.visible:
+			# The render origin jumps up to the ascent-stage centre of
+			# mass at staging. Stay on the same point until actual liftoff,
+			# then ease back to show the increasing gap between the stages.
+			var arm := Docking.lm_port_m("lm") - Docking.lm_port_m("lm_ascent")
+			var rise := maxf(0.0, -departure.position.dot(zenith) - arm)
+			var wide := 1.0 - smoothstep(14.0, 46.0, rise)
+			focus = (departure.position * 0.5 - up * (arm * 0.5)) * wide
+			distance += minf(22.0, rise * 0.90)
+		camera.transform = Transform3D(Basis.IDENTITY, focus + offset * distance).looking_at(focus, zenith)
 		camera.near = NEAR
 		return
 	if view_mode == 1 and float(Bus.get_value("lm.dyn.alt_m", 0.0)) >= CHASE_MIN_ALT_M:
 		var around := Basis(Vector3(1, 0, 0), chase_yaw) * Basis(Vector3(0, 1, 0), chase_pitch)
 		var off := body * (around * Vector3(0, 0, -1))
-		camera.transform = Transform3D(Basis.IDENTITY, off * CHASE_DIST) \
-			.looking_at(Vector3.ZERO, up)
+		# Both vehicles fit once the commander turns for docking. Move
+		# smoothly back to the normal orbital camera outside braking range.
+		# Columbia spans -10.3 to +3.5 m from its CM/SM joint. Its
+		# bounding radius is about 4 m larger than the ascent stage's.
+		var centre := csm.transform * Vector3(-3.4, 0, 0)
+		var weight := 0.0
+		if Bus.get_value("lm.dyn.config", "lm") == "lm_ascent":
+			weight = 1.0 - smoothstep(45.0, 90.0, centre.length())
+		var focus := centre.normalized() * (0.5 * centre.length() + 2.0) * weight
+		var distance := lerpf(CHASE_DIST, 11.5 + centre.length(), weight)
+		camera.transform = Transform3D(Basis.IDENTITY, focus + off * distance).looking_at(focus, up)
 		return
 	# Out of the forward windows, from the centre of mass, with free head
 	# turn.

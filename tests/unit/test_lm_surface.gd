@@ -64,6 +64,35 @@ func test_saved_impact_replays_the_same_decay_with_the_engine_off() -> void:
 	assert_eq(terrain._material.get_shader_parameter("lm_plume"), Vector4.ZERO)
 
 
+func test_liftoff_separates_shadows_and_leaves_the_dust_at_the_site() -> void:
+	var terrain := LunarGround.new()
+	add_child_autofree(terrain)
+	var stage := Surface.Departure.new()
+	add_child_autofree(stage)
+	stage.show()
+	var fx := Surface.new()
+	var arm := Docking.lm_port_m("lm") - Docking.lm_port_m("lm_ascent")
+	var axes := Frames.LM_BODY_TO_GODOT
+	stage.grid_origin = Vector3(3.6, 0.0, 0.0)
+	Bus.set_value("lm.dyn.config", "lm_ascent")
+	Bus.set_value("lm.aps.thrust_n", SpacecraftData.section("aps")["thrust_n"])
+	for rise: float in [0.0, 4.0, 21.0]:
+		var centre := stage.grid_origin + Vector3.RIGHT * (arm + rise)
+		terrain.transform = Transform3D(axes, -(axes * centre))
+		fx.update(terrain, Vector3.ZERO, 1.0, axes.x, 0.8, centre.x, 0.0, 5.0, stage)
+		var mat := terrain._material
+		assert_true(mat.get_shader_parameter("lm_staged"))
+		assert_eq(mat.get_shader_parameter("lm_parked"), stage.grid_origin)
+		assert_almost_eq(mat.get_shader_parameter("lm_centre"), stage.grid_origin + Vector3.RIGHT * rise, Vector3.ONE * 0.001)
+		for channel in ["lm_light", "lm_parked_light"]:
+			var light: Vector4 = mat.get_shader_parameter(channel)
+			assert_almost_eq(light.w, 0.8, 0.0001)
+		assert_eq(fx.dust > 0.0, rise < 20.0)
+	fx.clear(terrain)
+	assert_false(terrain._material.get_shader_parameter("lm_staged"))
+	assert_eq(terrain._material.get_shader_parameter("lm_parked_light"), Vector4.ZERO)
+
+
 func test_close_chase_uses_full_scale_and_staging_clears_effects() -> void:
 	var view := View.new()
 	add_child_autofree(view)

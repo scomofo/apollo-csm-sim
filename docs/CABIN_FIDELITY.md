@@ -480,7 +480,7 @@ Start **Lunar surface** for a daylight inspection. On desktop, use **C**
 to cycle to chase view and right-drag around Eagle. Below 300 m the
 camera orbits 11.8 m from the centre of mass. Look for the four
 telescoping legs, three folded probes, ladder, porch and descent engine.
-On ascent the descent stage disappears when the simulator drops it.
+On liftoff the legs and descent engine stay at the landing site.
 
 ![A sheet of dust under Eagle at probe contact, before touchdown](images/eagle_probe.png)
 
@@ -532,6 +532,87 @@ godot --path . --disable-render-loop --fixed-fps 60 --resolution 1600x900 \
 Add `--movie` after the output path for a sequence of 91 PNGs from probe
 contact at 25 frames per second. Each frame advances two physics ticks.
 Use a separate directory for the sequence.
+
+### Ascent and rendezvous
+
+![Eagle lifting clear of its descent stage at Tranquility Base](images/eagle_liftoff.png)
+
+In **Lunar ascent**, follow the P12 checklist. Press **C** to cycle to
+chase view. At staging the landing gear stays on the Moon. The camera
+pulls back as the ascent engine lifts the cabin away. Watch the two
+shadows separate. In this flight the first thrust came 4.72 seconds
+after staging. The image shows Eagle 1.70 seconds into the burn.
+
+The save retains the stage's Moon-fixed position, attitude and touchdown
+data. It draws on the close terrain grid within 600 m of the site.
+An airborne abort or an older save without the pose leaves no landmark.
+Exhaust, dust and shadows are visual approximations.
+
+![Rendezvous radar tracking Columbia before the CSI burn](images/eagle_radar.png)
+
+After staging the landing instruments at both stations show rendezvous
+radar data. The example above reads 163.0 nmi with range decreasing at
+107 ft/s. The tapes use feet below 10,000 ft. A negative rate means the
+vehicles are closing. Watch signal strength, shaft and trunnion angles
+during acquisition. Loss of valid tracking blanks the range and rate.
+Radar noise and delay can be significant at close range.
+
+![Columbia in the commander's forward window at stationkeeping](images/eagle_acquisition.png)
+
+At stationkeeping, use **L** to fly Eagle if necessary. Select the
+**CDR** cabin. **B** aims once at Columbia at 5× if its bearing passes
+through that window. The Moon can block the view. Shift-scroll changes
+magnification. **B**, **Z** or **Esc** returns to the previous view.
+The spacecraft continues to drift with its actual relative motion.
+
+![Columbia's raised target in the overhead sight at a one-metre gap](images/eagle_docking.png)
+
+Once Eagle turns its docking axis toward Columbia, the radar may lose
+track. Within 2 nmi, press **U** to look through the overhead alignment
+sight at 1.85×. In a headset, move about 16 cm inboard and 12 cm aft
+of the commander's design eye and look up along Eagle's +X axis.
+Use the panel light control to set the brightness of the 2.5° and 5°
+rings. Centre the small raised target on Columbia's cone. The docking
+probe itself sits well above the crosshair when correctly indexed.
+Roll changes where the target falls in the window. The sight leaves
+all vehicle control to the crew.
+
+Inside 100 m, a training display shows axial gap, closing speed and
+alignment from the simulated ports. Here **positive** speed means
+closing. Check for offset, drift, rotation and excessive speed before
+contact. **Authentic** hides this display. The sight mounting, target
+geometry, tape scales and automatic selection are simulator estimates.
+Capture still mates the vehicles immediately and replaces the probe
+with the tunnel collar.
+
+#### Replay a flight
+
+The [test crew](../tools/rendezvous_flight.gd) flies from the Apollo 11
+ascent start through the coelliptic burns and docking. In an imported
+Godot 4.4.1 checkout, record 20 simulator saves and `flight.json`,
+then run the [camera review](../tools/rendezvous_review.gd) with a display.
+
+```sh
+APOLLO_REVIEW_DIR=/tmp/eagle19 godot --headless --path . \
+  -s addons/gut/gut_cmdln.gd -gdir= -gtest=res://tools/rendezvous_flight.gd -gexit
+godot --path . --disable-render-loop --fixed-fps 60 --resolution 1600x900 \
+  --rendering-driver opengl3 --rendering-method gl_compatibility \
+  --audio-driver Dummy tools/rendezvous_review.tscn -- \
+  --saves=/tmp/eagle19 --out-dir=/tmp/views19
+```
+
+Add `--only=clear,csi,station,probe` to render just the four moments
+above. Use a separate output directory for each movie option.
+
+- `--movie` renders 126 frames from ignition at 25 frames per second.
+- `--movie=approach` resumes the flight at `final`, flies the last four
+  metres and checks capture. It takes five frames per second of coast
+  between hand-controller corrections. Play at 25 fps for about 5× speed.
+
+In `flight.json`, `range_m` is distance between ports and `closing_mps`
+is the approach component along Columbia's axis. Read `contact` for
+the actual instant of capture. Radar measurements require `radar_lock`.
+Each save resumes under player control.
 
 ## Repeat the comparison
 

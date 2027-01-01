@@ -3,7 +3,9 @@
 ## scroll pushes it up or down. Shift-scroll magnifies the view. Z inspects a
 ## pointed control, or the current look direction, and Z/Esc returns to the
 ## original view. After landing, U leans back to look for Earth through
-## Eagle's overhead window. The "recenter" action (Home) resets the view.
+## Eagle's overhead window. During the rendezvous B sights Columbia
+## ahead and U looks through the overhead alignment sight at close range.
+## The "recenter" action (Home) resets the view.
 ## This desktop camera's FOV never changes the XR rig.
 ## Adapted from gemini-capsule at 40e449c (README.md lists the port). Its
 ## keyboard head movement is left out: W/A/S/D/Q/E fly the rotation
@@ -17,6 +19,7 @@ const NORMAL_FOV := 90.0
 const MIN_FOV := 12.0
 const INSPECTION_ZOOM := 2.5
 const WHEEL_ZOOM_STEP := 1.2
+const Sight := preload("res://src/cabin/lm_docking_sight.gd")
 const EarthSightline := preload("res://src/presentation/earth_sightline.gd")
 
 @export var look_sensitivity: float = 0.002
@@ -27,7 +30,9 @@ const EarthSightline := preload("res://src/presentation/earth_sightline.gd")
 ## Seated-height calibration, metres above the design eye (same as the XR rig).
 var height_offset := 0.0
 var earth: MeshInstance3D
-var _earth_view := false
+var columbia: Node3D
+enum Inspection { NONE, EARTH, DOCKING, FORWARD }
+var _sighting := Inspection.NONE
 var _yaw := 0.0
 var _pitch := 0.0
 var _captured := false
@@ -45,7 +50,7 @@ func _ready() -> void:
 
 func recenter() -> void:
 	_inspecting = false
-	_earth_view = false
+	_sighting = Inspection.NONE
 	_yaw = 0.0
 	_pitch = 0.0
 	_camera.position = Vector3(0, height_offset, 0)
@@ -96,20 +101,72 @@ func reset_zoom() -> void:
 	set_zoom_factor(1.0)
 
 
-func _earth_cabin() -> LmCabin:
-	if not is_inside_tree() or not is_instance_valid(earth) or not earth.is_visible_in_tree():
+func _commander() -> LmCabin:
+	if not is_inside_tree() or not get_parent():
 		return null
 	var cabin := get_parent().get_parent() as LmCabin
-	if cabin == null or cabin.seat != "CDR" or not cabin.is_visible_in_tree() \
-			or not Bus.get_value("lm.dyn.landed", false) or Bus.get_value("lm.dyn.primary", "") != "moon":
+	if cabin == null or cabin.seat != "CDR" or not cabin.is_visible_in_tree():
 		return null
 	return cabin
 
 
+func _earth_cabin() -> LmCabin:
+	if not is_instance_valid(earth) or not earth.is_visible_in_tree() \
+			or not Bus.get_value("lm.dyn.landed", false) or Bus.get_value("lm.dyn.primary", "") != "moon":
+		return null
+	return _commander()
+
+
 func _process(_delta: float) -> void:
-	# Changing station, vehicle, view or lifting off ends the temporary lean.
-	if _earth_view and _earth_cabin() == null:
-		end_inspection()
+	# The player remains in charge after a single sighting. A change
+	# of seat, vehicle or phase restores the saved desktop eye.
+	match _sighting:
+		Inspection.EARTH:
+			if _earth_cabin() == null:
+				end_inspection()
+		Inspection.DOCKING:
+			if _commander() == null or not Sight.installed():
+				end_inspection()
+		Inspection.FORWARD:
+			if _commander() == null or Bus.get_value("dock.state", "") != "free":
+				end_inspection()
+
+
+## Look up the fixed instrument axis, including when the target is off it.
+func inspect_docking(zoom := 1.85) -> bool:
+	var cabin := _commander()
+	if cabin == null or not Sight.installed():
+		return false
+	_begin_inspection()
+	_sighting = Inspection.DOCKING
+	_camera.global_position = cabin.to_global(Sight.EYE)
+	_yaw = 0.0
+	_look_along(Vector3.UP)
+	set_zoom_factor(zoom)
+	return true
+
+
+## Acquire Columbia only if its actual bearing clears the forward
+## aperture. No steering, moving the target or tracking after acquisition.
+func inspect_columbia(zoom := 5.0) -> bool:
+	var cabin := _commander()
+	if cabin == null or not is_instance_valid(columbia) or not columbia.is_visible_in_tree() \
+			or Bus.get_value("dock.state", "") != "free" or Bus.get_value("lm.dyn.landed", false):
+		return false
+	var eye := LmCabin.EYE_CDR + Vector3.RIGHT * height_offset
+	var target := cabin.to_local(columbia.global_position)
+	var ray := target - eye
+	if target.z <= LmCabin.FRONT_Z:
+		return false
+	var at := eye + ray * ((LmCabin.FRONT_Z - eye.z) / ray.z)
+	if not Geometry2D.is_point_in_polygon(Vector2(at.y, at.x), PackedVector2Array(LmCabin.WINDOWS.CommanderWindow)):
+		return false
+	_begin_inspection()
+	_sighting = Inspection.FORWARD
+	_camera.global_position = cabin.to_global(eye)
+	_look_along(LmCabin.FACE_BASIS.transposed() * ray)
+	set_zoom_factor(zoom)
+	return true
 
 
 ## Take one sighting. Subsequent mouse look and zoom remain in the player's hands.
@@ -121,7 +178,7 @@ func inspect_earth(zoom := 1.7) -> bool:
 	if not eye.is_finite():
 		return false
 	_begin_inspection()
-	_earth_view = true
+	_sighting = Inspection.EARTH
 	_camera.global_position = cabin.to_global(eye)
 	_look_along(to_local(earth.global_position) - _camera.position)
 	set_zoom_factor(zoom)
@@ -136,7 +193,7 @@ func focus_control(control: Node3D) -> bool:
 		return false
 	var touch := control.get_node_or_null("Touch") as Node3D
 	var target := touch.global_position if touch else control.global_position
-	if _earth_view:
+	if _sighting != Inspection.NONE:
 		end_inspection()
 	var direction := to_local(target) - _camera.position
 	if direction.length_squared() < 0.000001:
@@ -163,7 +220,7 @@ func end_inspection() -> void:
 	_yaw = _saved_yaw
 	_pitch = _saved_pitch
 	_inspecting = false
-	_earth_view = false
+	_sighting = Inspection.NONE
 	_publish_inspection()
 
 
@@ -231,9 +288,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		if get_viewport().gui_get_focus_owner():
 			return
 		if code == KEY_U and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:
-			if _earth_view:
+			if _sighting in [Inspection.EARTH, Inspection.DOCKING]:
 				end_inspection()
-			elif not inspect_earth():
+			elif not inspect_earth() and not inspect_docking():
+				return
+			get_viewport().set_input_as_handled()
+		elif code == KEY_B and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:
+			if _sighting == Inspection.FORWARD:
+				end_inspection()
+			elif not inspect_columbia():
 				return
 			get_viewport().set_input_as_handled()
 		elif code == KEY_Z and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:

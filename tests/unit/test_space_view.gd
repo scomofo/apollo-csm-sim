@@ -349,6 +349,39 @@ func test_from_the_lm_the_world_turns_with_it_and_the_csm_is_where_it_flies() ->
 	assert_true(view.camera.global_transform.is_equal_approx(cam), "below 40 km, the window view")
 
 
+func test_staged_chase_frames_the_sps_bell_and_lm_through_the_approach() -> void:
+	Bus.set_value("dock.state", "free")
+	Bus.set_value("lm.dyn.config", "lm_ascent")
+	Bus.set_value("lm.dyn.primary", "earth")
+	Bus.set_value("lm.dyn.alt_m", 185000.0)
+	Bus.set_value("lm.dyn.v_mps", [0.0, V, 0.0])
+	Bus.set_value("lm.dyn.att_q", Docking.LM_IN_CSM)
+	view.vehicle = "lm"
+	view.view_mode = 1
+	view.chase_yaw = -0.88
+	view.chase_pitch = 0.05
+	for gap in [10.0, 4.0, 1.0, 0.2]:
+		Bus.set_value("lm.dyn.r_m", [R + 7.0 + gap, 0.0, 0.0])
+		_render(Quaternion.IDENTITY)
+		for end in [view.csm.transform * Vector3(-10.3, 1.25, 0), Vector3.DOWN * 2.5]:
+			assert_true(view.camera.is_position_in_frustum(end), "full span at gap %s" % gap)
+
+
+func test_lunar_occultation_is_checked_before_compressing_columbias_distance() -> void:
+	var r := Bodies.R_MOON + 110000.0
+	Bus.set_value("dyn.primary", "moon")
+	Bus.set_value("lm.dyn.primary", "moon")
+	Bus.set_value("lm.dyn.r_m", [r, 0.0, 0.0])
+	Bus.set_value("dyn.r_m", [-r, 0.0, 0.0])
+	view._place_csm_from_lm(100.0)
+	view._lm_camera(Basis.IDENTITY)
+	assert_false(view.csm.visible)
+	Bus.set_value("dyn.r_m", [r, 350000.0, 0.0])
+	view._place_csm_from_lm(100.0)
+	view._lm_camera(Basis.IDENTITY)
+	assert_true(view.csm.visible)
+
+
 func test_from_eagle_on_the_moon_the_ground_takes_the_spheres_place() -> void:
 	# Eagle on its gear at Tranquility Base, below the reference sphere,
 	# facing north; Columbia straight overhead.

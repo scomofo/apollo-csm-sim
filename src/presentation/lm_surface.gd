@@ -6,8 +6,7 @@ const Gear := preload("res://src/presentation/lm_gear.gd")
 const LIMIT_M := 300.0
 const DUST_M := 45.0
 const TRAIL_S := 0.85
-## Additional reach for slopes up to about eight degrees, independent of crush.
-const SLOPE_FIT_M := 0.60
+const Departure := preload("res://src/presentation/lm_departure.gd")
 var pad_offsets := Vector4.ZERO
 var dust := 0.0
 var shadow := 0.0
@@ -30,6 +29,8 @@ func clear(ground: LunarGround) -> void:
 	if _enabled:
 		ground.set_effect("lm_light", Vector4.ZERO)
 		ground.set_effect("lm_plume", Vector4.ZERO)
+		ground.set_effect("lm_staged", false)
+		ground.set_effect("lm_parked_light", Vector4.ZERO)
 		_enabled = false
 	shadow = 0.0
 	dust = 0.0
@@ -37,7 +38,7 @@ func clear(ground: LunarGround) -> void:
 
 
 func update(ground: LunarGround, eye: Vector3, scale: float, sun: Vector3,
-		fraction: float, height: float, stroke: float, t: float) -> void:
+		fraction: float, height: float, stroke: float, t: float, parked: Departure = null) -> void:
 	_enabled = true
 	# Ground.place scales about the eye, not the centre of mass.
 	origin = ground.transform.affine_inverse() * (eye * (1.0 - scale))
@@ -59,18 +60,33 @@ func update(ground: LunarGround, eye: Vector3, scale: float, sun: Vector3,
 	var pad_up := Vector3.RIGHT
 	if up.x > 0.99 and (landed or Bus.get_value("lm.contact_light", false)):
 		pad_up = up
-	pad_offsets = Vector4.ZERO
-	if ground.has_grid() and pad_up.x > 0.99 and (landed or clearance < 1.5):
-		# The flight model uses one sample under the centre. Conform the
-		# visible legs to relief across the 8.5 m span on final approach.
-		var fit := 1.0 if landed else 1.0 - smoothstep(0.0, 1.5, clearance)
-		for i in 4:
-			var tip := Vector3.BACK.rotated(Vector3.RIGHT, i * PI * 0.5) * Gear.RADIUS
-			tip.x = (stroke - Dynamics.lm_cm_height("lm") - tip.dot(pad_up)) / pad_up.x
-			var local := origin + body_from_grid.transposed() * tip
-			var soil := ground.soil_height(Vector2(local.y, local.z))
-			var gap := soil - local.x + (0.0 if landed else clearance)
-			pad_offsets[i] = fit * clampf(gap, -SLOPE_FIT_M, SLOPE_FIT_M)
+	var staged: bool = Bus.get_value("lm.dyn.config", "lm") == "lm_ascent"
+	var parked_light := Vector4.ZERO
+	if staged:
+		# The hull geometry is referenced to the combined vehicle. Shift
+		# its projected shadow by the same arm as SpaceView's ascent mesh.
+		var arm := Docking.lm_port_m("lm") - Docking.lm_port_m("lm_ascent")
+		origin -= body_from_grid.transposed() * (Vector3.RIGHT * arm)
+		dust = 0.0
+		pad_offsets = Vector4.ZERO
+		if parked != null and parked.visible:
+			var turn := parked.body_from_grid * body_from_grid.transposed()
+			var ray := turn * light
+			parked_light = Vector4(ray.x, ray.y, ray.z, shadow)
+			ground.set_effect("lm_parked", parked.grid_origin)
+			ground.set_effect("lm_parked_axes", parked.body_from_grid)
+			pad_up = parked.pad_up
+			pad_offsets = parked.pad_offsets
+			stroke = parked.stroke_m
+			# The descent stage shields the soil on launch. A smaller
+			# sheet appears around its edge and falls away as Eagle climbs.
+			var power := float(Bus.get_value("lm.aps.thrust_n", 0.0)) / float(SpacecraftData.section("aps")["thrust_n"])
+			clearance = origin.distance_to(parked.grid_origin)
+			dust = 0.52 * clampf(power, 0.0, 1.0) * (1.0 - smoothstep(1.0, 20.0, clearance))
+	else:
+		pad_offsets = Gear.soil_offsets(ground, origin, body_from_grid, pad_up, stroke, 0.0 if landed else clearance)
+	ground.set_effect("lm_staged", staged)
+	ground.set_effect("lm_parked_light", parked_light)
 	ground.set_effect("lm_pad_offsets", pad_offsets)
 	ground.set_effect("lm_pad_up", pad_up)
 	ground.set_effect("lm_centre", origin)

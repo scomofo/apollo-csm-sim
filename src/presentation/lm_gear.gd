@@ -12,6 +12,8 @@ const BRACE_PIN := Vector3(-1.48, 0, 2.07)
 const JOINT_M := 0.195
 const PROBE_PIVOT_M := 0.11
 const STROKE_M := 0.36
+## Extra reach to follow slopes of about eight degrees, separate from crush.
+const SLOPE_FIT_M := 0.60
 const GOLD := Color("d29741")
 const FOIL := Color("f2ca72")
 const BRONZE := Color("704224")
@@ -91,16 +93,38 @@ func update_pose(t: float, offsets := Vector4.ZERO) -> float:
 			# A tipped vehicle is outside the simulator's level-gear model.
 			if vertical.x > 0.99:
 				up = vertical
+	set_pose(up, drop, clearance, offsets)
+	return drop
+
+
+## Both the flying LM and the spent stage have one pad sample per leg.
+## All quantities are in grid or vehicle metres, before rendering scales.
+static func soil_offsets(ground: LunarGround, origin: Vector3, body_from_grid: Basis,
+		pad_up: Vector3, stroke: float, clearance: float) -> Vector4:
+	var offsets := Vector4.ZERO
+	if not ground.has_grid() or clearance >= 1.5 or pad_up.x <= 0.99:
+		return offsets
+	var fit := 1.0 - smoothstep(0.0, 1.5, clearance)
+	for i in 4:
+		var tip := Vector3.BACK.rotated(Vector3.RIGHT, i * PI * 0.5) * RADIUS
+		tip.x = (stroke - Dynamics.lm_cm_height("lm") - tip.dot(pad_up)) / pad_up.x
+		var local := origin + body_from_grid.transposed() * tip
+		var gap := ground.soil_height(Vector2(local.y, local.z)) - local.x + clearance
+		offsets[i] = fit * clampf(gap, -SLOPE_FIT_M, SLOPE_FIT_M)
+	return offsets
+
+
+func set_pose(up: Vector3, drop: float, clearance: float, offsets: Vector4) -> void:
+	_legs.show()
 	if _previous_drop == drop and _previous_clearance == clearance and _previous_up.is_equal_approx(up) \
 			and _previous_offsets.is_equal_approx(offsets):
-		return drop
+		return
 	_previous_drop = drop
 	_previous_offsets = offsets
 	_previous_clearance = clearance
 	_previous_up = up
 	for leg: Node3D in _legs.get_children():
 		_pose(leg, leg.basis.transposed() * up, drop + offsets[leg.get_index()], clearance)
-	return drop
 
 
 ## Basis for the primary strut and the folding V brace, between pins

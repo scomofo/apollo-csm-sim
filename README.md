@@ -350,7 +350,8 @@ event, rather than at a GET.
 | `[` `]`, P | Time rate slower/faster (1× to 10,000×), pause |
 | C | Window, chase or cabin view (Columbia's or Eagle's) |
 | Right-drag | Look around (window and chase views) |
-| U | At Eagle's landed commander station, lean to the overhead window for Earth. Shift-scroll magnifies. U, Z or Esc returns. |
+| U | At Eagle's commander station, look up at Earth when landed or through the docking sight within 2 nmi of Columbia after ascent. Shift-scroll magnifies. U, Z or Esc returns. |
+| B | At Eagle's commander station in flight, look at Columbia at 5× if it is visible through the forward window. B, Z or Esc returns. See the [ascent and rendezvous guide](docs/CABIN_FIDELITY.md#ascent-and-rendezvous). |
 | In the cabin view: click, scroll | Work the control under the cursor: a click cycles a switch or presses a key, scrolling moves a switch up or down |
 | In the cabin view: right-click, Z, Home | Mouse look on and off; inspect the control under the cursor; recentre |
 | In the cabin view: M | Wrist menu: PAD requests, time rate, pause, recentre, eye height, seat (the couches, and the lower equipment bay with the optics), checklist, comfort aids, the sound's level, and FLIGHT, the flight menu |
@@ -1968,9 +1969,10 @@ ones:
 - **The LM.** Its systems power up as it undocks. Docked, it is dark,
   and the CSM flies the stack, until its crew powers it up (LM PWR), as
   Apollo 13's did. The crew's throttle-up in DOI is the
-  LGC's. The descent engine has no gimbal trim, and staging leaves the
-  descent stage behind, no longer simulated. The ascent engine fires only
-  after staging (no fire-in-the-hole abort).
+  LGC's. The descent engine has no gimbal trim. A descent stage left on
+  the Moon stays at the landing site. One dropped in flight is no longer
+  tracked. The ascent engine fires only after staging (no fire-in-the-hole
+  abort).
 - **Eagle's aborts.** Luminary's cubic in the descent's time to go for
   the insertion velocity (ABTCOF) is erasable and not at hand: the LGC
   solves instead for the apolune the cubic was fitted to give, on a
@@ -2001,16 +2003,14 @@ ones:
   scale. The close chase camera uses full-scale terrain. The exterior,
   small craters, rocks, shadows, dust and gear movement are estimates.
   The original height maps still determine landing and radar returns.
-- **Eagle's cabin.** It is a blockout, like the CM's: the shell and the
-  stations follow the LM in outline, and every panel position is
-  estimated. The panels carry only the controls and displays the
-  simulator models. LGC MODE stands in for the PGNS mode control, ABORT,
-  ABORT STAGE and ENGINE STOP are momentary, and a number stands in for each
-  tape meter. The LPD's scale is for the commander's design eye. Seen
-  from the cabin, the ground is drawn about the eye, at a scale that
-  keeps it below the floor, and Columbia no nearer than 2.8 m. Eagle
-  casts no shadow on the ground, and the descent stage can't be seen
-  from inside.
+- **Eagle's cabin.** The stations, window frames, sight and panel
+  positions are estimates. LGC MODE stands in for the PGNS mode control.
+  ABORT, ABORT STAGE and ENGINE STOP are momentary. The LPD scale assumes
+  the commander's design eye. Both landing instruments switch to radar
+  range and range rate for rendezvous. The overhead sight uses Columbia's
+  raised target. Authentic mode hides the optional docking readout.
+  The ground and nearby shadows share a local grid. Distant objects
+  are scaled about the eye to preserve their apparent size.
 - **The LM's start phases.** Columbia drifts in CMC MODE FREE while
   Eagle flies. The start phases fly DOI as the RTCC models P40's burn,
   and set Eagle down on the site at the time DOI planned for. They leave

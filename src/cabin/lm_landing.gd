@@ -1,11 +1,12 @@
-## A matched pair of estimated landing instrument cases on the centre
-## bridge. Each has two independently suspended velocity pointers, with
+## A matched pair of estimated landing and rendezvous instrument cases on the centre
+## bridge. Each has two independently suspended pointers, with
 ## one shared scale texture for the two crew and both eyes.
 extends RefCounted
 
 const Hardware := preload("res://scenes/controls/cm_hardware.gd")
 const Face := preload("res://src/cabin/lm_landing_face.gd")
 const Feed := preload("res://src/cabin/lm_landing_data.gd")
+const Rendezvous := preload("res://src/cabin/lm_rendezvous_data.gd")
 const INK := [Color.BLACK, Color("ce8447"), Color("f9d5a2"), Color("fff2d6")]
 var face := Face.new()
 var viewport := SubViewport.new()
@@ -95,7 +96,8 @@ func _housing() -> Node3D:
 
 
 func refresh() -> void:
-	var data := Feed.read()
+	var rr := Rendezvous.selected()
+	var data := Rendezvous.read() if rr else Feed.read()
 	var level := clampi(int(Bus.get_value("ctl.lm.lights.panel", 2)), 0, 3)
 	var gain := smoothstep(20, 28, float(Bus.get_value("lm.eps.bus_v", 0.0))) if data.powered else 0.0
 	var ink: Color = INK[level] * gain
@@ -106,18 +108,22 @@ func refresh() -> void:
 	if face.data == data:
 		return
 	face.data = data
-	face.span = Face.cross_range(data.fwd_fps, data.right_fps)
+	# Both instruments use the same angular sense as the crew's SLEW
+	# switches. Increasing shaft is up and increasing trunnion is left.
+	var up: float = data.shaft_deg if rr else data.fwd_fps
+	var right: float = -data.trunnion_deg if rr else data.right_fps
+	face.span = Face.angle_range(up, right) if rr else Face.cross_range(up, right)
 	face.queue_redraw()
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	for i in _blades.size():
 		var blade := _blades[i]
-		blade.visible = data.vel_good
+		blade.visible = data.cdu if rr else data.vel_good
 		if blade.visible:
 			var vertical := i % 2 == 1
-			var speed: float = data.right_fps if vertical else data.fwd_fps
-			var pos := clampf(speed / face.span, -1.0, 1.0) * Face.TRAVEL
+			var reading := right if vertical else up
+			var pos := clampf(reading / face.span, -1.0, 1.0) * Face.TRAVEL
 			blade.position = Vector3(42 + (pos if vertical else 0.0), 12 + (0.0 if vertical else pos),
 				2.0 if vertical else 1.25) * 0.001
-	_designator.visible = data.lpd_valid and data.lpd_deg >= 0 and data.lpd_deg <= LmCabin.LPD_MAX_DEG
+	_designator.visible = not rr and data.lpd_valid and data.lpd_deg >= 0 and data.lpd_deg <= LmCabin.LPD_MAX_DEG
 	if _designator.visible:
 		_designator.position = LmCabin.lpd_inner(data.lpd_deg) - Vector3.UP * 0.019

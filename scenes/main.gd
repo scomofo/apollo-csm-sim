@@ -540,6 +540,7 @@ func _place_rig() -> void:
 		rig = DESKTOP_RIG.instantiate()
 		rig.set("click_range", CmCabin.CLICK_RANGE)
 		rig.set("earth", view.earth)
+		rig.set("columbia", view.csm)
 	# Both cameras reach past the Earth and Moon, drawn RENDER_DIST away.
 	var cam: Camera3D = rig.get_node("XRCamera3D") if xr else rig.get_node("Camera3D")
 	cam.near = 0.05

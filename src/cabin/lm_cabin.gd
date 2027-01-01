@@ -96,6 +96,7 @@ const WALL_STEP_DEG := 2.0
 
 ## The LPD's marks: degrees -> the mark's node.
 var lpd_marks: Dictionary = {}
+var sight := preload("res://src/cabin/lm_docking_sight.gd").new()
 var landing := preload("res://src/cabin/lm_landing.gd").new()
 var _lighting := preload("res://src/cabin/lm_lighting.gd").new()
 
@@ -109,6 +110,7 @@ func _init() -> void:
 	_build_panels()
 	_build_lpd()
 	landing.build(self)
+	add_child(sight)
 	_build_lights()
 	_build_anchor()
 	place("lm")
@@ -161,6 +163,7 @@ func _process(_delta: float) -> void:
 	place(str(Bus.get_value("lm.dyn.config", "lm")))
 	if is_visible_in_tree():
 		landing.refresh()
+		sight.refresh()
 
 
 ## Put the cabin where it is from the centre of mass of the LM in

@@ -405,8 +405,10 @@ Slice 3b gives the LM its own systems:
   60 % (`dps.gd`), the ascent engine (`aps.gd`), and the RCS, two
   systems of 100 lbf jets (`lm_rcs.gd`). They fire only while the LM
   flies free. The LM's mass, docked or free, follows its own tanks.
-  STAGE leaves the descent stage behind, and the docking port stays
-  where it was.
+  STAGE keeps the docking port in place. Surface staging saves the
+  descent stage's Moon-fixed pose and touchdown stroke for the
+  [ascent and rendezvous views](CABIN_FIDELITY.md#ascent-and-rendezvous).
+  Airborne staging leaves no surface landmark.
 - **DOI.** `Rtcc.plan_doi()` sizes a retrograde burn on the descent
   engine to put the next pericynthion at 50,000 ft, flying the throttle
   schedule the LGC flies: 10 % for 15 s, then 40 %, as Apollo 11 did.

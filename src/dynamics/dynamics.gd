@@ -62,7 +62,8 @@
 ##         dock.range_rate_mps, dock.rel_pos, dock.rel_vel (the LM's port
 ##         relative to the CSM's, CSM body axes), dock.misalign_deg,
 ##         dock.contact (the last contact, Docking.contact()),
-##         lm.contact_light, lm.touchdown (Vehicle's), sys.coast_ok
+##         lm.contact_light, lm.touchdown (Vehicle's), lm.descent_stage
+##         (the spent descent stage's Moon-fixed pose), sys.coast_ok
 class_name Dynamics
 extends Node
 
@@ -122,6 +123,9 @@ var last_torque: Vector3 = Vector3.ZERO
 var lm: Vehicle = null
 ## The docked LM's configuration: "lm", or "lm_ascent" once staged.
 var lm_config: String = "lm"
+## A stationary landmark, separate from the free LM. Its pose is that
+## of the combined vehicle just before its centre of mass changed.
+var descent_stage: Dictionary = {}
 ## The probe tip's height above the drogue, and its offset across it, at
 ## the last step: a contact is where the height crosses zero.
 var _last_axial: float = 0.0
@@ -145,6 +149,7 @@ func initialize(primary: String, get_s: float, pos: Vector3, vel: Vector3, cfg: 
 	config = cfg
 	lm = null
 	lm_config = "lm"
+	descent_stage = {}
 	landed = false
 	bank = 0.0
 	bank_rate = 0.0
@@ -545,7 +550,8 @@ func _check_surface() -> void:
 
 ## Stage the free LM: the ascent stage flies on from where its centre of
 ## mass was in the whole LM, moving and turning as the LM was, and the
-## descent stage stays behind [simplified: it is no longer simulated].
+## descent stage stays behind. On the surface its fixed pose is retained.
+## A stage dropped in flight is not tracked.
 ## The docking port doesn't move. Returns false unless the whole LM flies
 ## free.
 func stage_lm() -> bool:
@@ -559,6 +565,11 @@ func stage_lm() -> bool:
 		lm.traj.s[3 + i] += dv[i]
 	if lm.landed:
 		# On the surface the ascent stage sits on the descent stage.
+		if lm.traj.primary == "moon":
+			var r := lm.landed_pos
+			var q := lm.landed_q
+			descent_stage = {"get_s": lm.traj.t, "landed_pos": [r.x, r.y, r.z],
+				"landed_q": [q.x, q.y, q.z, q.w], "touchdown": lm.touchdown.duplicate()}
 		lm.landed_pos += Bodies.moon_fixed(lm.traj.t).transposed() * off
 	lm.config = "lm_ascent"
 	lm.mass = _lm_mass(lm.config)
@@ -684,6 +695,7 @@ func _rebound(g: Dictionary) -> void:
 
 
 func _publish_docking() -> void:
+	Bus.set_value("lm.descent_stage", descent_stage)
 	var docked := SpacecraftData.lm_docked(config)
 	var state := "docked" if docked else "none"
 	if lm != null:
@@ -956,7 +968,7 @@ func snapshot() -> Dictionary:
 		"omega": [attitude.omega.x, attitude.omega.y, attitude.omega.z],
 		"config": config, "landed": landed, "landed_speed": landed_speed,
 		"bank": bank, "bank_rate": bank_rate, "max_g": max_g, "sensed_dv": Array(sensed_dv),
-		"lm_config": lm_config, "contact_get": _contact_get,
+		"lm_config": lm_config, "contact_get": _contact_get, "descent_stage": descent_stage,
 		"probe_contact": bool(Bus.get_value("lm.contact_light", false)),
 		"vent_force": [vent_force.x, vent_force.y, vent_force.z],
 		"jet_imbalance": [jet_imbalance.x, jet_imbalance.y, jet_imbalance.z],
@@ -980,6 +992,7 @@ func restore(d: Dictionary, lm_d: Dictionary = {}) -> void:
 	max_g = float(d.get("max_g", 0.0))
 	sensed_dv = PackedFloat64Array(d.get("sensed_dv", [0, 0, 0]))
 	lm_config = str(d.get("lm_config", "lm"))
+	descent_stage = d.get("descent_stage", {})
 	_contact_get = float(d.get("contact_get", -1.0e9))
 	var vf: Array = d.get("vent_force", [0.0, 0.0, 0.0])
 	vent_force = Vector3(vf[0], vf[1], vf[2])

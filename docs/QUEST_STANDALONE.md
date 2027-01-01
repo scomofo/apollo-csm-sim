@@ -220,6 +220,21 @@ is visible. The needles sit at separate depths over each dial. Include
 the offscreen viewport when profiling powered descent. The main view
 draw counter alone excludes that work.
 
+### Ascent and docking
+
+Use the [rendezvous checkpoints](CABIN_FIDELITY.md#ascent-and-rendezvous).
+At `clear`, check that the legs remain planted and the two shadows
+separate. At `station`, look for Columbia through the commander's
+forward window. Compare range and rate from each seat. The radar
+tapes reuse the landing instrument viewport.
+
+At `aligned` and `probe`, lean naturally under the overhead window.
+Check both eyes for clipping and double images of the amber rings.
+Move your head sideways and confirm the target moves relative to the
+sight. Verify panel dimming and the removal of the training readout
+in Authentic mode. Check frame time as the two detailed hulls draw
+together. The desktop sight shortcuts must leave the headset pose alone.
+
 ## The headset pass
 
 Hardware acceptance is open. Use a Quest 3 with controllers and the
