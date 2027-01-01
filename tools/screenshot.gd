@@ -103,6 +103,13 @@ const EAGLE_VIEWS := [
 	["eagle-lgc", "CDR", -1.39, -1.04, 2.5],
 	["eagle-aot", "CDR", -1.30, 0.64, 2.1],
 	["eagle-window", "CDR", 0.0, -0.19, 1.0],
+	["eagle-power", "LMP", 0.91, -0.64, 2.35],
+	["eagle-dimmers", "CDR", -1.30, 0.64, 3.4],
+	["eagle-docking", "CDR", -2.0, 1.15, 1.0],
+	["eagle-shadow", "CDR", -0.75, -0.75, 1.0, 2, 2],
+	["eagle-panel", "CDR", -0.75, -0.75, 1.0, 0, 2],
+	["eagle-dark", "CDR", -0.75, -0.75, 1.0, 0, 0],
+	["eagle-bright", "CDR", -0.75, -0.75, 1.0, 3, 3],
 ]
 
 
@@ -185,6 +192,9 @@ func _ready() -> void:
 			get_tree().quit(1)
 			return
 		_main.tooltip.enabled = false
+	if _main.vehicles.vehicle == "lm":
+		# Wait for terrain even in a single offline frame at a landed start.
+		_main.view.ground.threaded = false
 	_main.guide.set_capture_visible(walkthrough)
 	if view_mode == 2:
 		(_main.rig.get_node("Camera3D") as Camera3D).rotation = Vector3(pitch, yaw, 0.0)
@@ -307,6 +317,23 @@ func _stage_cabin(shot: Array) -> void:
 	_main.rig.set_zoom_factor(shot[4])
 	if _eagle:
 		_main.card.visible = false
+		var lm: LmCabin = _main.lm_cabin
+		if key == "eagle-power":
+			camera.look_at(lm.panel_node("P2").to_global(Vector3(-0.025, 0.075, 0.0)))
+		if key == "eagle-dimmers":
+			camera.look_at(lm.panel_node("AOT").to_global(Vector3(0, -0.105, 0)))
+		if key in ["eagle-aot", "eagle-dimmers"] and not RenderingServer.is_render_loop_enabled():
+			lm.items.AOT_EYEPIECE.viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		if shot.size() > 5:
+			# Comparison only. Keep the LM attitude and distance and move
+			# its observer to the anti-solar side of the Moon in orbit.
+			if not Bus.get_value("lm.dyn.landed", false):
+				var r: Array = Bus.get_value("lm.dyn.r_m")
+				var sun := Bodies.sun_direction(float(Bus.get_value("time.get_s", 0.0)))
+				var night := -sun * Vector3(r[0], r[1], r[2]).length()
+				Bus.set_value("lm.dyn.r_m", [night.x, night.y, night.z])
+			lm.items.AOT_FLOOD.set_position_index(shot[5])
+			lm.items.AOT_PANEL.set_position_index(shot[6])
 		return
 	# Mirfak (10) sits just above the lunar limb at the lunar_orbit start.
 	# Show the two fields at the same aim, then restore the frozen setup.
@@ -375,7 +402,8 @@ func _process(_d: float) -> void:
 		return
 	# An occluded desktop window may skip drawing. Capture a rendered frame.
 	RenderingServer.force_draw()
-	if not RenderingServer.is_render_loop_enabled() and (_next == 0 or _main.cabin.seat == "LEB"):
+	if not RenderingServer.is_render_loop_enabled() and (_next == 0 or _main.cabin.seat == "LEB" or
+			_out.ends_with("eagle-aot.png") or _out.ends_with("eagle-dimmers.png")):
 		# Allow dependent optics viewports to resolve on an offline run.
 		RenderingServer.force_draw()
 	var img := get_viewport().get_texture().get_image()

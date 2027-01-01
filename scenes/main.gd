@@ -191,6 +191,7 @@ func _ready() -> void:
 	lm_cabin.visible = false
 	add_child(lm_cabin)
 	lm_cabin.connect_runtime(rt)
+	view.eagle_sun_changed.connect(lm_cabin.set_sun)
 	if not "--unbatched" in OS.get_cmdline_user_args():
 		const Batches := preload("res://src/cabin/cabin_batches.gd")
 		Batches.build(cabin)

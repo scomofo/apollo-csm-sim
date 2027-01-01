@@ -389,7 +389,7 @@ func test_the_desktop_rig_can_click_every_control_from_its_station() -> void:
 	# commander's station, the AOT's overhead among them, and panel 6's
 	# DEDA and AGS STATUS from the LM pilot's.
 	await _click_every_control(CmCabin.new(), layout, 58 + 19 + 6 + 19 + 59)
-	await _click_every_control(LmCabin.new(), CockpitLayout.load_lm(), 24 + 5 + 19 + 16)
+	await _click_every_control(LmCabin.new(), CockpitLayout.load_lm(), 24 + 7 + 19 + 16)
 
 
 ## Build [param p_layout] onto [param cabin] in a viewport and point the

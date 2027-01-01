@@ -118,10 +118,44 @@ func test_penumbra_reaches_cabin_and_resets_on_vehicle_change() -> void:
 	assert_almost_eq(view.sun.light_energy, SpaceView.SUN_ENERGY * 0.5, 0.003)
 	Bus.set_value("dock.state", "free")
 	view.vehicle = "lm"
+	var daylight := sd.cross(Vector3.UP).normalized() * (Bodies.R_EARTH + 150000.0)
+	Bus.set_value("lm.dyn.primary", "earth")
+	Bus.set_value("lm.dyn.r_m", [daylight.x, daylight.y, daylight.z])
 	_render(Quaternion.IDENTITY)
 	assert_eq(view.solar_visibility, 1.0)
-	assert_eq(view.moon.material_override.get_shader_parameter("orbital_sun"), Vector3.ZERO)
+	assert_almost_eq(view.moon.material_override.get_shader_parameter("orbital_sun"), view.sun.basis.z, Vector3.ONE * 0.00001)
 	assert_eq(events.size(), 1, "Eagle does not drive Columbia's glass")
+
+
+func test_eagle_uses_its_own_horizon_and_terrain_light() -> void:
+	var sd := Bodies.sun_direction(0.0)
+	Bus.set_value("dock.state", "free")
+	Bus.set_value("lm.dyn.primary", "moon")
+	Bus.set_value("lm.dyn.att_q", _turned())
+	view.vehicle = "lm"
+	view.view_mode = 2
+	var changes := []
+	view.eagle_sun_changed.connect(func(level: float, direction: Vector3) -> void:
+		changes.append([level, direction]))
+	var side := sd.cross(Vector3.UP).normalized()
+	var distance := Bodies.R_MOON + 105000.0
+	for angle in [0.0, asin(Bodies.R_MOON / distance), PI / 2]:
+		var r := -sd.rotated(side, angle) * distance
+		Bus.set_value("lm.dyn.r_m", [r.x, r.y, r.z])
+		view._process(0)
+		var local: Vector4 = view.ground._material.get_shader_parameter("local_sun")
+		assert_almost_eq(local.w, view.solar_visibility, 0.00001)
+		assert_eq(view.sun.shadow_enabled, angle > 0)
+	assert_eq(changes.size(), 3)
+	assert_eq(changes[0][0], 0.0)
+	assert_almost_eq(changes[1][0], 0.5, 0.002)
+	assert_almost_eq(changes[2][1], Basis(_turned()).inverse() * sd, Vector3.ONE * 0.00001)
+	assert_eq(changes[2][0], 1.0)
+	assert_eq(view.sun.directional_shadow_mode, DirectionalLight3D.SHADOW_ORTHOGONAL)
+	view.view_mode = 1
+	view._process(0)
+	assert_eq(view.ground._material.get_shader_parameter("local_sun"), Vector4(0, 0, 0, 1))
+	assert_eq(view.sun.directional_shadow_mode, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
 
 
 func test_earth_is_below_the_crew_in_lvlh_attitude() -> void:
@@ -511,3 +545,47 @@ func test_local_sun_fades_without_switching_off_the_planets() -> void:
 		assert_gt(sample[0][component], 0.10)
 		for i in [1, 2]:
 			assert_almost_eq(sample[i][component], sample[0][component], 0.012)
+
+
+## A bright cabin lamp reaches both quads. Only the reference card should
+## respond to it. The other quad uses the same shader and feed as the Moon's grid.
+func test_eagle_floods_light_the_cabin_but_leave_regolith_alone() -> void:
+	var ground: LunarGround = view.ground
+	ground.set_sun(Vector3.BACK, 1.0)
+	assert_eq(ground._material.get_shader_parameter("local_sun"), Vector4(0, 0, 1, 1))
+	if DisplayServer.get_name() == "headless":
+		return
+	view.set_process(false)
+	var vp := SubViewport.new()
+	vp.size = Vector2i(192, 96)
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child_autofree(vp)
+	var camera := Camera3D.new()
+	camera.set_orthogonal(1.0, 0.05, 6.0)
+	camera.position.z = 2.5
+	vp.add_child(camera)
+	for side in [-1, 1]:
+		var patch := MeshInstance3D.new()
+		patch.mesh = QuadMesh.new()
+		patch.position.x = 0.5 * side
+		if side > 0:
+			patch.material_override = ground._material
+		vp.add_child(patch)
+	var flood := OmniLight3D.new()
+	flood.position.z = 1.0
+	flood.omni_range = 3.0
+	vp.add_child(flood)
+	var samples: Array[Vector2] = []
+	for state in [[false, 1.0], [true, 1.0], [true, 0.0]]:
+		flood.visible = state[0]
+		ground.set_sun(Vector3.BACK, state[1])
+		await get_tree().process_frame
+		RenderingServer.force_draw()
+		RenderingServer.force_draw()
+		var img := vp.get_texture().get_image()
+		samples.append(Vector2(img.get_pixel(48, 48).v, img.get_pixel(144, 48).v))
+	gut.p("Cabin and regolith with flood off, on and in eclipse %s" % str(samples))
+	assert_gt(samples[1].x, samples[0].x + 0.05)
+	assert_almost_eq(samples[1].y, samples[0].y, 0.01)
+	assert_gt(samples[1].y, samples[2].y + 0.05)

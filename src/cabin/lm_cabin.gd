@@ -96,6 +96,7 @@ const WALL_STEP_DEG := 2.0
 
 ## The LPD's marks: degrees -> the mark's node.
 var lpd_marks: Dictionary = {}
+var _lighting := preload("res://src/cabin/lm_lighting.gd").new()
 
 
 func _init() -> void:
@@ -256,14 +257,18 @@ func _build_wall(mat: Material) -> void:
 	var theta_f := rad_to_deg(acos((FLOOR_X - CC_AXIS_X) / CC_R))
 	var n_theta := ceili(2.0 * theta_f / WALL_STEP_DEG)
 	var n_z := ceili((FRONT_Z - CC_AFT_Z) / WALL_STEP_Z)
+	# Put a grid line exactly on each pane edge so the inside of the
+	# ceiling and the curved rubber seal meet at every viewing angle.
+	var angles := _stations(-theta_f, theta_f, n_theta, OVERHEAD.theta_deg)
+	var stations := _stations(CC_AFT_Z, FRONT_Z, n_z, OVERHEAD.z)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in n_theta:
-		var t0 := -theta_f + 2.0 * theta_f * i / n_theta
-		var t1 := -theta_f + 2.0 * theta_f * (i + 1) / n_theta
+		var t0 := angles[i]
+		var t1 := angles[i + 1]
 		for j in n_z:
-			var z0 := CC_AFT_Z + (FRONT_Z - CC_AFT_Z) * j / n_z
-			var z1 := CC_AFT_Z + (FRONT_Z - CC_AFT_Z) * (j + 1) / n_z
+			var z0 := stations[j]
+			var z1 := stations[j + 1]
 			if overhead_at((t0 + t1) * 0.5, (z0 + z1) * 0.5):
 				continue
 			var q := [_on_wall(t0, z0), _on_wall(t1, z0), _on_wall(t1, z1), _on_wall(t0, z1)]
@@ -276,6 +281,15 @@ func _build_wall(mat: Material) -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(mi)
+
+
+static func _stations(start: float, end: float, count: int, edges: Vector2) -> PackedFloat64Array:
+	var result := PackedFloat64Array()
+	for j in count + 1:
+		result.append(lerpf(start, end, float(j) / count))
+	for edge: float in [edges.x, edges.y]:
+		result[roundi(inverse_lerp(start, end, edge) * count)] = edge
+	return result
 
 
 static func _on_wall(theta_deg: float, z: float) -> Vector3:
@@ -323,19 +337,17 @@ func _build_stations() -> void:
 			Structure.grip(self, prefix, Vector3(-2.15, y, 1.40), c[0] == "ACA")
 
 
-## Floodlights overhead, so the panels and the card are lit; otherwise
-## only the windows let light in.
 func _build_lights() -> void:
-	for spot in [["FloodLeft", Vector3(-1.10, -0.50, 1.10)], ["FloodRight", Vector3(-1.10, 0.50, 1.10)],
-			["FloodAft", Vector3(-1.30, 0.0, 0.30)]]:
-		var l := OmniLight3D.new()
-		l.name = spot[0]
-		l.position = spot[1]
-		l.omni_range = 2.0
-		l.light_energy = 0.45
-		l.light_color = Color(1.0, 0.95, 0.86)
-		l.shadow_enabled = false
-		add_child(l)
+	_lighting.build(self)
+
+
+func _ready() -> void:
+	preload("res://src/cabin/cm_backlight.gd").install(self)
+	_lighting.connect_power(self)
+
+
+func set_sun(fraction: float, direction: Vector3) -> void:
+	_lighting.sun(fraction, direction)
 
 
 ## The landing point designator: marks on the commander's window every

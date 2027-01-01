@@ -75,6 +75,9 @@ P2_RCS_SYS_B,P2,toggle,RCS SYS B,40,-120,0,ctl.lm.rcs.sys_b,labels=CLOSE|OPEN,es
 P2_MASTER_ALARM,P2,pushbutton,MASTER ALARM,122,55,0,ctl.lm.cw.master_alarm,lamp_channel=lm.cw.master_alarm;lamp_colour=ff2a1a,LM AOH C&W 2.9.4,D,implemented,historical
 P2_RCS_A_REG,P2,lamp,RCS A REG,-115,-40,0,lm.cw.rcs_a_reg,colour=ff2a1a,LM AOH C&W 2.9.4,D,implemented,historical
 P2_RCS_B_REG,P2,lamp,RCS B REG,-115,-65,0,lm.cw.rcs_b_reg,colour=ff2a1a,LM AOH C&W 2.9.4,D,implemented,historical
+P2_BUS,P2,numeric,DC VOLTS,-93,158,0,lm.eps.bus_v,format=%4.1f;power_channel=lm.eps.bus_v;blank_text=----,estimated,D,implemented,proxy
+P2_LOAD,P2,numeric,LOAD A,-16,158,0,lm.eps.load_a,format=%4.1f;power_channel=lm.eps.bus_v;blank_text=----,estimated,D,implemented,proxy
+P2_AMMETER,P2,strip,LOAD AMPS,-100,36,0,lm.eps.load_a,max_value=60;power_channel=lm.eps.bus_v;face_caption=LOAD;units=AMP,estimated,D,implemented,proxy
 P2_BATTERY,P2,numeric,BAT A-H,100,160,0,lm.eps.batt_ah,format=%5.0f;blank_text=-----,estimated,D,implemented,proxy
 P3_LGC_MODE,P3,toggle,LGC MODE,-150,-15,0,ctl.lm.mode,positions=3;labels=FREE|HOLD|AUTO,estimated,D,implemented,proxy
 P3_RR_MODE,P3,toggle,RNDZ RADAR,-230,-15,0,ctl.lm.rr_mode,positions=3;labels=AUTO TRACK|SLEW|LGC;values=1|2|0,estimated,D,implemented,historical
@@ -97,6 +100,8 @@ P6_DEDA,P6,deda,DEDA,20,10,0,lm.deda,,FP6 Operating Manual section 3,D,implement
 P6_AGS_STATUS,P6,toggle,AGS STATUS,-95,-70,0,ctl.lm.ags,labels=OFF|OPERATE,FP6 Operating Manual section 3,D,implemented,proxy
 AOT_EYEPIECE,AOT,aot,AOT,0,40,0,lm.aot,,estimated,D,implemented,proxy
 AOT_DETENT,AOT,rotary,DETENT,-130,-60,0,ctl.lm.aot.detent,positions=6;labels=LF|F|RF|RR|CL|LR;values=1|2|3|4|5|6;start_angle_deg=-75;detent_deg=30,ALSJ AOT,D,implemented,historical
+AOT_PANEL,AOT,rotary,PANEL,-49,-107,0,ctl.lm.lights.panel,positions=4;labels=OFF|DIM|MED|BRT;initial_position=2;start_angle_deg=-75;detent_deg=50,estimated,D,implemented,proxy
+AOT_FLOOD,AOT,rotary,FLOOD,49,-107,0,ctl.lm.lights.flood,positions=4;labels=OFF|DIM|MED|BRT;initial_position=2;start_angle_deg=-75;detent_deg=50,estimated,D,implemented,proxy
 AOT_MARK_X,AOT,pushbutton,MARK X,130,60,0,ctl.lm.aot.mark_x,,ALSJ AOT (CCRD),D,implemented,historical
 AOT_MARK_Y,AOT,pushbutton,MARK Y,130,0,0,ctl.lm.aot.mark_y,,ALSJ AOT (CCRD),D,implemented,historical
 AOT_REJECT,AOT,pushbutton,REJECT,130,-60,0,ctl.lm.aot.reject,,ALSJ AOT (CCRD),D,implemented,historical

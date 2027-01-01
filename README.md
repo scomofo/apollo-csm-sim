@@ -1107,8 +1107,9 @@ switch of Eagle's HUD and its displays (`data/cockpit/lm_controls.csv`):
   ENG ARM, ABORT and ABORT STAGE, a MASTER ALARM, and the LGC, ISS, DES
   QTY and DES REG lights. ENG ARM is lever-locked: the first push pulls
   the lever out, the second moves it.
-- Panel 2, the LM pilot's: its own FDAI, LUNAR CONTACT and MASTER ALARM,
-  RCS SYS A and B, and the RCS A and B REG lights.
+- Panel 2 gives the LM pilot a second FDAI, LUNAR CONTACT, MASTER ALARM,
+  RCS SYS A and B and the two REG lights. DC VOLTS reads the LM bus.
+  Compare LOAD A with the moving index on the 0–60 A scale.
 - Panel 3, between you: LGC MODE and RNDZ RADAR, the rendezvous radar's
   mode, with its SLEW RATE, its SLEW switch (UP and DOWN, LEFT and RIGHT,
   spring-loaded), the NO TRACK light and SIGNAL STRENGTH.
@@ -1117,6 +1118,13 @@ switch of Eagle's HUD and its displays (`data/cockpit/lm_controls.csv`):
   rate of descent switch. Scroll it up for +1 FPS and down for −1 FPS.
 - Panel 6, by the LM pilot's right hand: the AGS's DEDA and AGS STATUS.
   SEAT on the wrist menu takes you to the LM pilot's station.
+
+
+Look up at the alignment optical telescope. Turn **PANEL** for the
+legends and scales and **FLOOD** for the three cabin lights. Each starts
+at MED and steps through OFF, DIM, MED and BRT. With both off, the
+computer and warning lights still have their own supplies. See the
+[Eagle close-ups and modelling limits](docs/CABIN_FIDELITY.md#eagle).
 
 The landing point designator's scale is on your window: a mark every 5°
 down to 65°. In P64 the landing point sits on the mark N64 gives. The

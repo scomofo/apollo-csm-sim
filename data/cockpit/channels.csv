@@ -156,6 +156,10 @@ lm.deda,group,,ags,The DEDA's windows and light below (slice 11e)
 lm.deda.addr,string,,ags,The DEDA's address window: up to three octal digits
 lm.deda.data,string,,ags,The DEDA's data window: a sign and up to five digits
 lm.deda.opr_err,bool,,ags,The DEDA's OPR ERR light: a key out of order; lit until CLR
+ctl.lm.lights.panel,int,,crew,Eagle instrument backlighting 0 OFF 1 DIM 2 MED 3 BRT
+ctl.lm.lights.flood,int,,crew,Eagle flood lighting 0 OFF 1 DIM 2 MED 3 BRT
+lm.eps.bus_v,float,V,lm_eps,LM battery bus voltage
+lm.eps.load_a,float,A,lm_eps,LM electrical load including umbilical draw
 lm.eps.batt_ah,float,A-h,lm_eps,The LM's batteries' charge
 lm.rr.range_m,float,m,rr,Rendezvous radar range to Columbia
 lm.rr.range_rate_mps,float,m/s,rr,Rendezvous radar range rate (positive opening)

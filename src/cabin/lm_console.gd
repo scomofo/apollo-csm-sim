@@ -45,8 +45,11 @@ func plate(panel: Node3D, size: Vector2) -> void:
 			_title("Flight", "LMP", 16, 115, 110)
 			_title("Jets", "REACTION CONTROL", -5, -81, 149)
 			_number(0, -169)
-			_louvres(-103, 33, 60, 12)
-			_louvres(-43, 151, 162, 4)
+			_field(-100, 36, 50, 112)
+			_field(-54, 153, 152, 40, BLUE)
+			_guard(-54, 151, 34)
+			for x in [-126, 16]:
+				_fit.screw(Vector3(x, 150, 0.5), x * 0.3)
 		"P3":
 			_field(-159, 49, 249, 55)
 			_field(-229, -26, 104, 92)
@@ -83,7 +86,12 @@ func plate(panel: Node3D, size: Vector2) -> void:
 		"AOT":
 			_field(-128, 10, 49, 221, BLUE)
 			_field(128, 10, 49, 221, BANK)
-			_title("Optics", "ALIGNMENT OPTICAL TELESCOPE", 0, -109, 267)
+			_field(0, -107, 185, 71, BLUE)
+			_title("Optics", "AOT", 0, -87, 24)
+			_guard(0, -119, 34)
+			for side in [-1, 1]:
+				_fit.screw(Vector3(87 * side, -137, 0.5), side)
+				_fit.turned([[17, 0.5], [16, 1.4, Hardware.DARK], [14, 2, Hardware.STEEL]], 24, Vector2(49 * side, -107))
 			for side in [-1, 1]:
 				_fit.block(Vector3(97 * side, 40, 4), Vector3(5, 207, 9), EDGE, 1)
 				_fit.block(Vector3(0, 40 + 107 * side, 4), Vector3(197, 5, 9), EDGE, 1)
@@ -91,11 +99,27 @@ func plate(panel: Node3D, size: Vector2) -> void:
 		# Align the outboard pedestals to the tilted plate backs.
 		var x := -20 if panel.name == "P5" else 20
 		_fit.block(Vector3(x, 0, -50), Vector3(76, 144, 60), BANK, 7)
+	# Bolt the deep instrument trays to the subframe. The two upper
+	# cases are narrow enough to leave the full triangular view open.
+	if panel.name in ["P1", "P2", "P3", "P4"]:
+		_fit.block(Vector3(0, 0, -39), Vector3(w - 14, h - 15, 39), BANK, 5)
+		for side in [-1, 1]:
+			_fit.block(Vector3(side * (w / 2 - 9), 0, -34), Vector3(6, h - 19, 37), EDGE, 2)
+			for y in [-0.28, 0.0, 0.28]:
+				_fit.screw(Vector3((w / 2 - 5) * side, y * h, 2), side + y * 5)
+	if panel.name in ["P1", "P2"]:
+		var x := -20 if panel.name == "P1" else 20
+		_fit.block(Vector3(x, 20, -0.2), Vector3(159, 160, 1.5), Hardware.DARK, 0.6)
+		for side in [-1, 1]:
+			_fit.block(Vector3(x + 80 * side, 20, 1), Vector3(2, 158, 3), EDGE, 0.6)
 	_fit.mount(panel, "Plate")
 
 
 func _field(x: float, y: float, w: float, h: float, colour := BANK) -> void:
-	_fit.block(Vector3(x, y, -0.3), Vector3(w, h, 1.1), Hardware.DARK, 0.4)
+	# Recessed dark gasket and a fine engraved border under the legends.
+	_fit.stroke(Vector3(x, y, 0.08), Vector2(w + 2, h + 2), Color("222c30"))
+	_fit.stroke(Vector3(x, y, 0.16), Vector2(w, h), EDGE)
+	_fit.block(Vector3(x, y, -0.3), Vector3(w, h, 0.8), Hardware.DARK, 0.4)
 	_fit.block(Vector3(x, y, 0), Vector3(w - 2, h - 2, 1), colour, 0.35)
 
 

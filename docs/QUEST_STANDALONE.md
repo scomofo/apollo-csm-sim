@@ -82,7 +82,7 @@ one.
 
 The `quest` job:
 
-- draws Columbia's cabin, the chase view in lunar orbit and the Moon from
+- draws both cabins, the chase view in lunar orbit and the Moon from
   Eagle's descent orbit with the Compatibility renderer on software GL. A
   shader that doesn't compile for the headset's renderer fails the job,
   and the pictures are kept as the run's `compatibility-renders`
@@ -99,25 +99,25 @@ below finds them over it.
 
 The [panel batcher](../src/cabin/cabin_batches.gd) groups identical fixed
 bezels, switch sockets, breaker collars and fasteners within each panel.
-In Columbia it also groups handles, unlit button caps, panel joints and
+Both cabins also group handles, unlit button caps, panel joints and
 readout trim. A selector, toggle or breaker updates its own instance
 when the control moves, including after a trip or a saved flight loads.
 The hit areas, switch guards and lamp lenses stay independent.
 
-[Panel lettering](../src/cabin/cm_print.gd) shares a font atlas across
-14 panels. It preserves the individual glyphs, line breaks and mounting
-depths. Each DSKY keyboard has a set of 19 caps and a shared lettering
-mesh. A key press updates only the moving cap and its letters, which
-travel 3 mm together. The pressure and quantity scales use two cached
+[Panel lettering](../src/cabin/cm_print.gd) shares one font atlas across
+Columbia's 14 panels and a second across Eagle's panels. It preserves
+glyphs, line breaks and mounting depths. Each DSKY keyboard has a set of 19 caps and a shared lettering
+mesh. Eagle's DEDA groups its 16 keys separately. A key press updates
+only the moving cap and its letters, which travel 3 mm together. The pressure and quantity scales use two cached
 faces per bank. ORDEAL keeps its own dimmer. Live digits, pointers and
 unsupported fonts or styles still draw separately.
 
 The sidewalls use three cached meshes apiece and the overhead liner
 and rails use two more. Both cabins use a 3 m solar shadow range.
-Columbia uses one orthographic shadow map when any fraction of the Sun
-remains visible. It disables that pass during totality. In a CM cabin
-view the two distant spheres use their own diffuse lighting. Eagle and
-the external cameras retain four cascades and scene lighting.
+Both use one orthographic shadow map while any part of the Sun is
+visible and skip that pass during totality. The distant spheres and
+Eagle's terrain use their own solar lighting in the cabin views.
+External cameras retain four cascades and scene lighting.
 
 The four 128 × 128 surface finishes share colour and roughness in RGBA
 and store the two normal components in RG. Together the images occupy
@@ -189,6 +189,29 @@ skips the direct solar shadow pass. The table reports the main
 viewport's `RENDER_INFO_TYPE_VISIBLE` counters. These desktop counts
 do not establish headset frame time or compositing quality.
 
+### Eagle on the descent orbit
+
+Use the [Eagle capture command](CABIN_FIDELITY.md#repeat-the-comparison)
+twice, adding `--unbatched` on the second run with a separate output
+folder. Each pose waits for the terrain mesh. Measurements below use
+Godot 4.4.1 Compatibility on Mesa llvmpipe at 1600 × 900.
+
+| Phase 16 pose | Unbatched draws | Batched draws | Visible primitives after batching |
+| --- | ---: | ---: | ---: |
+| Descent overview | 699 | 300 | 103,412 |
+| Commander | 684 | 286 | 101,858 |
+| Pilot | 608 | 281 | 99,798 |
+| Power instruments | 454 | 228 | 78,245 |
+| Telescope | 147 | 99 | 48,718 |
+| Eclipse, both selectors at MED | 457 | 178 | 103,412 |
+
+Grouping shared panel hardware, keyboard caps and lettering saved 399
+draw calls (57.1%) in the overview. It submitted eight extra primitives.
+Across all 14 poses the total dropped from 5,541 to 2,476 draws. The
+largest pixel difference by area was in the power close-up, where 676
+of 1,440,000 pixels changed in at least one RGB channel. Check scale
+edges, cap travel and lighting under stereo rendering on the device.
+
 ## The headset pass
 
 Hardware acceptance is open. Use a Quest 3 with controllers and the
@@ -225,7 +248,11 @@ headset, controllers, date and OpenXR runtime in
    aboard Eagle at 1x for at least five continuous minutes, watching
    the terrain and the instruments. This start is 20 minutes before PDI,
    so the five-minute sample covers descent orbit. A powered descent
-   requires a separate flight check.
+   requires a separate flight check. At both crew stations, check the
+   forward sightlines with each eye. From the commander position look
+   up, turn PANEL and FLOOD separately, then look through the telescope.
+   At the pilot station compare LOAD A with the ammeter. Confirm the
+   window reflections leave the landing scale legible.
 5. **Q4.** Compare the Earth, Moon, sky and terrain with a PC run.
    Confirm stereo readability and note visible judder or discomfort.
 6. Quit normally from the headset menu to write both files. Reconnect

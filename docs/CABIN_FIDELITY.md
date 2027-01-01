@@ -43,7 +43,7 @@ Columbia has 185 control and instrument rows across the [main console and
 navigation bay](../data/cockpit/controls.csv), [audio racks](../data/cockpit/audio_controls.csv),
 [power banks](../data/cockpit/power_controls.csv) and [auxiliary controls](../data/cockpit/aux_controls.csv).
 The 161 touch targets include two 19-key DSKYs connected to the same computer.
-The [Eagle table](../data/cockpit/lm_controls.csv) supplies another 64
+The [Eagle table](../data/cockpit/lm_controls.csv) supplies another 66
 touch targets including the LGC and DEDA keyboards.
 
 | Station | What to try | Fidelity limits |
@@ -383,10 +383,39 @@ crew axes. Look down to use the LGC keyboard and switch to LMP to reach
 the DEDA on Panel 6. Look up between the stations for the alignment
 optical telescope.
 
-Formed panel faces, bezels, window retainers, overhead frame, hatch,
-floor rails, grips, lockers and restraint straps are estimated. The
-window markings, keys, switches and instrument readings retain their
-existing channels. The fixed hardware adds no new input volumes.
+![LM pilot’s voltage, load current and attitude instruments](images/eagle_power.png)
+
+On Panel 2, compare **DC VOLTS** and **LOAD A** with the LM electrical
+system. The moving index stops at 60 A. The digits continue to report
+the underlying load. When bus voltage disappears the index switches
+off and both readouts show dashes.
+
+![Overhead telescope, reticle and cabin lighting selectors](images/eagle_overhead.png)
+
+Under the telescope, set **FLOOD** to OFF and **PANEL** to MED to read
+the scales in shadow. The latter lights the lettering, both attitude
+instruments, thrust, radar signal and ammeter scales. Turn FLOOD up
+to illuminate the hardware from two forward lamps and one aft. Each
+selector has OFF, DIM, MED and BRT stops. Both restore from a saved
+flight and default to MED in older saves. The lamps need LM power.
+The estimated 20–28 V dimming curve draws no extra simulated current.
+
+![View from the commander’s station at Tranquility Base](images/eagle_surface.png)
+
+The window reveals follow the forward triangles and curved docking
+aperture. Reflections fade at the edges of the landing scale corridor.
+Sunlight follows the LM attitude and the visible fraction of the Sun
+past Earth and the Moon. Near the surface the horizon uses eye height
+over terrain, blending to the mean lunar radius from 5 to 10 km.
+Reflected light depends on the Sun's elevation and the Moon's apparent
+size. The ground receives its own sunlight, independent of the floods.
+Its estimated reflectance blends Lambert and Lommel–Seeliger terms
+to account for grazing light on the lunar soil.
+
+The panel shapes, mountings, window hardware, stowage and restraints
+are estimates. The electrical displays and overhead light controls
+are simulator aids. Their locations, finishes and light levels have
+not been measured against the flight vehicle.
 
 ## Repeat the comparison
 
@@ -394,7 +423,7 @@ Use an imported Godot 4.4.1 checkout with a display. The CI
 `compatibility-renders` artifact uses the same poses.
 
 ```sh
-mkdir -p /tmp/columbia
+mkdir -p /tmp/columbia /tmp/eagle
 godot --path . --resolution 1600x900 --rendering-driver opengl3 \
   --disable-render-loop --fixed-fps 60 \
   --rendering-method gl_compatibility --audio-driver Dummy \
@@ -402,6 +431,7 @@ godot --path . --resolution 1600x900 --rendering-driver opengl3 \
   --yaw=-0.3 --pitch=-0.12 --out=/tmp/columbia/cabin.png \
   --cabin-set=/tmp/columbia
 godot --path . --resolution 1600x900 --rendering-driver opengl3 \
+  --disable-render-loop --fixed-fps 60 \
   --rendering-method gl_compatibility --audio-driver Dummy \
   tools/screenshot.tscn -- --phase=lunar_descent --view=2 --hud=0 \
   --yaw=-0.75 --pitch=-0.75 --out=/tmp/eagle/eagle.png \
@@ -453,6 +483,16 @@ For a single named pose, replace `--cabin-set=/tmp/columbia` with
 `--disable-render-loop`, the capture tool primes the optics viewport
 so that the recorded fields include the reticles and shaft angle.
 
+For Eagle, inspect `eagle-power`, `eagle-dimmers` and `eagle-docking`
+for the pilot's instruments, light selectors and overhead window.
+With the descent start, the last four views move the frozen observer
+behind the Moon at the same radius. In `eagle-shadow` both lights
+are at MED. In `eagle-panel` only the panel lighting stays on.
+In `eagle-dark` both are off and in `eagle-bright` both are at BRT.
+These comparisons keep the LM powered. To check the landed view,
+use `--phase=lunar_surface --yaw=-0.27 --pitch=-0.35` in the Eagle
+command, set `--out=/tmp/eagle/eagle-surface.png` and omit `--eagle-set`.
+
 ### Regression checks
 
 - `python3 tools/cabin_csv_check.py` checks row types, footprints,
@@ -463,7 +503,8 @@ so that the recorded fields include the reticles and shaft angle.
   [Station checks](../tests/unit/test_cabin_stations.gd) check the light
   selector, panel instancing and all 161 CM touch targets. Run with a
   renderer for the instance transforms. [Eagle checks](../tests/unit/test_lm_detail.gd)
-  cover keyboard travel, instrument response and window clearance.
+  cover key travel, instrument response, light settings, save compatibility
+  and stereo window clearance.
 - [Auxiliary systems](../tests/unit/test_cm_aux_panels.gd), [power controls](../tests/unit/test_cm_power_panels.gd)
   and [station audio](../tests/unit/test_cm_audio_panels.gd) cover the
   instrument supplies, jet routing, communications and circuit interactions.

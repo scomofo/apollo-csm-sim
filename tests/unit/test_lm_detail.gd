@@ -1,5 +1,5 @@
-## Phase 9. Keep Eagle's cabin detailing passive, its glass clear and its
-## instrument axes and inputs independent of Columbia.
+## Keep Eagle’s windows clear and verify its controls, lighting and
+## instrument feeds independently of Columbia.
 extends SimTest
 
 
@@ -97,6 +97,7 @@ func test_forward_trim_clears_stereo_lpd_and_pilot_sightlines() -> void:
 	var cabin := _cabin()
 	var cdr: MeshInstance3D = cabin.get_node("CommanderWindowFrame")
 	var pilot: MeshInstance3D = cabin.get_node("PilotWindowFrame")
+	var service := cabin.get_node("WindowServices") as MeshInstance3D
 	for offset in [-0.032, 0.032]:
 		var eye := cabin.to_global(LmCabin.EYE_CDR + Vector3.UP * offset)
 		var lmp := cabin.to_global(LmCabin.EYE_LMP + Vector3.UP * offset)
@@ -106,6 +107,8 @@ func test_forward_trim_clears_stereo_lpd_and_pilot_sightlines() -> void:
 			var point := LmCabin.lpd_mark(deg)
 			point.y = LmCabin.EYE_LMP.y
 			assert_false(_blocked(pilot, lmp, cabin.to_global(point)), "pilot %d°" % deg)
+			assert_false(_blocked(service, eye, mark.global_position), "jamb at %d°" % deg)
+			assert_false(_blocked(service, lmp, cabin.to_global(point)), "pilot jamb at %d°" % deg)
 			if deg % LmCabin.LPD_FIGURE_DEG == 0:
 				var figure: Node3D = cabin.get_node("LPD/Figure%d" % deg)
 				assert_false(_blocked(cdr, eye, figure.global_position), "LPD figure %d°" % deg)
@@ -114,7 +117,8 @@ func test_forward_trim_clears_stereo_lpd_and_pilot_sightlines() -> void:
 func test_overhead_window_and_telescope_retain_clear_sightlines() -> void:
 	var cabin := _cabin()
 	var cdr := cabin.to_global(LmCabin.EYE_CDR)
-	for key in ["OverheadJamb0", "OverheadJamb1", "OverheadSill", "OverheadLintel"]:
+	for key in ["OverheadJamb0", "OverheadJamb1", "OverheadSill", "OverheadLintel",
+			"FloodLeftHousing", "CeilingTrayLeft"]:
 		var mesh: MeshInstance3D = cabin.get_node(key)
 		for angle in [-22, -15, -8]:
 			for z in [1.05, 1.2, 1.35]:
@@ -141,3 +145,109 @@ func test_static_fittings_are_batched_without_extra_grab_targets() -> void:
 		assert_eq(piece.mesh.get_surface_count(), 1, str(piece.name))
 		assert_lt(piece.mesh.get_faces().size(), 15000, "under 5k triangles per assembly")
 		assert_eq(piece.find_children("*", "CollisionObject3D", true, false).size(), 0)
+
+
+func test_lm_floods_and_scale_lights_are_independent_and_follow_eagles_bus() -> void:
+	Bus.set_value("lm.sys.powered", true)
+	Bus.set_value("lm.eps.bus_v", 30.0)
+	var cabin := _cabin()
+	var items := cabin.items
+	var lamp := cabin.get_node("FloodLeft") as OmniLight3D
+	var legend := cabin.panel_node("AOT").get_node("AOT_FLOODCaption") as Label3D
+	var dial := items.P1_FDAI.get_node("Roll90") as Label3D
+	var sphere: ShaderMaterial = items.P1_FDAI.get_node("Ball").material_override
+	var scale: ShaderMaterial = items.P1_THRUST.get_node("MeterScale").material_override
+	var glass: ShaderMaterial = cabin.get_node("WindowGlass").material_override
+	var medium := lamp.light_energy
+	assert_gt(medium, 0.0)
+	assert_false(legend.shaded)
+	assert_eq(dial.modulate, legend.modulate)
+	assert_true(scale.get_shader_parameter("powered"))
+	items.AOT_FLOOD.set_position_index(0)
+	assert_false(lamp.visible)
+	assert_eq(glass.get_shader_parameter("flood").w, 0.0)
+	assert_eq(sphere.get_shader_parameter("integral_ink"), legend.modulate)
+	items.AOT_PANEL.set_position_index(0)
+	assert_true(legend.shaded)
+	assert_true(dial.shaded)
+	assert_false(scale.get_shader_parameter("powered"))
+	assert_eq(sphere.get_shader_parameter("integral_ink"), Color.BLACK)
+	items.AOT_FLOOD.set_position_index(3)
+	assert_gt(lamp.light_energy, medium)
+	assert_true(legend.shaded)
+	items.AOT_PANEL.set_position_index(1)
+	var dim := legend.modulate
+	items.AOT_PANEL.set_position_index(3)
+	assert_gt(legend.modulate.b, dim.b)
+	Bus.set_value("ctl.cabin.flood", 0)
+	Bus.set_value("ctl.cabin.integral", 0)
+	assert_false(legend.shaded)
+	assert_true(lamp.visible)
+	Bus.set_value("lm.sys.powered", false)
+	assert_true(legend.shaded)
+	assert_false(lamp.visible)
+	Bus.set_value("lm.sys.powered", true)
+	assert_false(legend.shaded)
+	assert_gt(lamp.light_energy, medium)
+	cabin.set_sun(0.25, Vector3.RIGHT)
+	assert_eq(glass.get_shader_parameter("solar"), Vector4(1, 0, 0, 0.25))
+	assert_eq(cabin.get_node("WindowGlass").mesh.get_surface_count(), 1)
+
+
+func test_lm_panel_two_reads_live_battery_voltage_and_current() -> void:
+	Bus.set_value("lm.eps.bus_v", 30.0)
+	Bus.set_value("lm.eps.load_a", 12.0)
+	var items := _cabin().items
+	assert_eq(items.P2_BUS.text(), "30.0")
+	assert_eq(items.P2_LOAD.text(), "12.0")
+	assert_true(items.P2_AMMETER.powered)
+	var pointer := items.P2_AMMETER.get_node("ResourcePointer") as MeshInstance3D
+	var low := pointer.position.y
+	Bus.set_value("lm.eps.load_a", 30.0)
+	assert_gt(pointer.position.y, low)
+	assert_eq(items.P2_LOAD.text(), "30.0")
+	Bus.set_value("lm.eps.bus_v", 0.0)
+	assert_false(items.P2_AMMETER.powered)
+	assert_eq(items.P2_BUS.text(), "----")
+	assert_eq(items.P2_LOAD.text(), "----")
+
+
+func test_eagle_batches_preserve_lit_scales_and_key_travel() -> void:
+	Bus.set_value("lm.sys.powered", true)
+	Bus.set_value("lm.eps.bus_v", 30.0)
+	var cabin := _cabin()
+	var saved := preload("res://src/cabin/cabin_batches.gd").build(cabin)
+	assert_gt(saved, 50)
+	var panel := cabin.panel_node("P2")
+	var ink: StandardMaterial3D = panel.get_node("PanelPrint").material_override
+	for position in [0, 1, 2, 3]:
+		cabin.items.AOT_PANEL.set_position_index(position)
+		assert_eq(ink.albedo_color, panel.get_node("P2_LOADCaption").modulate)
+		assert_eq(ink.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED, position != 0)
+	for pad in [cabin.items.P4_DSKY, cabin.items.P6_DEDA]:
+		assert_true(pad.has_node("KeyPrint"))
+		var key: Node3D = pad.keys.values()[0]
+		var cap := key.get_node("Cap") as Node3D
+		var rest := cap.position.z
+		key.press()
+		assert_almost_eq(cap.position.z, rest - 0.003, 0.000001)
+		key.release()
+		assert_eq(cap.position.z, rest)
+
+
+func test_lm_lighting_restores_detents_and_defaults_for_older_saves() -> void:
+	build("parking_orbit")
+	var items := _cabin().items
+	items.AOT_FLOOD.set_position_index(0)
+	items.AOT_PANEL.set_position_index(3)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(rt.snapshot()))
+	items.AOT_FLOOD.set_position_index(1)
+	items.AOT_PANEL.set_position_index(1)
+	assert_eq(rt.restore(saved), "")
+	assert_eq(items.AOT_FLOOD.position_index, 0)
+	assert_eq(items.AOT_PANEL.position_index, 3)
+	saved.controls.erase("ctl.lm.lights.panel")
+	saved.controls.erase("ctl.lm.lights.flood")
+	assert_eq(rt.restore(saved), "")
+	assert_eq(items.AOT_FLOOD.position_index, 2)
+	assert_eq(items.AOT_PANEL.position_index, 2)

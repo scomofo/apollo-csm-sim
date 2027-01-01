@@ -1,5 +1,5 @@
 ## Group common hardware within a panel so a look away can still cull
-## the whole bank. CM levers, breaker handles, buttons and selectors share
+## the whole bank. Levers, breaker handles, buttons and selectors share
 ## a mesh per bank. Their pivots update one instance on motion. Touch
 ## areas, guards, lamp lenses, pointers and readouts remain independent.
 extends RefCounted
@@ -11,7 +11,7 @@ const ButtonScript := preload("res://scenes/controls/pushbutton.gd")
 static func build(cabin: Cabin) -> int:
 	var saved := 0
 	var columbia := cabin is CmCabin
-	if columbia:
+	if columbia or cabin is LmCabin:
 		saved += preload("res://src/cabin/cm_print.gd").new().build(cabin)
 	for panel_name in cabin.panels():
 		var panel := cabin.panel_node(panel_name)
@@ -21,21 +21,21 @@ static func build(cabin: Cabin) -> int:
 			if not part.visible or part.layers == 0 or part.mesh == null or part.material_override == null:
 				continue
 			var pivot := part.get_parent()
-			var moving := columbia and _is_handle(part, panel)
+			var moving := _is_handle(part, panel)
 			var owner := panel
 			var finish: Variant = part.material_override
-			if columbia and part.name == &"Mesh" and pivot.name == &"Cap" and pivot.get_parent() is ButtonScript:
+			if part.name == &"Mesh" and pivot.name == &"Cap" and pivot.get_parent() is ButtonScript:
 				# Each pushbutton creates a private material for an optional
 				# integral lamp. Only unilluminated caps have a fixed colour.
 				var button := pivot.get_parent() as ButtonScript
 				if not button.lamp_channel.is_empty():
 					continue
 				owner = button.get_parent()
-				if owner != panel and not owner is CabinDsky:
+				if owner != panel and not owner is CabinDsky and not owner is CabinDeda:
 					continue
 				finish = part.material_override.albedo_color
 				moving = true
-			elif columbia and _is_strip(part, panel):
+			elif _is_strip(part, panel):
 				# Different lengths, same ink or untextured reveal material.
 				var key := [part.material_override.albedo_color, part.layers, part.cast_shadow]
 				if not strips.has(key):
@@ -43,7 +43,7 @@ static func build(cabin: Cabin) -> int:
 				strips[key].append(part)
 				continue
 			elif not moving and part.name not in FIXED and not part.name.begins_with("Fastener"):
-				if not columbia or not (part.name in [&"Window", &"GpiScale"] or part.name.begins_with("ReadoutTrim")):
+				if not (part.name in [&"Window", &"GpiScale"] or part.name.begins_with("ReadoutTrim")):
 					continue
 			var key := [part.mesh, finish, part.cast_shadow, part.layers, moving, owner]
 			if not groups.has(key):

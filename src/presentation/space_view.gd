@@ -81,6 +81,7 @@ var sun: DirectionalLight3D
 ## Fraction of the solar disc above both local horizons. The planets
 ## still receive full sunlight at their respective locations.
 signal cabin_sun_changed(visibility: float, sun_body: Vector3)
+signal eagle_sun_changed(visibility: float, sun_body: Vector3)
 
 const SUN_ENERGY := 1.15
 const SUN_RADIUS := deg_to_rad(OpticsView.SUN_RADIUS_DEG)
@@ -88,6 +89,8 @@ const FILL := Color(0.16, 0.16, 0.18)
 var solar_visibility := 1.0
 var _last_sun := Vector3.ZERO
 var _last_visibility := -1.0
+var _last_eagle := false
+var _last_bounce := 0.0
 var _window_normals: Array[Vector3] = []
 
 var csm: Node3D
@@ -212,17 +215,27 @@ static func visible_sun(to_body: Vector3, radius: float, sun_dir: Vector3) -> fl
 	return clampf(1.0 - area / PI, 0.0, 1.0)
 
 
-func _lighting(inside: bool, sd: Vector3, to_earth: Vector3, to_moon: Vector3) -> void:
+func _lighting(inside: bool, sd: Vector3, to_earth: Vector3, to_moon: Vector3,
+		eagle := false, moon_radius := Bodies.R_MOON) -> void:
 	if not inside and _last_visibility < 0.0:
 		return
-	var sun_body := Frames.BODY_TO_GODOT.inverse() * sun.basis.z
+	var axes := LM_BODY_TO_GODOT if eagle else Frames.BODY_TO_GODOT
+	var sun_body := axes.inverse() * sun.basis.z
+	# Projected sunlight on the local ground, weighted by the Moon's
+	# apparent area. Only the LM has a low deck beneath its windows.
+	var bounce := 0.0
+	if eagle and to_moon.length() > 0.0:
+		bounce = maxf(0.0, -sd.dot(to_moon.normalized())) * minf(1.0, moon_radius * moon_radius / to_moon.length_squared())
 	var fraction := 1.0
 	if inside:
 		# At simultaneous transits use the larger occultation.
 		fraction = minf(visible_sun(to_earth, Bodies.R_EARTH, sd),
-			visible_sun(to_moon, Bodies.R_MOON, sd))
-		if is_equal_approx(_last_visibility, fraction) and _last_sun.distance_squared_to(sun_body) < 0.00000001:
+			visible_sun(to_moon, moon_radius, sd))
+		if _last_eagle == eagle and is_equal_approx(_last_visibility, fraction) and \
+				absf(_last_bounce - bounce) < 0.0001 and _last_sun.distance_squared_to(sun_body) < 0.00000001:
 			return
+	_last_eagle = eagle
+	_last_bounce = bounce
 	_last_visibility = fraction if inside else -1.0
 	_last_sun = sun_body
 	solar_visibility = fraction
@@ -233,9 +246,18 @@ func _lighting(inside: bool, sd: Vector3, to_earth: Vector3, to_moon: Vector3) -
 	var source := sun.basis.z if inside else Vector3.ZERO
 	for body in [earth, moon]:
 		body.material_override.set_shader_parameter("orbital_sun", source)
+	ground.set_sun(source if eagle else Vector3.ZERO, fraction)
 	sky_material.set_shader_parameter("sunlight", fraction)
 	if not inside:
 		environment.ambient_light_color = FILL
+		return
+	if eagle:
+		var forward := maxf(0, sun_body.z)
+		var overhead := maxf(0, sun_body.dot(Vector3(0.966, -0.259, 0.0)))
+		var sky := Color(0.080, 0.095, 0.119) * (0.75 + forward + 0.34 * overhead)
+		var regolith := Color(0.128, 0.112, 0.093) * bounce
+		environment.ambient_light_color = Color(Color(0.021, 0.028, 0.043) + (sky + regolith) * fraction, 1.0)
+		eagle_sun_changed.emit(fraction, sun_body)
 		return
 	# Approximate light scattered off the window reveals. The Sun still
 	# casts geometric shadows through the actual shell and open apertures.
@@ -519,15 +541,16 @@ func _process(_delta: float) -> void:
 	# Keep cabin shadow texels small enough to resolve the window
 	# reveals and seat hardware in both craft. Only Eagle moves the terrain.
 	sun.directional_shadow_max_distance = CABIN_SHADOW_M if view_mode == 2 else SHADOW_M
-	# The entire CM cabin fits one 3 m shadow frustum. Avoid submitting
+	# Either cabin fits one 3 m shadow frustum. Avoid submitting
 	# close instrument geometry to several overlapping shadow cascades.
-	var single := view_mode == 2 and not from_lm
+	var single := view_mode == 2
 	var splits := DirectionalLight3D.SHADOW_ORTHOGONAL if single else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	if sun.directional_shadow_mode != splits:
 		sun.directional_shadow_mode = splits
 	# From the LM near the Moon: the eye's height over the ground below it,
 	# the sphere through that ground, and the ground itself in its place.
 	var near_moon := from_lm and primary == "moon"
+	var limb_radius := Bodies.R_MOON
 	var agl := INF
 	var s_moon := RENDER_DIST / to_moon.length()
 	var drawn := false
@@ -539,6 +562,11 @@ func _process(_delta: float) -> void:
 		eye = PackedFloat64Array([eye[0] + off.x, eye[1] + off.y, eye[2] + off.z])
 		agl = LunarGround.height_over_ground(eye)
 		var ground_r := sqrt(eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2]) - agl
+		# The local terrain can be below the mean radius. Near touchdown
+		# use eye height to locate the horizon, including over depressions.
+		# Blend back to the mean limb to avoid a jump in eclipse depth.
+		var local_radius := to_moon.length() - maxf(agl, 0.0)
+		limb_radius = lerpf(local_radius, Bodies.R_MOON, smoothstep(5000.0, 10000.0, agl))
 		_place(moon, eci_to_cabin * to_moon, ground_r)
 		if cabin_view:
 			ground_scale = maxf(s_moon, CABIN_GROUND_M / maxf(agl, 1.0))
@@ -566,7 +594,7 @@ func _process(_delta: float) -> void:
 	moon.basis = (eci_to_cabin * Basis(mf.y, mf.z, mf.x)).scaled(Vector3.ONE * moon.scale.x)
 	var sd := Bodies.sun_direction(t)
 	sun.basis = eci_to_cabin * Basis.looking_at(-sd, Vector3(0, 0, 1) if absf(sd.z) < 0.99 else Vector3(1, 0, 0))
-	_lighting(single, sd, to_earth, to_moon)
+	_lighting(single, sd, to_earth, to_moon, cabin_view, limb_radius)
 	(earth_glow.material_override as ShaderMaterial).set_shader_parameter("sun_dir", eci_to_cabin * sd)
 	sky_material.set_shader_parameter("cabin_to_eci", eci_to_cabin.inverse())
 	# The day sky in the Earth's air: bluer the more air there is overhead

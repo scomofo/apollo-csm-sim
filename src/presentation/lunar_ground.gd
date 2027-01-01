@@ -55,6 +55,10 @@ func _init() -> void:
 	visible = false
 
 
+func set_sun(direction: Vector3, fraction: float) -> void:
+	_material.set_shader_parameter("local_sun", Vector4(direction.x, direction.y, direction.z, fraction))
+
+
 func _exit_tree() -> void:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)

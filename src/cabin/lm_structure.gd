@@ -44,6 +44,14 @@ static func _window(cabin: LmCabin, key: String, front: Transform3D) -> void:
 		for j in count:
 			var p := a + along * ((j + 0.5) / count) + normal * 17
 			trim.screw(Vector3(p.x, p.y, 11), j * 1.73)
+	# The outer angles tie each shade into the bulkhead. A toothed
+	# tape at each end rolls into the keeper above the window.
+	for side in [-1, 1]:
+		var end: float = corners[0].x * 1000 + 22 if side < 0 else corners[1].x * 1000 - 22
+		trim.block(Vector3(end, -1370, 4), Vector3(51, 68, 8), SEAL, 3)
+		trim.block(Vector3(end, -1346, 10), Vector3(48, 19, 9), FRAME, 2)
+		for j in [-1, 1]:
+			trim.screw(Vector3(end + 14 * j, -1346, 14.5), j * side)
 	# Rolled sunshade, two trunnions and the pull tab above the glass.
 	var x: float = (corners[0].x + corners[1].x) * 500
 	trim.block(Vector3(x, -1372, 11), Vector3(455, 29, 23), SHADE, 6)
@@ -52,6 +60,9 @@ static func _window(cabin: LmCabin, key: String, front: Transform3D) -> void:
 	for sign_x in [-1, 1]:
 		trim.block(Vector3(x + 207 * sign_x, -1372, 13), Vector3(22, 39, 29), FRAME, 4)
 		trim.screw(Vector3(x + 207 * sign_x, -1372, 27.5), sign_x * 0.5)
+	for j in range(-7, 8):
+		trim.block(Vector3(x + j * 25, -1361, 21), Vector3(1.5, 5, 3), SEAL)
+	trim.block(Vector3(x, -1387, 32), Vector3(38, 6, 3), LIGHT, 1)
 	trim.mount(cabin, key + "Frame").transform = front
 
 
@@ -84,6 +95,28 @@ static func _bulkhead(cabin: LmCabin, front: Transform3D) -> void:
 		# Support brackets beneath the outboard hand controllers.
 		frame.block(Vector3(side * 705, -2260, 55), Vector3(115, 94, 117), HOUSING, 7)
 	frame.mount(cabin, "ConsoleSupports").transform = front
+	# Angled harnesses, riveted strain reliefs and insulated service
+	# lines on the two jambs. Keep each run outside the pane triangle.
+	var service := Hardware.new()
+	for s in [-1, 1]:
+		for i in 4:
+			var x: int = (830 + i * 16) * s
+			var jacket: Color = [LIGHT, SHADE, Color("ad8253"), SEAL][i]
+			service.block(Vector3(x, -1660, 11), Vector3(15, 550, 19), jacket, 4)
+			for y in [-1410, -1760, -1850]:
+				service.block(Vector3(x, y, 16), Vector3(16, 22, 19), SEAL, 3)
+				service.block(Vector3(x, y, 18), Vector3(16, 12, 20), FRAME, 3)
+		for y in [-1490, -1690]:
+			service.block(Vector3(854 * s, y, 18), Vector3(101, 24, 17), SHADE, 4)
+			for j in [-1, 1]:
+				service.screw(Vector3(854 * s + 42 * j, y, 26.5), j)
+		# The strut lies below the narrowing window, behind the
+		# pedestal and the hand controllers.
+		service.block(Vector3(611 * s, -2230, 19), Vector3(258, 42, 38), SHADE, 5, 0.25 * s)
+		service.block(Vector3(611 * s, -2230, 39), Vector3(245, 22, 6), FRAME, 2, 0.25 * s)
+		for j in [-1, 1]:
+			service.screw(Vector3(611 * s + 103 * j, -2230 + 26 * j * s, 42), j)
+	service.mount(cabin, "WindowServices").transform = front
 
 
 ## Local X runs along the cylinder axis, Y around the wall and +Z inward.
@@ -97,8 +130,11 @@ static func _overhead(cabin: LmCabin) -> void:
 		var rail := Hardware.new()
 		rail.block(Vector3(0, 0, 2), Vector3(length + 70, 34, 8), SEAL, 2)
 		rail.block(Vector3(0, 0, 8), Vector3(length + 70, 25, 13), FRAME, 3)
+		rail.block(Vector3(0, 0, 15), Vector3(length + 62, 20, 3), SHADE, 1)
+		for side in [-1, 1]:
+			rail.block(Vector3(0, 11 * side, 16), Vector3(length + 62, 2, 6), LIGHT, 0.5)
 		for j in range(-2, 3):
-			rail.screw(Vector3(j * 90, 0, 14.5), j * 1.8)
+			rail.screw(Vector3(j * 90, 0, 16.5), j * 1.8)
 		var axes := Basis(Vector3.BACK, Vector3.BACK.cross(radial), -radial)
 		rail.mount(cabin, "OverheadJamb%d" % i, true).transform = Transform3D(axes,
 			LmCabin._on_wall(a, (limits.x + limits.y) / 2))
@@ -110,15 +146,39 @@ static func _overhead(cabin: LmCabin) -> void:
 		var a := deg_to_rad((angles.y - angles.x) * ((i + 0.5) / 9 - 0.5))
 		var r := LmCabin.CC_R * 1000
 		var span := r * deg_to_rad(angles.y - angles.x) / 9
-		bow.block(Vector3(sin(a) * r, 0, (cos(a) - 1) * r), Vector3(span + 0.3, 31, 13), FRAME, 1, -a)
-	# The curved profile is formed in XY. Its thickness runs along Z.
-	var axes := Basis(Vector3.BACK.cross(radial), radial, Vector3.FORWARD)
+		# Local Y points inward. Turn each segment in the cross-section
+		# and keep the thickness along the cylinder axis.
+		for band in [[3, 9, 32, SEAL], [10, 10, 24, FRAME], [16, 4, 12, SHADE]]:
+			var radius := r - float(band[0])
+			bow.block(Vector3(sin(a) * radius, r - cos(a) * radius, 0),
+				Vector3(span + 0.35, band[1], band[2]), band[3], 0.7, a)
+	var axes := Basis(Vector3.BACK.cross(radial), -radial, Vector3.BACK)
 	var sill := bow.mount(cabin, "OverheadSill")
 	sill.transform = Transform3D(axes, LmCabin._on_wall(centre, limits.x - 0.014))
 	var lintel := sill.duplicate() as MeshInstance3D
 	lintel.name = "OverheadLintel"
 	lintel.position.z = limits.y + 0.014
 	cabin.add_child(lintel)
+	# Recessed cable tray and two bolted grab rails flanking the optics.
+	for side in [-1, 1]:
+		var t: float = 36.0 * side
+		var normal := Vector3(cos(deg_to_rad(t)), sin(deg_to_rad(t)), 0)
+		var rail := Hardware.new()
+		rail.block(Vector3.ZERO, Vector3(746, 83, 12), SHADE, 4)
+		for j in [-1, 0, 1]:
+			rail.block(Vector3(0, j * 19, 10), Vector3(735, 18, 18), WEB if j == 0 else SEAL, 4)
+		for j in [-3, -1, 1, 3]:
+			rail.block(Vector3(108 * j, 0, 19), Vector3(30, 83, 14), FRAME, 4)
+			for edge in [-1, 1]:
+				rail.screw(Vector3(108 * j, 33 * edge, 26), j * edge)
+		for j in [-1, 1]:
+			rail.block(Vector3(108 * j, 0, 41), Vector3(20, 20, 47), FRAME, 5)
+		rail.block(Vector3(0, 0, 62), Vector3(236, 21, 21), LIGHT, 5)
+		rail.block(Vector3(0, 0, 62), Vector3(158, 24, 24), HOUSING, 6)
+		for j in range(-5, 6):
+			rail.block(Vector3(13 * j, 0, 62), Vector3(3, 25, 25), SEAL, 1)
+		rail.mount(cabin, "CeilingTrayLeft" if side < 0 else "CeilingTrayRight").transform = Transform3D(
+			Basis(Vector3.BACK, Vector3.BACK.cross(normal), -normal), LmCabin._on_wall(t, 1.10))
 
 
 static func _hatch(cabin: LmCabin, front: Transform3D) -> void:

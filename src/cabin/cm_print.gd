@@ -14,7 +14,7 @@ var _inks := {}
 var _atlas: ImageTexture
 
 
-func build(cabin: CmCabin) -> int:
+func build(cabin: Cabin) -> int:
 	# Shape the entire set before copying the font page, once per cabin.
 	var groups := {}
 	for key in cabin.panels():
@@ -59,12 +59,12 @@ func _group(panel: Node3D, label: Label3D) -> Array:
 		return [panel, "StripPrint"]
 	if parent.name == &"Numerals" or label.name == &"FaceCaption":
 		return [panel, "GaugePrint"]
-	if label.name.begins_with("Graduation"):
+	if label.name.begins_with("Graduation") or (label.has_meta("integral") and parent != panel):
 		return [parent, "RollPrint"]
 	if parent is CabinDsky and label.name.ends_with("Legend"):
 		return [parent, "DisplayPrint"]
 	if label.name == &"Legend":
-		if parent.name == &"Cap" and parent.get_parent().get_parent() is CabinDsky:
+		if parent.name == &"Cap" and (parent.get_parent().get_parent() is CabinDsky or parent.get_parent().get_parent() is CabinDeda):
 			return [parent.get_parent().get_parent(), "KeyPrint"]
 		if parent.get_parent() is CabinDsky:
 			return [parent.get_parent(), "LampPrint"]

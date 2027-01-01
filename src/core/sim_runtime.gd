@@ -173,6 +173,7 @@ const CONTROL_DEFAULTS := {
 	"ctl.lm.throttle": 0.1, "ctl.lm.rr_mode": 1, "ctl.lm.rr_slew_shaft": 0, "ctl.lm.rr_slew_trunnion": 0,
 	"ctl.lm.rr_slew_rate": 1, "ctl.lm.abort": false, "ctl.lm.panel_tap": false, "ctl.lm.cb_ldg_rdr": true,
 	"ctl.lm.cw.master_alarm": false,
+	"ctl.lm.lights.panel": 2, "ctl.lm.lights.flood": 2,
 	"ctl.lm.aot.detent": 2, "ctl.lm.aot.mark_x": false, "ctl.lm.aot.mark_y": false, "ctl.lm.aot.reject": false,
 	"ctl.lm.aot.reticle": 0,
 }
