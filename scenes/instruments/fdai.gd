@@ -29,12 +29,24 @@ const INSIDE_VIEW: Basis = Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 
 const LmFace := preload("res://scenes/instruments/lm_fdai.gd")
 const CmFace := preload("res://scenes/instruments/cm_fdai.gd")
 
+var _feed := ""
+var _resolver := ""
+var _powered := true
+var _pitch := 0.0
+
 @onready var _ball: MeshInstance3D = $Ball
 
 
 func _ready() -> void:
 	if vehicle == "csm":
 		CmFace.build(self, _ball)
+		var id: String = get_meta("row", {}).get("id", "")
+		if id in ["P1_FDAI", "P3_FDAI"]:
+			var index := "1" if id == "P1_FDAI" else "2"
+			_feed = "cabin.fdai" + index + "_v"
+			_resolver = "ctl.ordeal.fdai" + index
+			for key in [_feed, _resolver, "ordeal.pitch_rad"]:
+				Bus.subscribe(key, _on_supply)
 		Bus.subscribe("dyn.omega", _on_rates)
 	else:
 		LmFace.build(self, _ball)
@@ -42,8 +54,19 @@ func _ready() -> void:
 	Bus.subscribe(channel, _on_attitude)
 
 
+## The selector modifies the displayed pitch only. Leave guidance and
+## the other ball alone. When unpowered the instrument stops following.
+func _on_supply(_change: Variant) -> void:
+	_powered = float(Bus.get_value(_feed, 28.0)) > 20.0
+	_pitch = float(Bus.get_value("ordeal.pitch_rad", 0.0)) if Bus.get_value(_resolver, false) else 0.0
+	for track in [$RollRate, $PitchRate, $YawRate]:
+		track.visible = _powered
+	_on_rates(Bus.get_value("dyn.omega"))
+	_on_attitude(Bus.get_value(channel))
+
+
 func _on_rates(rates: Variant) -> void:
-	if rates is Vector3:
+	if _powered and rates is Vector3:
 		var travel: Vector3 = (rates / deg_to_rad(2.0)).clampf(-1.0, 1.0) * CmFace.RATE_TRAVEL
 		$RollRate.position.x = travel.x
 		$PitchRate.position.y = travel.y
@@ -60,12 +83,15 @@ func _on_lm_rates(rates: Variant) -> void:
 
 
 func _on_attitude(q: Variant) -> void:
-	if not (q is Quaternion):
+	if not _powered or not (q is Quaternion):
 		return
 	# q maps LVLH-aligned body vectors to actual body vectors (in the LVLH
 	# frame); taken from the vehicle's level attitude and into Godot axes,
 	# it is the turn the ball shows.
-	var r_godot := Frames.level_turn(q as Quaternion, vehicle)
+	var shown := q as Quaternion
+	if _pitch != 0.0:
+		shown = Quaternion(Vector3.UP, _pitch) * shown
+	var r_godot := Frames.level_turn(shown, vehicle)
 	# r_godot.inverse() is the reference frame as seen from the case: the
 	# outside view. The crew reads the inside view.
 	_ball.basis = INSIDE_VIEW * r_godot.inverse() * INSIDE_VIEW

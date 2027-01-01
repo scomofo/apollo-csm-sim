@@ -15,8 +15,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PANELS = {"MDC1": (0.60, 0.50), "MDC2": (0.62, 0.56), "MDC3": (0.60, 0.50),
           "LEB122": (0.55, 0.45)}
+for indices, size in [
+    ((9, 6), (.165, .173)), ((8, 5), (.372, .310)), ((7, 4), (.304, .156)),
+    ((13,), (.250, .168)), ((15, 16), (.170, .092)), ((12,), (.146, .190)),
+    ((10,), (.205, .190)),
+]:
+    PANELS.update({f"MDC{i}": size for i in indices})
 TYPES = {
-    "toggle": {"control": True, "takes": ["bool", "int"], "half": (15, 30)},
+    "toggle": {"control": True, "takes": ["bool", "int", "float"], "half": (15, 30)},
     "rotary": {"control": True, "takes": ["int"], "half": (15, 25)},
     "pushbutton": {"control": True, "takes": ["bool"], "half": (15, 25)},
     "lamp": {"control": False, "takes": ["bool", "float"], "half": (15, 10)},
@@ -92,6 +98,10 @@ def channel_type(ch):
 # --- controls ---
 rows, fields = read_csv(ROOT / "data/cockpit/controls.csv")
 assert fields == COLUMNS, f"header drift: {fields}"
+for name in ("audio_controls", "power_controls", "aux_controls"):
+    extra, fields = read_csv(ROOT / f"data/cockpit/{name}.csv")
+    assert fields == COLUMNS and extra, f"{name}.csv missing rows or header drift"
+    rows.extend(extra)
 seen_ids = set()
 for r in rows:
     where = f"row {r['_line']} ({r['id']})"
@@ -176,7 +186,7 @@ for p in sorted(glob.glob(str(ROOT / "data/**/*.json"), recursive=True)):
     except Exception as e:
         errors.append(f"{p}: {e}")
 
-print(f"rows: {len(rows)} controls, {len(ch_rows)} channels")
+print(f"rows: {len(rows)} CM controls and instruments, {len(ch_rows)} channels")
 if errors:
     print("ERRORS:")
     for e in errors:

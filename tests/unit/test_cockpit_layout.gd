@@ -60,7 +60,7 @@ func test_malformed_rows_are_reported() -> void:
 	assert_false(bad.validate())
 	var expect := {
 		"GOOD_A": "duplicate id",
-		"BAD_PANEL": "unknown panel 'MDC9'",
+		"BAD_PANEL": "unknown panel 'MDC99'",
 		"BAD_TYPE": "unknown type 'lever'",
 		"BAD_CHANNEL": "channel 'ctl.eps.fc9' not in channels.csv",
 		"BAD_WRITER": "a control publishes a crew ctl.* channel",
@@ -150,11 +150,11 @@ func _round_trip(p_layout: CockpitLayout, cabin: Cabin) -> void:
 				if id == "P3_BUS_A_VOLTS":
 					assert_eq(want, "28.4")
 			"gauge":
-				for volts in [0.0, 20.0, 28.0, 40.0]:
+				for volts in ([-5.0, 0.0, 5.0] if id == "P12_PRESS" else [0.0, 20.0, 28.0, 40.0]):
 					Bus.set_value(ch, volts)
 					var needle: Node3D = node.get_node("Needle")
-					var angle := lerpf(-135.0, 135.0, volts / 40.0)
-					assert_almost_eq(needle.rotation_degrees.z, -angle, 0.001, "%s at %s volts" % [id, volts])
+					var angle: float = volts * 12.0 if id == "P12_PRESS" else lerpf(-135.0, 135.0, volts / 40.0)
+					assert_almost_eq(needle.rotation_degrees.z, -angle, 0.001, "%s at %s" % [id, volts])
 			"breaker":
 				Bus.set_value(ch, true)
 				node.call("actuate", 1)
@@ -388,7 +388,7 @@ func test_the_desktop_rig_can_click_every_control_from_its_station() -> void:
 	# and the second DSKY from the lower equipment bay. Eagle's from the
 	# commander's station, the AOT's overhead among them, and panel 6's
 	# DEDA and AGS STATUS from the LM pilot's.
-	await _click_every_control(CmCabin.new(), layout, 57 + 19 + 6 + 19)
+	await _click_every_control(CmCabin.new(), layout, 57 + 19 + 6 + 19 + 59)
 	await _click_every_control(LmCabin.new(), CockpitLayout.load_lm(), 24 + 5 + 19 + 16)
 
 
@@ -425,6 +425,8 @@ func _click_every_control(cabin: Cabin, p_layout: CockpitLayout, expect: int) ->
 	for i in controls.size():
 		var c := controls[i]
 		var station: String = {"LEB122": "LEB", "P6": "LMP"}.get(panels[i], home)
+		if CmCabin.AUX.has(panels[i]):
+			station = CmCabin.AUX[panels[i]].seat
 		if cabin.seat != station:
 			cabin.set_seat(station)
 			await wait_physics_frames(1)
@@ -627,6 +629,27 @@ func test_window_sightlines_from_crew_eyes() -> void:
 				"%s parallel view from a %.0f mm eye offset" % [window_name, offset * 1000])
 
 
+func _viewpoint(panel: String) -> Vector3:
+	if CmCabin.AUX.has(panel):
+		return CmCabin.SEATS[CmCabin.AUX[panel].seat]
+	return CmCabin.EYE_LEB if panel == "LEB122" else CmCabin.EYE_CDR
+
+
+func test_checklist_card_leaves_each_stations_controls_visible() -> void:
+	var cabin := _cabin()
+	var card := ChecklistCard.new()
+	cabin.card_mount.add_child(card)
+	var stations := {"MDC1": "CDR", "MDC2": "CMP", "MDC3": "LMP", "LEB122": "LEB"}
+	for key in CmCabin.AUX:
+		stations[key] = CmCabin.AUX[key].seat
+	for key in stations:
+		cabin.set_seat(stations[key])
+		for item in cabin.items.values():
+			if item.get_parent() == cabin.panel_node(key):
+				assert_eq(_blocked_by(card, cabin.anchor.global_position, item.global_position), "",
+					"%s leaves %s visible" % [cabin.seat, item.name])
+
+
 func test_crew_fixtures_leave_the_console_and_bay_visible() -> void:
 	var cabin := _cabin()
 	var surfaces := 0
@@ -638,7 +661,7 @@ func test_crew_fixtures_leave_the_console_and_bay_visible() -> void:
 		for id in cabin.items:
 			var item: Node3D = cabin.items[id]
 			var panel := str(item.get_meta("row")["panel"])
-			var eye := CmCabin.EYE_LEB if panel == "LEB122" else CmCabin.EYE_CDR
+			var eye := _viewpoint(panel)
 			assert_eq(_blocked_by(root, cabin.to_global(eye), item.global_position), "",
 				"%s leaves %s visible" % [assembly, id])
 	assert_between(surfaces, 1, 25, "static crew hardware stays within the old slab draw budget")
@@ -675,21 +698,25 @@ func _crosses_plate(faces: PackedVector3Array, centre: Vector3) -> bool:
 	return false
 
 
-func test_passive_modules_are_batched_and_clear_of_operating_sightlines() -> void:
+func test_auxiliary_modules_are_batched_and_clear_of_operating_sightlines() -> void:
 	var cabin := _cabin()
 	var surround := cabin.get_node("ConsoleStructure") as Node3D
 	assert_eq(surround.find_children("*", "CollisionObject3D", true, false).size(), 0)
 	for index in [4, 5, 6, 7, 8, 9, 10, 12, 13, 15, 16]:
 		var name := "MDC%d" % index
-		var equipment: MeshInstance3D = surround.get_node(name + "/" + name + "Equipment")
+		var equipment: MeshInstance3D = cabin.panel_node(name).get_node(name + "Equipment")
 		assert_eq(equipment.mesh.get_surface_count(), 1, name + " has one fixed hardware batch")
 		assert_true(equipment.get_meta("visual_only"))
 	for id in cabin.items:
 		var item: Node3D = cabin.items[id]
 		var panel: String = item.get_meta("row")["panel"]
-		var eye := CmCabin.EYE_LEB if panel == "LEB122" else CmCabin.EYE_CDR
+		var eye := _viewpoint(panel)
 		assert_eq(_blocked_by(surround, cabin.to_global(eye), item.global_position), "",
 			"console structure leaves " + id + " visible")
+		for key in CmCabin.AUX:
+			if key != panel:
+				assert_eq(_blocked_by(cabin.panel_node(key), cabin.to_global(eye), item.global_position), "",
+					key + " leaves " + id + " visible")
 	assert_eq(cabin.items["P3_FDAI"].get_parent(), cabin.panel_node("MDC2"))
 	assert_gt(cabin.items["P3_FDAI"].position.y, cabin.items["P2_DSKY"].position.y)
 	Bus.set_value("eps.bus_a_v", 21.5)

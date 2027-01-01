@@ -19,8 +19,8 @@
 ## start each loop's motor (START, sprung back to ON) or stop it (OFF);
 ## TVC GMBL DRIVE PITCH and YAW pick the loop that drives, 1 or 2, or at
 ## AUTO loop 1, loop 2 with the THC clockwise [simplified: no fail sense
-## from a motor's overcurrent, and the TVC servo power switches on MDC-7
-## on]. A loop whose motor is stopped leaves the gimbal where it stands.
+## from a motor's overcurrent]. MDC-7 routes each servo supply separately.
+## Loss of servo power uncouples that loop without stopping the motor.
 ## The GPI shows the gimbal as the driving loop's position transducer reads
 ## it (sps.gpi_p_deg and sps.gpi_y_deg).
 ##
@@ -49,6 +49,8 @@
 ##         comma-separated)
 class_name Sps
 extends Node
+
+const EPS := preload("res://src/systems/eps.gd")
 
 ## The gimbal actuators' rate, rad/s [estimated].
 const GIMBAL_RATE := 10.0 * PI / 180.0
@@ -137,7 +139,10 @@ func driving() -> Vector2i:
 	for a in 2:
 		var sw := int(Bus.get_value("ctl.scs.tvc_drive_" + ["p", "y"][a], 0))
 		var loop := sw if sw in [1, 2] else (2 if cw else 1)
-		out[a] = loop if motors[a + 2 * (loop - 1)] else 0
+		var feed := int(Bus.get_value("ctl.sps.servo_%d" % loop, loop))
+		var bus := "eps.bus_a_v" if feed == 1 else "eps.bus_b_v"
+		var live := EPS.ac_feed(feed) and float(Bus.get_value(bus, 28.0)) > 20.0
+		out[a] = loop if live and motors[a + 2 * (loop - 1)] else 0
 	return out
 
 

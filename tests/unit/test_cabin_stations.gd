@@ -103,8 +103,11 @@ func test_every_columbia_touch_target_from_its_own_station() -> void:
 	rig.set_process_unhandled_input(false)
 	(rig.get_node("Camera3D") as Camera3D).current = true
 	var reached := 0
-	for panel in ["MDC1", "MDC2", "MDC3", "LEB122"]:
-		var seat: String = {"MDC1": "CDR", "MDC2": "CMP", "MDC3": "LMP", "LEB122": "LEB"}[panel]
+	var stations := {"MDC1": "CDR", "MDC2": "CMP", "MDC3": "LMP", "LEB122": "LEB"}
+	for panel in CmCabin.AUX:
+		stations[panel] = CmCabin.AUX[panel].seat
+	for panel in stations:
+		var seat: String = stations[panel]
 		cabin.set_seat(seat)
 		await wait_physics_frames(2)
 		var max_distance := 0.0
@@ -118,5 +121,5 @@ func test_every_columbia_touch_target_from_its_own_station() -> void:
 			assert_true(rig.focus_control(control), "%s can focus %s" % [seat, control.name])
 			assert_eq(rig.call("_control_at", Vector2(500, 300)), control, "%s sees %s" % [seat, control.name])
 			reached += 1
-		print("%s maximum eye-to-touch distance %.3f m" % [seat, max_distance])
-	assert_eq(reached, 101)
+		print("%s %s maximum eye-to-touch distance %.3f m" % [seat, panel, max_distance])
+	assert_eq(reached, 160)

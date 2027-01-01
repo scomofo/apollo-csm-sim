@@ -32,6 +32,7 @@ Index, Vive, Vive Focus 3, WMR, Pico and others).
 | R4 | The checklist card and the DSKY display read from the couch | | |
 | R5 | At the lower equipment bay (SEAT), the optics' eyepieces read, the right stick moves the optics, and MARK and the second DSKY are in reach | | |
 | R6 | From Columbia's right couch, reach, pull and reset each of the five feed breakers | | |
+| R7 | From the assigned couch, operate at least one control on each of the eleven added panels | | |
 
 ## Actuation
 
@@ -71,14 +72,16 @@ A second run, from `--phase=lunar_descent` (`HEADSET_RUN.md`).
 ## Standalone headset (Quest 3)
 
 A run on a Quest 3 by itself, from CI's APK (`QUEST_STANDALONE.md`).
-Q2 and Q3 take the frames drawn there: within the budget is no more
-than 1 % of them over 1.5 times the headset's frame time.
+For Q2 and Q3, measure five uninterrupted minutes in each cabin. Run
+[`tools/quest_cabin_check.py`](../tools/quest_cabin_check.py) on the
+record from the APK for Q2, Q3 and R7. Leave the hardware verdict open
+until a tester checks the headset, both eyes and actual reach.
 
 | # | Check | Pass? | Notes |
 |---|---|---|---|
 | Q1 | CI's APK installs; OpenXR starts without a PC and the flight menu is on the wrist | | |
 | Q2 | Columbia's cabin in lunar orbit, five minutes at 1x, within the frame budget | | |
-| Q3 | Eagle's descent orbit and powered descent, five minutes, within the frame budget | | |
+| Q3 | Eagle's descent orbit, five minutes at 1x, within the frame budget | | |
 | Q4 | The Earth, the Moon, the sky and the terrain look as on a PC | | |
 
 Also record the commit, headset, controllers, OpenXR runtime, refresh rate
@@ -112,6 +115,13 @@ its own issue.
     eyepieces, MARK and the second DSKY; there the right stick moves the
     optics. The recorder notes whether it was used, how far the optics
     turned by hand and MARK's touches (R5).
+  - For R7 the recorder pairs the crossing with `player.last_touch_panel`,
+    vehicle, seat and control channel. Each panel must have a focused XR
+    crossing on one of its installed controls in Columbia. The
+    [panel assignments](../data/cockpit/quest_reach.csv) are MDC7, 8, 9,
+    13 and 15 at CDR, MDC10 and 12 at CMP, and MDC4, 5, 6 and 16 at LMP.
+    Record strained reaches and accidental adjacent actuations even if the
+    recorder counts all eleven. R6 counts only the MDC3 feed breakers.
   - The panel layout is estimated (confidence D in
     `data/cockpit/controls.csv`). A reach failure is a layout finding to
     fix in the data, not by scaling the cabin.
@@ -132,11 +142,14 @@ its own issue.
 - **Time acceleration.** Above 100x the panel switches and the hand
   controllers lock. The wrist menu and the DSKY keys don't, so the crew can
   always slow the clock down.
-- **Pacing.** A frame counts as dropped at 1.5 times the budget of the
-  refresh the runtime reports (11.1 ms at 90 Hz). The procedural Earth,
-  Moon and star shaders haven't been measured in stereo before this run.
-  The wrist menu's top line shows the worst frame time of the last 90
-  frames.
+- **Pacing.** Q2 and Q3 use the longest continuous interval in each
+  cabin with a known refresh, XR focus and an unpaused 1x clock. At least
+  300 seconds must elapse. At most 1% of application frames may exceed
+  1.5 times the measured budget (1000 ms divided by refresh in Hz).
+  Thus a 90 Hz display has an 11.11 ms budget and a 16.67 ms threshold.
+  The wrist menu shows the worst of 90 recent frames. See
+  [Quest standalone](QUEST_STANDALONE.md#checking-the-record) for the
+  timing method, interruptions and remaining manual checks.
 
 ## Known gaps, not failures
 

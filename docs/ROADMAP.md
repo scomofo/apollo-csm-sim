@@ -95,9 +95,11 @@ world around it.
 
 [Columbia's cabin](CABIN_FIDELITY.md) now has the stepped 14-section
 console, the lower navigation station, shaped windows, hatch fittings,
-tubular couches and restraints. The 93 live rows in
-`data/cockpit/controls.csv` are checked against `channels.csv`.
-The eleven auxiliary console sections are passive. The CMC publishes the
+tubular couches and restraints. All 14 console sections have live hardware.
+The four CM tables supply 184 control and display rows and 160 touch targets,
+including both DSKY keyboards. The optional CM auxiliary panels lesson covers
+each of the 11 smaller sections. The [Quest run](QUEST_STANDALONE.md#the-headset-pass)
+still needs on-device timing, reach and readability checks. The CMC publishes the
 DSKY display and the FDAI attitude on the Bus, and cabin switches follow
 the channels the HUD and checkpoints write. On the desktop, C cycles the
 window, chase and cabin views, and the desktop rig sits at the

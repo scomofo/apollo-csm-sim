@@ -13,6 +13,13 @@ extends GutTest
 const MAIN := preload("res://scenes/main.tscn")
 const OUT := "user://vr_acceptance_test"
 
+## This observer alone simulates focus for the R7 wiring test. It does not
+## set the desktop rig to XR or write a record.
+class FocusedObserver extends VrAcceptanceRecorder:
+	func _focused_xr() -> bool:
+		return true
+
+
 var _main: Node
 var _rec: VrAcceptanceRecorder
 
@@ -67,6 +74,7 @@ func test_fingertip_crossings_on_a_switch_the_dsky_and_the_menu_count_as_touch()
 	assert_eq(Bus.get_value("ctl.cmc.mode"), 2, "pushed up from HOLD to AUTO")
 	assert_eq(_rec.record["switch_by_touch"]["channel"], "ctl.cmc.mode")
 	assert_eq(_rec.record["switch_by_touch"]["label"], "CMC MODE")
+	assert_eq(_rec.record.panel_touches[0].panel, "MDC1")
 	var dsky: CabinDsky = _main.cabin.items["P2_DSKY"]
 	for k in ["VERB", "1", "6", "NOUN", "2", "0", "ENTR"]:
 		_touch(dsky.keys[k], Vector3(0.0, 0.0, -0.5))
@@ -190,12 +198,15 @@ func test_the_record_is_written_as_json_and_tables() -> void:
 	assert_true(FileAccess.file_exists(base + ".md"))
 	var d = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
 	assert_eq(d["rig"], "desktop")
+	assert_eq(int(d.format_version), 2)
+	assert_eq(d.pacing_stretches, [])
+	assert_eq(d.panel_touches, [])
 	assert_gt(int(d["frames"]["count"]), 0)
 	var md := FileAccess.get_file_as_string(base + ".md")
 	for heading in ["## Session", "## Reach and cabin", "## Actuation", "## Comfort and pacing", "## Eagle's cabin",
 			"## Standalone headset (Quest 3)"]:
 		assert_string_contains(md, heading)
-	for row in ["S1", "S2", "S3", "S4", "S5", "S6", "R1", "R2", "R3", "R4", "R5", "R6", "A1", "A2", "A3", "A4", "A5", "A6", "A7",
+	for row in ["S1", "S2", "S3", "S4", "S5", "S6", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "A1", "A2", "A3", "A4", "A5", "A6", "A7",
 			"C1", "C2", "C3", "C4", "C5", "E1", "E2", "E3", "E4", "E5", "Q1", "Q2", "Q3", "Q4"]:
 		assert_string_contains(md, "| %s |" % row)
 	assert_gt(int(d["frames_by"]["csm:lunar_orbit"]["count"]), 0, "the frames timed by where they were drawn too")
@@ -205,3 +216,107 @@ func test_the_record_is_written_as_json_and_tables() -> void:
 	assert_eq(DirAccess.get_files_at(OUT).size(), 2)
 	d = JSON.parse_string(FileAccess.get_file_as_string(base + ".json"))
 	assert_has(d["seats"], "CMP", "with what happened since")
+
+
+## Exercise the interval arithmetic without sleeping or asserting that the
+## host running GUT has a headset. Synthetic device tags live only here.
+func test_quest_budget_requires_a_single_focused_stretch_with_its_own_refresh() -> void:
+	var where := "csm:lunar_orbit"
+	var record := _rec.record
+	assert_true(record.pacing_stretches.is_empty(), "desktop frames never enter the headset evidence")
+	record.platform = "Android"
+	record.device_model = "Quest 3"
+	record.xr_runtime = "OpenXR"
+	record.rig = "xr"
+	for i in 201:
+		_rec._sample_frame(where, i * 10000, 100.0)
+	Bus.set_value("player.xr_focus", false)
+	Bus.set_value("player.xr_focus", true)
+	_rec._sample_frame(where, 2_010_000, 100.0)
+	_rec._sample_frame(where, 2_020_000, 100.0)
+	SimClock.paused = true
+	SimClock.paused = false
+	_rec._sample_frame(where, 2_030_000, 100.0)
+	_rec._sample_frame(where, 2_040_000, 100.0)
+	SimClock.rate = 10.0
+	SimClock.rate = 1.0
+	_rec._sample_frame(where, 2_050_000, 100.0)
+	_rec._sample_frame(where, 2_060_000, 100.0)
+	assert_eq(record.pacing_stretches.size(), 4, "focus, pause and rate changes each interrupt a run")
+	_rec._sample_frame(where, 2_070_000, 0.0)
+	_rec._sample_frame(where, 2_080_000, 100.0)
+	_rec._sample_frame(where, 2_090_000, 100.0)
+	_rec._sample_frame(where, 5_000_000, 100.0)
+	for i in range(1, 30000):
+		_rec._sample_frame(where, 5_000_000 + i * 10000, 100.0)
+	assert_eq(record.pacing_stretches.size(), 6, "unknown refresh and a suspension each split the run")
+	assert_string_contains(_rec._budget_note(where), "FAIL", "299.99 s plus short fragments never passes")
+	_rec._sample_frame(where, 305_000_000, 100.0)
+	_rec._sample_frame(where, 305_013_889, 72.0)
+	_rec._sample_frame(where, 305_027_778, 72.0)
+	assert_eq(record.pacing_stretches.size(), 7)
+	var note := _rec._budget_note(where)
+	assert_string_contains(note, "evidence: pass")
+	assert_string_contains(note, "100.00 Hz", "a refresh change leaves the older frame budget alone")
+	record.platform = "Linux"
+	assert_string_contains(_rec._budget_note(where), "FAIL", "PC XR is not a standalone measurement")
+	var other := "lm:lunar_descent"
+	_rec._sample_frame(other, 306_000_000, 100.0)
+	_rec._sample_frame(other, 306_015_000, 100.0)
+	_rec._sample_frame(other, 306_030_001, 100.0)
+	var last: Dictionary = record.pacing_stretches.back()
+	assert_eq(last.count, 2)
+	assert_eq(last.dropped, 1, "exactly 1.5 budgets is within the threshold")
+	assert_eq(last.worst_us, 15001)
+	assert_string_contains(_rec._budget_note(other), "FAIL")
+
+
+func test_panel_touches_are_distinct_by_cabin_station_and_control() -> void:
+	for vehicle in ["csm", "lm"]:
+		Bus.set_value("player.vehicle", vehicle)
+		for seat in ["LMP", "CDR"]:
+			Bus.set_value("player.seat", seat)
+			Bus.set_value("player.last_touch_panel", "MDC4")
+			Bus.set_value("player.last_touch_channel", "ctl.test")
+			for i in 2:
+				Bus.set_value("player.touch_actuations", int(Bus.get_value("player.touch_actuations", 0)) + 1)
+	var events: Array = _rec.record.panel_touches
+	assert_eq(events.size(), 4)
+	assert_eq(events[0].vehicle, "csm")
+	assert_eq(events[0].seat, "LMP")
+	assert_eq(events[0].count, 2)
+	assert_eq(events[0].xr_count, 0, "the desktop cannot supply focused headset touches")
+	assert_eq(events[3].vehicle, "lm")
+	assert_eq(events[3].seat, "CDR")
+	assert_string_contains(_rec._reach_note(), "Missing")
+	assert_string_contains(_rec._reach_note(), "LMP/MDC4")
+
+
+func test_r7_matches_installed_controls_and_their_assigned_couches() -> void:
+	var observer := FocusedObserver.new()
+	add_child_autofree(observer)
+	observer.set_process(false)
+	var targets := CockpitLayout._read_csv(VrAcceptanceRecorder.REACH_PATH)
+	assert_eq(targets.size(), CmCabin.AUX.size())
+	for target in targets:
+		assert_eq(CmCabin.AUX[target.panel].seat, target.seat)
+		_main.cabin.set_seat(target.seat)
+		var control: ControlBase
+		for item in _main.cabin.items.values():
+			if item is ControlBase and item.get_meta("row", {}).get("panel") == target.panel:
+				control = item
+				break
+		assert_not_null(control, "installed target for " + target.panel)
+		if control:
+			_touch(control, Vector3(1, 1, -1))
+	assert_string_contains(observer._reach_note(), "11 of 11 panels reached")
+	assert_string_contains(_rec._reach_note(), "0 of 11 panels reached", "desktop touches alone cannot pass")
+	# Distinct from R6, even when MDC5 contributes an EPS breaker.
+	Bus.set_value("player.last_touch_panel", "MDC5")
+	Bus.set_value("player.last_touch_channel", "ctl.eps.cb_ac1")
+	Bus.set_value("player.touch_actuations", int(Bus.get_value("player.touch_actuations")) + 1)
+	assert_true(observer.record.cm_right_breaker_touches.is_empty())
+	if not observer.record.panel_touches.is_empty():
+		var first: Dictionary = observer.record.panel_touches[0]
+		first.seat = "LEB"
+		assert_string_contains(observer._reach_note(), "Missing CDR/MDC7")

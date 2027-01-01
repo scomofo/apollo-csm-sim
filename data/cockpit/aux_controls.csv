@@ -1,0 +1,23 @@
+# Block II AOH Figure 3-1 foldout pp. 3-299 to 3-302. Estimated mm.
+id,panel,type,label,x_mm,y_mm,rot_deg,channel,params,source,confidence,status,role
+P4_SPS,MDC4,toggle,SPS GAUGING,-106,3,0,ctl.sps.gauging,positions=3;labels=AC2|OFF|AC1;values=2|0|1;initial_position=2;caption=SPS GAUGE;throw_deg=12,AOH Fig 3-1 4A,D,implemented,historical
+P4_GLYCOL,MDC4,toggle,GLYCOL PUMPS,-40,3,0,ctl.ecs.glycol_feed,positions=3;labels=AC2|OFF|AC1;values=2|0|1;caption=GLYCOL;throw_deg=12,AOH Fig 3-1 4C,D,implemented,proxy
+P4_SUIT_1,MDC4,toggle,SUIT COMPRESSOR 1,35,3,0,ctl.ecs.suit_1,positions=3;labels=AC2|OFF|AC1;values=2|0|1;initial_position=2;caption=COMP 1;throw_deg=12,AOH Fig 3-1 4C,D,implemented,historical
+P4_SUIT_2,MDC4,toggle,SUIT COMPRESSOR 2,101,3,0,ctl.ecs.suit_2,positions=3;labels=AC2|OFF|AC1;values=2|0|1;initial_position=1;caption=COMP 2;throw_deg=12,AOH Fig 3-1 4C,D,implemented,historical
+P4_SUIT_FLOW,MDC4,numeric,SUIT COMPRESSORS RUNNING,68,-43,0,ecs.suit_flow,format=%d;caption=RUNNING;power_channel=eps.bus_b_v,estimated ECS,D,implemented,proxy
+P7_FDAI,MDC7,rotary,FDAI AND GPI POWER,-84,-2,0,ctl.scs.fdai_power,positions=4;labels=OFF|1|2|BOTH;initial_position=3;start_angle_deg=-69;detent_deg=46;caption=FDAI / GPI,AOH Fig 3-1 7B,D,implemented,historical
+P7_SERVO_1,MDC7,toggle,TVC SERVO POWER 1,13,-3,0,ctl.sps.servo_1,positions=3;labels=AC2 B|OFF|AC1 A;values=2|0|1;initial_position=2;caption=SERVO 1;throw_deg=12,AOH Fig 3-1 7B,D,implemented,historical
+P7_SERVO_2,MDC7,toggle,TVC SERVO POWER 2,91,-3,0,ctl.sps.servo_2,positions=3;labels=AC2 B|OFF|AC1 A;values=2|0|1;caption=SERVO 2;throw_deg=12,AOH Fig 3-1 7B,D,implemented,historical
+P12_VENT,MDC12,rotary,LM TUNNEL VENT,0,33,0,ctl.dock.vent,positions=4;labels=OFF|LM|ΔP|VENT;start_angle_deg=-78;detent_deg=52;caption=,AOH Fig 3-1 12A,D,implemented,historical
+P12_PRESS,MDC12,gauge,LM CM PRESSURE DIFFERENTIAL,0,-46,0,dock.differential_psi,min_value=-5;max_value=5;min_angle_deg=-60;max_angle_deg=60;face_caption=PSI,AOH Fig 3-1 12A,D,implemented,historical
+P13_FDAI1,MDC13,toggle,FDAI 1 ORBITAL RATE,-92,24,0,ctl.ordeal.fdai1,labels=INRTL|ORB;caption=FDAI 1;throw_deg=12,AOH Fig 3-1 13A,D,implemented,historical
+P13_FDAI2,MDC13,toggle,FDAI 2 ORBITAL RATE,-41,24,0,ctl.ordeal.fdai2,labels=INRTL|ORB;caption=FDAI 2;throw_deg=12,AOH Fig 3-1 13A,D,implemented,historical
+P13_BODY,MDC13,toggle,ORDEAL EARTH LUNAR,11,24,0,ctl.ordeal.body,positions=3;labels=LUNAR|OFF|EARTH;initial_position=1;caption=REF;throw_deg=12,AOH Fig 3-1 13A,D,implemented,historical
+P13_ALT,MDC13,rotary,ORDEAL ALTITUDE SET,78,1,0,ctl.ordeal.alt,positions=7;labels=10|50|100|150|200|250|300;initial_position=2;start_angle_deg=-90;detent_deg=30;caption=ALT NM,AOH Fig 3-1 13A,D,implemented,proxy
+P13_LIGHT,MDC13,toggle,ORDEAL LIGHTING,-92,-39,0,ctl.ordeal.light,positions=3;labels=DIM|OFF|BRT;initial_position=2;caption=LIGHTING;throw_deg=12,AOH Fig 3-1 13A,D,implemented,historical
+P13_MODE,MDC13,toggle,ORDEAL MODE,-41,-39,0,ctl.ordeal.run,labels=HOLD|OPR;initial_position=1;caption=MODE;throw_deg=12,AOH Fig 3-1 13A,D,implemented,proxy
+P13_SLEW,MDC13,toggle,ORDEAL SLEW,11,-39,0,ctl.ordeal.slew,positions=3;labels=DN||UP;values=-1|0|1;initial_position=1;rest_position=1;momentary_positions=0|2;caption=SLEW;throw_deg=12,AOH Fig 3-1 13A,D,implemented,historical
+P15_COAS,MDC15,toggle,CDR COAS POWER,-48,-3,0,ctl.cabin.coas_left,caption=COAS;throw_deg=12,AOH Fig 3-1 15A,D,implemented,historical
+P15_UTILITY,MDC15,toggle,CDR UTILITY POWER,42,-3,0,ctl.cabin.utility_left,caption=UTILITY;throw_deg=12,AOH Fig 3-1 15A,D,implemented,historical
+P16_UTILITY,MDC16,toggle,LMP UTILITY POWER,-42,-3,0,ctl.cabin.utility_right,caption=UTILITY;throw_deg=12,AOH Fig 3-1 16A,D,implemented,historical
+P16_COAS,MDC16,toggle,LMP COAS POWER,48,-3,0,ctl.cabin.coas_right,caption=COAS;throw_deg=12,AOH Fig 3-1 16A,D,implemented,historical

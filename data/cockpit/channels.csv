@@ -203,3 +203,69 @@ sps.chamber_pct,float,%,sps,SPS chamber pressure as percent of rated
 eps.fc1_kw,float,kW,eps,Fuel cell 1 output power
 eps.fc2_kw,float,kW,eps,Fuel cell 2 output power
 eps.fc3_kw,float,kW,eps,Fuel cell 3 output power
+ctl.audio.cdr.pad,bool,,crew,CDR monitor ground calls before liftoff
+ctl.audio.cdr.master,int,,crew,CDR headset level 0 OFF through 3 FULL
+ctl.audio.cdr.power,bool,,crew,CDR receiver power
+ctl.audio.cdr.sband,bool,,crew,CDR monitor CAPCOM in flight
+ctl.audio.cdr.intercom,bool,,crew,CDR monitor crew breathing
+ctl.audio.cdr.vhf,bool,,crew,CDR monitor LM flight event cues
+ctl.audio.cmp.pad,bool,,crew,CMP monitor ground calls before liftoff
+ctl.audio.cmp.master,int,,crew,CMP headset level 0 OFF through 3 FULL
+ctl.audio.cmp.power,bool,,crew,CMP receiver power
+ctl.audio.cmp.sband,bool,,crew,CMP monitor CAPCOM in flight
+ctl.audio.cmp.intercom,bool,,crew,CMP monitor crew breathing
+ctl.audio.cmp.vhf,bool,,crew,CMP monitor LM flight event cues
+ctl.audio.lmp.pad,bool,,crew,LMP monitor ground calls before liftoff
+ctl.audio.lmp.master,int,,crew,LMP headset level 0 OFF through 3 FULL
+ctl.audio.lmp.power,bool,,crew,LMP receiver power
+ctl.audio.lmp.sband,bool,,crew,LMP monitor CAPCOM in flight
+ctl.audio.lmp.intercom,bool,,crew,LMP monitor crew breathing
+ctl.audio.lmp.vhf,bool,,crew,LMP monitor LM flight event cues
+ctl.rcs.auto_a,int,,crew,AUTO RCS SELECT A 0 MNB 1 OFF 2 MNA
+ctl.rcs.auto_c,int,,crew,AUTO RCS SELECT C 0 MNB 1 OFF 2 MNA
+ctl.rcs.auto_b,int,,crew,AUTO RCS SELECT B 0 MNB 1 OFF 2 MNA
+ctl.rcs.auto_d,int,,crew,AUTO RCS SELECT D 0 MNB 1 OFF 2 MNA
+ctl.rcs.cb_ac_roll_a,bool,,crew,DIRECT A/C ROLL MNA closed
+ctl.rcs.cb_ac_roll_b,bool,,crew,DIRECT A/C ROLL MNB closed
+ctl.rcs.cb_bd_roll_a,bool,,crew,DIRECT B/D ROLL MNA closed
+ctl.rcs.cb_bd_roll_b,bool,,crew,DIRECT B/D ROLL MNB closed
+ctl.rcs.cb_pitch_a,bool,,crew,DIRECT PITCH MNA closed
+ctl.rcs.cb_pitch_b,bool,,crew,DIRECT PITCH MNB closed
+ctl.rcs.cb_yaw_a,bool,,crew,DIRECT YAW MNA closed
+ctl.rcs.cb_yaw_b,bool,,crew,DIRECT YAW MNB closed
+ctl.rcs.cb_logic_a,bool,,crew,RCS LOGIC MNA closed
+ctl.rcs.cb_logic_b,bool,,crew,RCS LOGIC MNB closed
+ctl.eps.fc1_pump,int,,crew,FUEL CELL PUMP 1 0 OFF 1 AC1 2 AC2
+ctl.eps.fc2_pump,int,,crew,FUEL CELL PUMP 2 0 OFF 1 AC1 2 AC2
+ctl.eps.fc3_pump,int,,crew,FUEL CELL PUMP 3 0 OFF 1 AC1 2 AC2
+ctl.eps.cb_ac1,bool,,crew,AC BRANCH 1 closed
+ctl.eps.cb_ac2,bool,,crew,AC BRANCH 2 closed
+ctl.eps.cb_lm_power,bool,,crew,LM POWER FEED closed
+ctl.ecs.cb_glycol_pump,bool,,crew,GLYCOL PUMP BREAKER closed
+ctl.ecs.cb_cabin_fan,bool,,crew,CABIN FAN BREAKER closed
+ecs.suit_flow,int,,ecs,Running suit compressors 0 to 2
+ctl.ecs.glycol_feed,int,,crew,Glycol feed 0 off 1 AC1 2 AC2
+ctl.ecs.suit_1,int,,crew,Suit compressor 1 feed 0 off 1 AC1 2 AC2
+ctl.ecs.suit_2,int,,crew,Suit compressor 2 feed 0 off 1 AC1 2 AC2
+ctl.sps.gauging,int,,crew,SPS gauging 0 off 1 AC1 2 AC2
+ctl.sps.servo_1,int,,crew,TVC servo 1 feed 0 off 1 AC1 A 2 AC2 B
+ctl.sps.servo_2,int,,crew,TVC servo 2 feed 0 off 1 AC1 A 2 AC2 B
+ctl.scs.fdai_power,int,,crew,FDAI and GPI supply 0 off 1 first 2 second 3 both
+ctl.dock.vent,int,,crew,Tunnel valve 0 closed 1 LM pressure 2 LM CM differential 3 vent
+dock.differential_psi,float,psi,cabin_systems,Panel 12 pressure indication
+ctl.ordeal.fdai1,bool,,crew,Drive FDAI 1 pitch at selected orbital rate
+ctl.ordeal.fdai2,bool,,crew,Drive FDAI 2 pitch at selected orbital rate
+ctl.ordeal.body,int,,crew,ORDEAL reference 0 Moon 1 off 2 Earth
+ctl.ordeal.alt,int,,crew,Altitude detent 0 to 6
+ctl.ordeal.run,bool,,crew,ORDEAL operate or hold
+ctl.ordeal.slew,int,,crew,ORDEAL pitch slew -1 down 0 neutral 1 up
+ordeal.pitch_rad,float,rad,cabin_systems,Accumulated orbital pitch compensation
+ctl.cabin.coas_left,bool,,crew,Commander optical alignment sight
+ctl.cabin.coas_right,bool,,crew,Right optical alignment sight
+ctl.cabin.utility_left,bool,,crew,Commander utility lamp
+ctl.cabin.utility_right,bool,,crew,Right utility lamp
+cabin.fdai1_v,float,V,cabin_systems,FDAI 1 supply
+cabin.fdai2_v,float,V,cabin_systems,FDAI 2 supply
+cabin.gpi_v,float,V,cabin_systems,Gimbal position indication supply
+cabin.gauging_v,float,V,cabin_systems,SPS propellant indication supply
+ctl.ordeal.light,int,,crew,ORDEAL panel backlighting 0 dim 1 off 2 bright

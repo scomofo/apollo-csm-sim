@@ -461,7 +461,7 @@ jobs:
           shot --phase=lunar_orbit --view=1 --out="$PWD/compat/chase.png"
           shot --phase=lunar_descent --view=0 --out="$PWD/compat/descent.png"
           shot --phase=lunar_descent --view=2 --yaw=-0.75 --pitch=-0.75 --hud=0 --out="$PWD/compat/eagle.png" --eagle-set="$PWD/compat"
-          for view in cabin commander sps-closed sps-open centre electrical isolated feeds resources quantity environment navigation window hatch crew left dim chase descent eagle eagle-cdr eagle-lmp eagle-lgc eagle-deda eagle-aot eagle-window; do
+          for view in cabin commander sps-closed sps-open centre electrical isolated feeds resources quantity environment navigation window coas hatch crew left rcs-select ordeal right compressors tunnel dim chase descent eagle eagle-cdr eagle-lmp eagle-lgc eagle-deda eagle-aot eagle-window; do
             test -s "compat/$view.png"
           done
           if grep -E "SHADER ERROR|SCRIPT ERROR|^ERROR" compat/log.txt; then exit 1; fi
@@ -536,6 +536,11 @@ jobs:
       - name: Lint GDScript (advisory)
         continue-on-error: true
         run: gdlint src scenes tests tools
+
+      - name: Check cockpit layouts and Quest evidence evaluator
+        run: |
+          python3 tools/cabin_csv_check.py
+          python3 -B -m unittest discover -s tests -p test_quest_cabin_check.py
 
       - name: Validate data files
         run: |

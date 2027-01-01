@@ -45,9 +45,15 @@ const CABIN_VIEWS := [
 	["environment", "CMP", -0.31, -0.18, 3.21],
 	["navigation", "LEB", 0.0, 0.0, 1.79],
 	["window", "CDR", 0.17, 0.48, 2.65],
+	["coas", "CDR", 0.17, 0.48, 2.65],
 	["hatch", "CMP", 0.0, 1.37, 1.75],
 	["crew", "CMP", -2.67, -0.302, 1.0],
 	["left", "CDR", 0.87, -0.12, 1.35],
+	["rcs-select", "CDR", 0.77, -0.138, 2.62],
+	["ordeal", "CDR", 0.84, 0.265, 4.3],
+	["right", "LMP", -0.80, -0.12, 1.35],
+	["compressors", "LMP", -0.765, -0.50, 3.85],
+	["tunnel", "CMP", 0.12, -0.57, 4.15],
 	["dim", "CDR", -0.30, -0.12, 1.0],
 ]
 
@@ -244,7 +250,8 @@ func _stage_cabin(shot: Array) -> void:
 		return
 	for id in ["P1_DV_THRUST_A", "P1_DV_THRUST_B"]:
 		_main.cabin.items[id].guard_open = key == "sps-open"
-	_main.card.visible = key not in ["window", "crew", "hatch", "left", "navigation"]
+	_main.cabin.items.P15_COAS.position_index = int(key == "coas")
+	_main.card.visible = key not in ["window", "coas", "crew", "hatch", "left", "navigation", "rcs-select", "ordeal", "tunnel", "right", "compressors"]
 	# Compare the same panel in two live states, without advancing GET.
 	if key in ["isolated", "feeds"]:
 		_main.cabin.items.P3_CB_FC1.actuate(1 if key == "isolated" else -1)

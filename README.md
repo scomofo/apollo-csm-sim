@@ -41,6 +41,9 @@ close-ups, the breaker and meter controls, and the hardware estimates.
 In Columbia, press **M** and use **SEAT** to cycle through the commander,
 centre couch, lower equipment bay and right couch. At the right couch,
 pull a fuel-cell breaker and watch the other two cells pick up the load.
+Open **F2 → CM auxiliary panels** to explore all eleven smaller panels.
+Switch on COAS at the left window, compare orbital and inertial pitch
+on the two attitude indicators or check the tunnel gauge while docked.
 
 ![The checklist card with the TEI PAD and CAPCOM, and the wrist menu](docs/images/cabin_checklist.png)
 
@@ -169,6 +172,8 @@ The cabin has sound, on the desktop and in a headset alike:
 - the attitude jets, and the air in the launch and the entry;
 - the pyros, the docking latches and the parachutes' mortars;
 - the switches and the DSKY keys, and the cabin fans;
+- separate receivers at each CM couch for ground and LM event cues, with
+  a master level and intercom switch that leave the alarm audible.
 - the master alarm's tone, which a MASTER ALARM switch-light (on MDC-1,
   MDC-3 or the HUD) silences until the next caution light comes on.
 

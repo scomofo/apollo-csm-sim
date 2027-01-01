@@ -128,7 +128,10 @@ func target() -> Node3D:
 
 func station_for(node: Node3D) -> String:
 	var row: Dictionary = node.get_meta("row", {})
-	match str(row.get("panel", "")):
+	var key := str(row.get("panel", ""))
+	if CmCabin.AUX.has(key):
+		return CmCabin.AUX[key].seat
+	match key:
 		"LEB122": return "LEB"
 		"MDC3", "P6": return "LMP"
 		"MDC2": return "CMP"

@@ -106,41 +106,106 @@ reflected light in cabin views without a per-frame local reflection probe.
 
 Use the [capture command](CABIN_FIDELITY.md#repeat-the-comparison) twice,
 adding `--unbatched` after the argument separator on one run. Compare
-the visible draw and primitive counts logged for the same view. In the
-1600 × 900 Columbia overview on Godot 4.4.1 with Mesa software OpenGL,
-draw calls fell from 2,560 to 1,980 (22.7%) with 160,054 primitives in
-both captures. The two PNGs had identical pixels. This measurement
-describes one desktop camera. The headset pass measures actual frame time.
+the visible draw and primitive counts logged for the same view. The
+1600 × 900 Columbia overview on Godot 4.4.1 with Mesa software OpenGL
+gave the following results. Both runs used the same camera and frozen GET.
+
+| Configuration | Draw calls | Primitives |
+| --- | ---: | ---: |
+| Phase 9, fixed hardware batched | 1,980 | 160,054 |
+| Phase 10, unbatched | 3,125 | 155,634 |
+| Phase 10, fixed hardware batched | 2,405 | 156,906 |
+
+Batching saved 720 submissions (23.0%) in Phase 10. The two Phase 10
+images differed at four of 1,440,000 pixels. Panel groups can include
+geometry outside the camera frustum. With batching enabled in both
+versions the 59 additional controls and revised structure cost 425
+extra calls in this view. Timing and compositing still need the headset
+pass below.
 
 ## The headset pass
 
-Rows Q1 to Q4 in `VR_ACCEPTANCE.md`. The headset recorder writes them
-with the others (`HEADSET_RUN.md`), timing the frames by where they were
-drawn.
+Hardware acceptance is open. Use a Quest 3 with controllers and the
+debug APK. Keep both flights in one app session so the recorder can
+carry the evidence across the flight change. Record the commit, APK,
+headset, controllers, date and OpenXR runtime in
+[VR acceptance](VR_ACCEPTANCE.md).
 
-1. **Q1.** Install CI's APK and start it with no PC connected. The
-   flight menu is on your left wrist.
-2. **Q2.** Choose Apollo 11 and LUNAR ORBIT and START. Stay in
-   Columbia's cabin for five minutes at 1x, looking out of the windows at
-   the Moon and the Earth as well as at the panels.
-3. **Q3.** From the flight menu, choose LUNAR DESCENT and START. Fly
-   Eagle's descent orbit for five minutes, looking at the terrain out of
-   the commander's window.
-4. **Q4.** Compare the Earth, the Moon, the sky and the terrain with a
-   PC run (or `docs/images/`).
-5. Quit from the headset's menu, which ends the session: the recorder
-   writes its files then. They are in the app's own storage, which a
-   debug APK lets `adb` read:
+1. **Q1.** Start the installed APK with no PC connected. Confirm both
+   eyes see the cabin and that the flight menu opens on the wrist.
+2. **Q2.** Choose Apollo 11, LUNAR ORBIT and START. Stay in Columbia
+   for at least five continuous minutes at 1x. Look at the panels and
+   through the windows at the Moon and Earth. Allow a few extra seconds
+   after focus and refresh settle.
+3. **R7.** In Columbia, use SEAT and a controller fingertip to operate
+   one control per panel from its assigned couch. Restore each control
+   before moving on. Record any strain, clipping or unintended touches,
+   even if every crossing registers.
 
-   ```
+   | Couch | Required panels |
+   |---|---|
+   | CDR, left | MDC7, MDC8, MDC9, MDC13, MDC15 |
+   | CMP, centre | MDC10, MDC12 |
+   | LMP, right | MDC4, MDC5, MDC6, MDC16 |
+
+4. **Q3.** Use the wrist flight menu to start LUNAR DESCENT. Remain
+   aboard Eagle at 1x for at least five continuous minutes, watching
+   the terrain and the instruments. This start is 20 minutes before PDI,
+   so the five-minute sample covers descent orbit. A powered descent
+   requires a separate flight check.
+5. **Q4.** Compare the Earth, Moon, sky and terrain with a PC run.
+   Confirm stereo readability and note visible judder or discomfort.
+6. Quit normally from the headset menu to write both files. Reconnect
+   the USB cable and list the debug app's records.
+
+   ```sh
    adb shell run-as com.scomofo.apollocsmsim ls files/vr_acceptance
-   adb exec-out run-as com.scomofo.apollocsmsim cat files/vr_acceptance/<name>.md > quest_run.md
    ```
 
-   Paste the table into the pull request or issue, and fill in the Pass
-   column.
+## Checking the record
 
-Q2 and Q3 count as within the budget when no more than 1 % of the frames
-drawn there took over 1.5 times the headset's frame time (13.9 ms at
-72 Hz, 11.1 ms at 90 Hz). Where one misses it, the pass's numbers say
-which view to cut first.
+Use the checkout matching the APK. Replace `YYYY-MM-DD_hh-mm-ss` with
+the timestamp of the run, without the extension.
+
+```sh
+run=YYYY-MM-DD_hh-mm-ss
+adb exec-out run-as com.scomofo.apollocsmsim cat "files/vr_acceptance/$run.json" > quest_run.json
+adb exec-out run-as com.scomofo.apollocsmsim cat "files/vr_acceptance/$run.md" > quest_run.md
+python3 tools/quest_cabin_check.py quest_run.json
+```
+
+Exit code 0 means Q2, Q3 and R7 have the required recorded evidence.
+Code 1 identifies missed limits or missing cabin or panel coverage.
+Code 2 indicates missing, malformed, inconsistent or unsupported evidence.
+A version 1 file has only phase totals and cannot establish continuity.
+Attach the JSON and completed Markdown table to the review. Confirm Q1,
+Q4, comfort, legibility and reach yourself. The tool checks reported
+metadata and arithmetic and cannot authenticate the device or the file.
+
+The version 2 recorder uses a monotonic clock between application frames.
+It polls the runtime refresh once a second while focused. Each
+`pacing_stretches` entry keeps start and end times in microseconds,
+the measured refresh, the frame budget, counts and worst frame. The
+first frame establishes the baseline. Focus loss, session stop, pause,
+a change of vehicle, phase, time rate or refresh, a new flight, or a
+gap of at least one second ends an interval. An unknown refresh cannot
+qualify. The older `frames` and `frames_by` totals remain diagnostic.
+
+For each cabin, use the longest uninterrupted stretch, taking the first
+if tied. It must last at least 300 seconds at 1x. The budget is 1000 ms
+divided by refresh in Hz. No more than 1% of frames may take strictly
+longer than 1.5 budgets. At 72 Hz this gives a 13.89 ms budget and
+a 20.83 ms threshold. At 90 Hz the corresponding times are 11.11 ms
+and 16.67 ms. These are application intervals. Headset compositing and
+reprojection require observation on the device.
+
+R7 checks the focused XR crossings in `panel_touches` against the
+[assigned seats](../data/cockpit/quest_reach.csv) and installed controls
+from that build. Repeated touches of one control, touches in Eagle and
+desktop clicks cannot fill another panel's row.
+
+The evaluator's synthetic regression tests run without Godot.
+
+```sh
+python3 -B -m unittest discover -s tests -p test_quest_cabin_check.py
+```

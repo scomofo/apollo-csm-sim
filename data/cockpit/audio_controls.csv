@@ -1,0 +1,23 @@
+# Audio centre receive controls. AOH Fig 3-1 reference groups. Estimated
+# positions and reduced receiver modes for the simulator. Master volume
+# is a detented selector in place of a thumbwheel.
+# Estimated 13° wing / 9° lower rack throws keep both detents readable.
+id,panel,type,label,x_mm,y_mm,rot_deg,channel,params,source,confidence,status,role
+P9_AUDIO_PAD,MDC9,toggle,CDR PAD COMM,-53,29,0,ctl.audio.cdr.pad,initial_position=1;throw_deg=13;labels=OFF|RCV;caption=PAD COMM,AOH Fig 3-1 sheet 1,D,implemented,proxy
+P9_AUDIO_MASTER,MDC9,rotary,CDR MASTER VOL,0,29,0,ctl.audio.cdr.master,positions=4;labels=0|1|2|3;initial_position=3;start_angle_deg=-57;detent_deg=38;caption=MASTER VOL,AOH Fig 3-1 sheet 1,D,implemented,proxy
+P9_AUDIO_POWER,MDC9,toggle,CDR POWER,53,29,0,ctl.audio.cdr.power,initial_position=1;throw_deg=13;labels=OFF|ON;caption=POWER,AOH Fig 3-1 sheet 1,D,implemented,proxy
+P9_AUDIO_SBAND,MDC9,toggle,CDR S-BAND,-53,-42,0,ctl.audio.cdr.sband,initial_position=1;throw_deg=13;labels=OFF|RCV;caption=S-BAND,AOH Fig 3-1 sheet 1,D,implemented,proxy
+P9_AUDIO_INTERCOM,MDC9,toggle,CDR INTERCOM,0,-42,0,ctl.audio.cdr.intercom,initial_position=1;throw_deg=13;labels=OFF|MON;caption=INTERCOM,AOH Fig 3-1 sheet 1,D,implemented,proxy
+P9_AUDIO_VHF,MDC9,toggle,CDR VHF,53,-42,0,ctl.audio.cdr.vhf,initial_position=1;throw_deg=13;labels=OFF|RCV;caption=VHF,AOH Fig 3-1 sheet 1,D,implemented,proxy
+P10_AUDIO_PAD,MDC10,toggle,CMP PAD COMM,-53,29,0,ctl.audio.cmp.pad,initial_position=1;throw_deg=9;labels=OFF|RCV;caption=PAD COMM,NASA ad019 panel 10,D,implemented,proxy
+P10_AUDIO_MASTER,MDC10,rotary,CMP MASTER VOL,0,29,0,ctl.audio.cmp.master,positions=4;labels=0|1|2|3;initial_position=3;start_angle_deg=-57;detent_deg=38;caption=MASTER VOL,NASA ad019 panel 10,D,implemented,proxy
+P10_AUDIO_POWER,MDC10,toggle,CMP POWER,53,29,0,ctl.audio.cmp.power,initial_position=1;throw_deg=9;labels=OFF|ON;caption=POWER,NASA ad019 panel 10,D,implemented,proxy
+P10_AUDIO_SBAND,MDC10,toggle,CMP S-BAND,-53,-42,0,ctl.audio.cmp.sband,initial_position=1;throw_deg=9;labels=OFF|RCV;caption=S-BAND,NASA ad019 panel 10,D,implemented,proxy
+P10_AUDIO_INTERCOM,MDC10,toggle,CMP INTERCOM,0,-42,0,ctl.audio.cmp.intercom,initial_position=1;throw_deg=9;labels=OFF|MON;caption=INTERCOM,NASA ad019 panel 10,D,implemented,proxy
+P10_AUDIO_VHF,MDC10,toggle,CMP VHF,53,-42,0,ctl.audio.cmp.vhf,initial_position=1;throw_deg=9;labels=OFF|RCV;caption=VHF,NASA ad019 panel 10,D,implemented,proxy
+P6_AUDIO_PAD,MDC6,toggle,LMP PAD COMM,-53,29,0,ctl.audio.lmp.pad,initial_position=1;throw_deg=13;labels=OFF|RCV;caption=PAD COMM,AOH Fig 3-1 sheet 6,D,implemented,proxy
+P6_AUDIO_MASTER,MDC6,rotary,LMP MASTER VOL,0,29,0,ctl.audio.lmp.master,positions=4;labels=0|1|2|3;initial_position=3;start_angle_deg=-57;detent_deg=38;caption=MASTER VOL,AOH Fig 3-1 sheet 6,D,implemented,proxy
+P6_AUDIO_POWER,MDC6,toggle,LMP POWER,53,29,0,ctl.audio.lmp.power,initial_position=1;throw_deg=13;labels=OFF|ON;caption=POWER,AOH Fig 3-1 sheet 6,D,implemented,proxy
+P6_AUDIO_SBAND,MDC6,toggle,LMP S-BAND,-53,-42,0,ctl.audio.lmp.sband,initial_position=1;throw_deg=13;labels=OFF|RCV;caption=S-BAND,AOH Fig 3-1 sheet 6,D,implemented,proxy
+P6_AUDIO_INTERCOM,MDC6,toggle,LMP INTERCOM,0,-42,0,ctl.audio.lmp.intercom,initial_position=1;throw_deg=13;labels=OFF|MON;caption=INTERCOM,AOH Fig 3-1 sheet 6,D,implemented,proxy
+P6_AUDIO_VHF,MDC6,toggle,LMP VHF,53,-42,0,ctl.audio.lmp.vhf,initial_position=1;throw_deg=13;labels=OFF|RCV;caption=VHF,AOH Fig 3-1 sheet 6,D,implemented,proxy

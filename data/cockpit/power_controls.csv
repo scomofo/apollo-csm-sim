@@ -1,0 +1,27 @@
+# AOH Vol I Fig 3-1 sheets 1 and 6. Positions and spacing estimated.
+# Sheet 1 has sixteen AUTO RCS SELECT levers. The sim routes jets by quad,
+# so the four levers below each select all the automatic coils on one quad.
+id,panel,type,label,x_mm,y_mm,rot_deg,channel,params,source,confidence,status,role
+P8_AUTO_A,MDC8,toggle,AUTO RCS SELECT A,-117,73,0,ctl.rcs.auto_a,positions=3;labels=MNB|OFF|MNA;initial_position=2;caption=QUAD A,AOH Fig 3-1 sheet 1,D,implemented,proxy
+P8_AUTO_C,MDC8,toggle,AUTO RCS SELECT C,-39,73,0,ctl.rcs.auto_c,positions=3;labels=MNB|OFF|MNA;initial_position=2;caption=QUAD C,AOH Fig 3-1 sheet 1,D,implemented,proxy
+P8_AUTO_B,MDC8,toggle,AUTO RCS SELECT B,39,73,0,ctl.rcs.auto_b,positions=3;labels=MNB|OFF|MNA;initial_position=0;caption=QUAD B,AOH Fig 3-1 sheet 1,D,implemented,proxy
+P8_AUTO_D,MDC8,toggle,AUTO RCS SELECT D,117,73,0,ctl.rcs.auto_d,positions=3;labels=MNB|OFF|MNA;initial_position=0;caption=QUAD D,AOH Fig 3-1 sheet 1,D,implemented,proxy
+P8_CB_AC_ROLL_A,MDC8,breaker,DIRECT A/C ROLL MNA,-137,-13,0,ctl.rcs.cb_ac_roll_a,caption=MNA,AOH Fig 3-1 sheet 1,D,implemented,historical
+P8_CB_AC_ROLL_B,MDC8,breaker,DIRECT A/C ROLL MNB,-99,-13,0,ctl.rcs.cb_ac_roll_b,caption=MNB,AOH Fig 3-1 sheet 1,D,implemented,historical
+P8_CB_BD_ROLL_A,MDC8,breaker,DIRECT B/D ROLL MNA,-58,-13,0,ctl.rcs.cb_bd_roll_a,caption=MNA,AOH Fig 3-1 sheet 1,D,implemented,historical
+P8_CB_BD_ROLL_B,MDC8,breaker,DIRECT B/D ROLL MNB,-20,-13,0,ctl.rcs.cb_bd_roll_b,caption=MNB,AOH Fig 3-1 sheet 1,D,implemented,historical
+P8_CB_PITCH_A,MDC8,breaker,DIRECT PITCH MNA,20,-13,0,ctl.rcs.cb_pitch_a,caption=MNA,AOH Fig 3-1 sheet 1,D,implemented,historical
+P8_CB_PITCH_B,MDC8,breaker,DIRECT PITCH MNB,58,-13,0,ctl.rcs.cb_pitch_b,caption=MNB,AOH Fig 3-1 sheet 1,D,implemented,historical
+P8_CB_YAW_A,MDC8,breaker,DIRECT YAW MNA,99,-13,0,ctl.rcs.cb_yaw_a,caption=MNA,AOH Fig 3-1 sheet 1,D,implemented,historical
+P8_CB_YAW_B,MDC8,breaker,DIRECT YAW MNB,137,-13,0,ctl.rcs.cb_yaw_b,caption=MNB,AOH Fig 3-1 sheet 1,D,implemented,historical
+P8_CB_LOGIC_A,MDC8,breaker,RCS LOGIC MNA,-78,-91,0,ctl.rcs.cb_logic_a,caption=MNA,AOH Fig 3-1 sheet 1,D,implemented,historical
+P8_CB_LOGIC_B,MDC8,breaker,RCS LOGIC MNB,78,-91,0,ctl.rcs.cb_logic_b,caption=MNB,AOH Fig 3-1 sheet 1,D,implemented,historical
+# AC1 and AC2 represent switchable branch power. No AC waveform is modelled.
+P5_FC1_PUMP,MDC5,toggle,FUEL CELL PUMP 1,-105,73,0,ctl.eps.fc1_pump,positions=3;labels=AC2|OFF|AC1;values=2|0|1;initial_position=2;caption=1,AOH Fig 3-1 sheet 6,D,implemented,historical
+P5_FC2_PUMP,MDC5,toggle,FUEL CELL PUMP 2,0,73,0,ctl.eps.fc2_pump,positions=3;labels=AC2|OFF|AC1;values=2|0|1;initial_position=0;caption=2,AOH Fig 3-1 sheet 6,D,implemented,historical
+P5_FC3_PUMP,MDC5,toggle,FUEL CELL PUMP 3,105,73,0,ctl.eps.fc3_pump,positions=3;labels=AC2|OFF|AC1;values=2|0|1;initial_position=2;caption=3,AOH Fig 3-1 sheet 6,D,implemented,historical
+P5_CB_AC1,MDC5,breaker,AC BRANCH 1,-105,-9,0,ctl.eps.cb_ac1,caption=AC1,AOH Fig 3-1 sheet 6,D,implemented,proxy
+P5_CB_AC2,MDC5,breaker,AC BRANCH 2,-13,-9,0,ctl.eps.cb_ac2,caption=AC2,AOH Fig 3-1 sheet 6,D,implemented,proxy
+P5_CB_LM_POWER,MDC5,breaker,LM POWER FEED,103,-9,0,ctl.eps.cb_lm_power,caption=LM PWR,AOH Fig 3-1 sheet 6,D,implemented,proxy
+P5_CB_GLYCOL,MDC5,breaker,GLYCOL PUMP BREAKER,-78,-91,0,ctl.ecs.cb_glycol_pump,caption=GLYCOL,AOH Fig 3-1 sheet 6,D,implemented,proxy
+P5_CB_FAN,MDC5,breaker,CABIN FAN BREAKER,78,-91,0,ctl.ecs.cb_cabin_fan,caption=FAN,AOH Fig 3-1 sheet 6,D,implemented,proxy

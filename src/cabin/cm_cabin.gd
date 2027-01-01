@@ -1,9 +1,9 @@
 ## The CM cabin (docs/ROADMAP.md, slice 2c): the pressure vessel
 ## with its five windows, the three couches, the hand controllers, the
-## three panels of the main display console, and the lower equipment bay's
+## fourteen panels of the main display console, and the lower equipment bay's
 ## guidance and navigation panel beyond the couches' feet, with the optics'
 ## eyepieces, their switches and the second DSKY (slice 4c), which
-## CockpitLayout fills from data/cockpit/controls.csv.
+## CockpitLayout fills from the tables in data/cockpit/.
 ##
 ## Built in body axes (+X toward the apex, +Y right, +Z toward the crew's
 ## feet) with x = 0 at the heat-shield base, as in the space view's CSM
@@ -41,7 +41,7 @@ const LEB_BASIS := Basis(Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, -1))
 ## MDC1/MDC2/MDC3 are AOH Main Display Console Panels 1/2/3 (left/centre/
 ## right as the crew sees them; AOH Vol 1 §3 p. 3-2). The real MDC is a
 ## ~2.1 x 0.91 m crescent of 14 subpanels (Panels 1-10, 12, 13, 15, 16);
-## the three upper faces carry live controls. The rest are passive.
+## each has live controls. See AUX below for the smaller mounts.
 ## Main display console, plus the lower-equipment-bay navigation panel carrying
 ## the optics, the DSKY and the third master alarm (AOH C&W §2.10: the MASTER
 ## ALARM switchlight on LEB-122; the bay's nav station is the same physical
@@ -53,6 +53,22 @@ const PANELS := {
 	"MDC2": {"centre": Vector3(1.37, 0.0, -0.30), "size": Vector2(0.62, 0.56)},
 	"MDC3": {"centre": Vector3(1.35, 0.66, -0.30), "size": Vector2(0.60, 0.50)},
 	"LEB122": {"centre": Vector3(1.05, 0.0, 1.20), "size": Vector2(0.55, 0.45)},
+}
+## AOH Fig 3-1 foldout, sheets 1 and 2, pp. 3-299 through 3-302.
+## Positions and size in metres. Yaw turns the wings toward their couch.
+## Panel 13 is the commander's ORDEAL. Panel 12 adjoins the centre audio rack.
+const AUX := {
+	"MDC9": {"seat": "CDR", "centre": Vector3(1.272, -0.990, -0.46), "size": Vector2(0.165, 0.173), "yaw": 66},
+	"MDC8": {"seat": "CDR", "centre": Vector3(1.186, -1.030, -0.215), "size": Vector2(0.372, 0.310), "yaw": 66},
+	"MDC7": {"seat": "CDR", "centre": Vector3(1.179, -1.025, 0.024), "size": Vector2(0.304, 0.156), "yaw": 66},
+	"MDC13": {"seat": "CDR", "centre": Vector3(1.073, -1.079, -0.46), "size": Vector2(0.250, 0.168), "yaw": 66},
+	"MDC15": {"seat": "CDR", "centre": Vector3(1.324, -0.846, -0.517), "size": Vector2(0.170, 0.092)},
+	"MDC12": {"seat": "CMP", "centre": Vector3(1.323, -0.184, 0.080), "size": Vector2(0.146, 0.190), "pitch": -31},
+	"MDC10": {"seat": "CMP", "centre": Vector3(1.323, 0, 0.080), "size": Vector2(0.205, 0.190), "pitch": -31},
+	"MDC4": {"seat": "LMP", "centre": Vector3(1.179, 1.025, 0.024), "size": Vector2(0.304, 0.156), "yaw": -66},
+	"MDC5": {"seat": "LMP", "centre": Vector3(1.186, 1.030, -0.215), "size": Vector2(0.372, 0.310), "yaw": -66},
+	"MDC6": {"seat": "LMP", "centre": Vector3(1.272, 0.990, -0.46), "size": Vector2(0.165, 0.173), "yaw": -66},
+	"MDC16": {"seat": "LMP", "centre": Vector3(1.324, 0.846, -0.517), "size": Vector2(0.170, 0.092)},
 }
 ## Pressure vessel: inner radius VESSEL_R0 - VESSEL_SLOPE * x between the
 ## aft bulkhead and the forward bulkhead, then the tunnel to the forward
@@ -82,7 +98,8 @@ const WINDOWS := {
 const CLICK_RANGE := 2.0
 ## Centre of the checklist card, by the commander's left shoulder, 0.5 m
 ## from the eye (body, m).
-const CARD_CENTRE := Vector3(1.02, -1.02, -0.40)
+## Lift it clear of ORDEAL and the audio rack at all stations.
+const CARD_CENTRE := EYE_CDR + Vector3(0.187, -0.27, -0.398)
 ## Couch centrelines, y (m): commander, centre, right.
 const COUCH_Y := [-0.62, 0.0, 0.62]
 ## Wall mesh resolution: 5 cm along the axis, 2.5 deg around it.
@@ -114,16 +131,22 @@ static func create() -> CmCabin:
 	return cabin
 
 
-## The main display console's three panels, facing the crew, and the
-## lower equipment bay's, facing its station.
+## All panel reference planes, including the canted side racks and
+## the lower equipment bay facing the navigator.
 func panels() -> Dictionary:
 	var out := {}
 	for p in PANELS:
 		out[p] = PANELS[p].merged({"basis": LEB_BASIS if p == "LEB122" else FACE_BASIS})
+	for key in AUX:
+		var p: Dictionary = AUX[key]
+		var turn := Basis(Vector3.UP, deg_to_rad(p.get("yaw", 0))) * Basis(Vector3.RIGHT, deg_to_rad(p.get("pitch", 0)))
+		out[key] = p.merged({"basis": FACE_BASIS * turn})
 	return out
 
 
 func _build_plate(mount: Node3D, size: Vector2) -> void:
+	if AUX.has(str(mount.name)):
+		return # Console builds the entire enclosure as one surface.
 	if Console.OUTLINES.has(str(mount.name)):
 		Console.plate(mount)
 	else:
@@ -263,12 +286,62 @@ func _build_lights() -> void:
 		l.light_color = Color(1.0, 0.976, 0.93) if spot[0] != "FloodCentre" else Color(0.79, 0.88, 1.0)
 		l.shadow_enabled = false
 		add_child(l)
+	_build_sight("Left", EYE_CDR)
+	_build_sight("Right", EYE_LMP)
 	_update_floods(null)
 
 
+## COAS proxy at finite distance. The reticle is fixed to the spacecraft
+## and centred on the rendezvous window from the associated design eye.
+func _build_sight(side: String, eye: Vector3) -> void:
+	var target := window_point(side + "Rendezvous", Vector2.ZERO)
+	var reticle := Console.Fittings.new()
+	for r in [18.0, 36.0]:
+		reticle.turned([[r, 0], [r - 1.1, 0, Color.WHITE]], 64, Vector2.ZERO, false)
+	for i in 36:
+		var a := i * TAU / 36
+		var major := i % 9 == 0
+		var centre := Vector3(sin(a), cos(a), 0) * (25 if major else 39)
+		reticle.block(centre, Vector3(1, 40 if major else 4, 0.15), Color.WHITE, 0, -a)
+	var sight := reticle.mount(self, "COAS" + side, true)
+	sight.transform = Transform3D(Basis.looking_at(target - eye, FACE_BASIS.y), eye.lerp(target, 0.78))
+	sight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color("ff733d")
+	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sight.material_override = ink
+	var lamp := OmniLight3D.new()
+	lamp.name = "Utility" + side
+	lamp.position = eye + Vector3(0.217, -0.12 if side == "Left" else 0.12, -0.25)
+	lamp.light_color = Color("ffdbb2")
+	lamp.omni_range = 0.82
+	lamp.light_energy = 0.42
+	lamp.shadow_enabled = false
+	add_child(lamp)
+
+
 func _ready() -> void:
-	for channel in ["ctl.cabin.flood", "eps.bus_a_v", "eps.bus_b_v"]:
+	for channel in ["ctl.cabin.flood", "eps.bus_a_v", "eps.bus_b_v", "ctl.cabin.coas_left",
+			"ctl.cabin.coas_right", "ctl.cabin.utility_left", "ctl.cabin.utility_right"]:
 		Bus.subscribe(channel, _update_floods)
+	for channel in ["ctl.ordeal.light", "eps.bus_a_v"]:
+		Bus.subscribe(channel, _ordeal_lighting)
+
+
+## White printing remains readable by ambient light with the backlight
+## off. Keep this dimmer independent of the pitch reference and floods.
+func _ordeal_lighting(_change: Variant) -> void:
+	var setting := int(Bus.get_value("ctl.ordeal.light", 2))
+	if float(Bus.get_value("eps.bus_a_v", 28.0)) <= 20.0:
+		setting = 1
+	var ink: Color = [Color("ceb799"), Color("898f8c"), CabinMaterials.lettering_colour()][clampi(setting, 0, 2)]
+	for label in panel_node("MDC13").get_children():
+		if label is Label3D:
+			label.modulate = ink
+			var rules: MeshInstance3D = label.get_node_or_null("Rules")
+			if rules:
+				rules.material_override.albedo_color = ink
 
 
 ## Estimated split feeds and dimmer curve. A centre fixture can use
@@ -278,6 +351,10 @@ func _update_floods(_change: Variant) -> void:
 	var setting := [0.0, 0.20, 0.55, 1.0]
 	var a := clampf(float(Bus.get_value("eps.bus_a_v", 28.0)) / 28.0, 0.0, 1.0)
 	var b := clampf(float(Bus.get_value("eps.bus_b_v", 28.0)) / 28.0, 0.0, 1.0)
+	for side in ["Left", "Right"]:
+		var live := (a if side == "Left" else b) > 20.0 / 28.0
+		get_node("COAS" + side).visible = live and Bus.get_value("ctl.cabin.coas_" + side.to_lower(), false)
+		get_node("Utility" + side).visible = live and Bus.get_value("ctl.cabin.utility_" + side.to_lower(), false)
 	for lamp in [$FloodLeft, $FloodRight, $FloodCentre, $FloodNavigation]:
 		var feed := a if lamp == $FloodLeft else (b if lamp == $FloodRight else maxf(a, b))
 		var level := float(setting[detent]) * feed * feed

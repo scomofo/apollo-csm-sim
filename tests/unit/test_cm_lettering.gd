@@ -147,6 +147,11 @@ func test_panel_print_and_banks_clear_each_other_for_the_design_and_stereo_eyes(
 	_check_panel("LEB122", CmCabin.EYE_LEB)
 
 
+func test_auxiliary_engraving_from_the_assigned_station() -> void:
+	for key in CmCabin.AUX:
+		_check_panel(key, CmCabin.SEATS[CmCabin.AUX[key].seat])
+
+
 func _check_panel(key: String, seat: Vector3) -> void:
 	panel = cabin.panel_node(key)
 	var errors := {}
@@ -166,7 +171,7 @@ func _check_panel(key: String, seat: Vector3) -> void:
 				if box.intersects(words[other]):
 					errors["%s overlaps %s" % [label.name, other.name]] = true
 			words[label] = box
-		assert_gt(words.size(), 70 if key == "MDC1" else 8)
+		assert_gt(words.size(), 70 if key == "MDC1" else (4 if CmCabin.AUX.has(key) else 8))
 		for item: Node3D in cabin.items.values():
 			if item.get_parent() != panel:
 				continue

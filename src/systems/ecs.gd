@@ -7,6 +7,8 @@
 ## partial pressure in mmHg match the cockpit scales.
 extends Node
 
+const EPS := preload("res://src/systems/eps.gd")
+
 ## Apollo Command Module News Reference p. 41: about 75°F.
 const NOMINAL_F := 75.0
 ## Operating points below are estimated.
@@ -39,11 +41,12 @@ func _vent(vented: bool) -> void:
 
 
 func tick(dt: float) -> void:
-	var bus_a := float(Bus.get_value("eps.bus_a_v", 0.0)) > 20.0
-	var bus_b := float(Bus.get_value("eps.bus_b_v", 0.0)) > 20.0
+	var bus_a := float(Bus.get_value("eps.bus_a_v", 0.0)) > EPS.BROWNOUT_V
+	var bus_b := float(Bus.get_value("eps.bus_b_v", 0.0)) > EPS.BROWNOUT_V
 	var normal := int(Bus.get_value("ctl.eps.cm_power", 2)) >= 2
-	var fan := normal and bus_a and bool(Bus.get_value("ctl.ecs.cabin_fan", true))
-	var pump := normal and bus_b and bool(Bus.get_value("ctl.ecs.glycol_pump", true))
+	var fan := normal and bus_a and EPS.fan_enabled()
+	var pump := normal and bus_b and EPS.glycol_enabled()
+	Bus.set_value("ecs.suit_flow", EPS.suit_compressors() if normal and (bus_a or bus_b) else 0)
 	Bus.set_value("ecs.fan_fail", (bus_a or bus_b) and not fan)
 	Bus.set_value("ecs.pump_fail", (bus_a or bus_b) and not pump)
 	if dt > 0.0 and not Bus.get_value("mission.cabin_vented", false):

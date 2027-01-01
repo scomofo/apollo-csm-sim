@@ -22,7 +22,7 @@ func _init() -> void:
 
 static func installed(node: Node) -> bool:
 	var row: Dictionary = node.get_meta("row", {})
-	return row.get("panel", "") in ["MDC1", "MDC2", "MDC3", "LEB122"] or in_eagle(node)
+	return str(row.get("panel", "")).begins_with("MDC") or row.get("panel") == "LEB122" or in_eagle(node)
 
 
 static func in_eagle(node: Node) -> bool:

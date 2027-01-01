@@ -241,12 +241,11 @@ func _navigation() -> void:
 
 
 ## Local datum is the front of the enclosure in the crew's frame.
-func _module(root: Node3D, node_name: String, origin: Vector3, basis: Basis, w: float, h: float) -> void:
-	_panel = Node3D.new()
-	_panel.name = node_name
-	_panel.set_meta("visual_only", true)
-	_panel.transform = Transform3D(basis, origin)
-	root.add_child(_panel)
+func _module(mount: Node3D) -> void:
+	_panel = mount
+	var size: Vector2 = mount.get_meta("size_m") * 1000.0
+	var w := size.x
+	var h := size.y
 	_parts = Fittings.new()
 	_parts.block(Vector3(0, 0, -23), Vector3(w, h, 44), GRAPHITE, 4)
 	_parts.block(Vector3(0, 0, -4), Vector3(w - 7, h - 7, 8), PANEL, 2)
@@ -272,49 +271,82 @@ func _surround(cabin: Cabin) -> void:
 		# Outboard returns behind the diagonal trim, including the top
 		# utility boxes. Keep them behind all the crew-facing hardware.
 		Cabin._box(root, "Return%d" % s, Vector3(1.399, s * 0.868, -0.27), Vector3(0.195, 0.554, 0.058), face, frame)
-		Cabin._box(root, "Skirt%d" % s, Vector3(1.424, s * 0.943, 0.063), Vector3(0.117, 0.218, 0.070), face, frame)
-		var left: bool = s < 0
-		# The outboard banks turn in towards their crews. AOH sheets
-		# 1 and 6 show the audio, lighting, breaker and lower panels.
-		var wing := face * Basis(Vector3.UP, -s * deg_to_rad(66.0))
-		_module(root, "MDC8" if left else "MDC5", Vector3(1.186, 1.030 * s, -0.215), wing, 372, 310)
-		_covered_bank("AUTO RCS SELECT" if left else "FUEL CELL PUMPS", 0, 111, 338, 12)
-		_covered_bank("STABILIZATION CONTROL" if left else "INVERTER CONTROL", 0, 55, 338, 11)
-		_covered_bank("INTERIOR LIGHTS" if left else "BATTERY CHARGER", 0, 0, 338, 9)
-		_covered_bank("SERVICE PROPULSION" if left else "ENVIRONMENTAL CONTROL", 0, -55, 338, 12)
-		_covered_bank("EARTH LANDING" if left else "GUIDANCE   /   NAVIGATION", 0, -111, 338, 10)
+		_lower_rail(root, s, face)
+	Cabin._box(root, "AudioSupport", Vector3(1.415, -0.073, 0.007), Vector3(0.378, 0.053, 0.063), face, frame)
+	# Small boxes are working mounts with the same local datum as 1–3.
+	# Reduce the lower console to the two racks shown in Fig 3-1, leaving
+	# space beside the CMP for transfer to the lower equipment bay.
+	for key in CmCabin.AUX:
+		_module(cabin.panel_node(key))
+		match key:
+			"MDC9", "MDC10", "MDC6":
+				preload("res://src/cabin/cm_audio_panels.gd").build(self, key)
+			"MDC8", "MDC5":
+				preload("res://src/cabin/cm_power_panels.gd").build(self, key)
+			"MDC4":
+				_field(-73, 0, 135, 131)
+				_field(69, 0, 138, 131)
+				_title("4    GAUGING    /    PUMPS", -73, 50, 112)
+				_title("SUIT COMPRESSORS", 69, 50, 112)
+				_bank_guard([-106, -40, 35, 101], 3)
+			"MDC7":
+				_field(-84, 0, 110, 131)
+				_field(57, 0, 162, 131)
+				_title("7    INDICATORS", -84, 48, 92)
+				_title("TVC SERVO POWER", 57, 48, 136)
+				_bank_guard([13, 91], -3)
+			"MDC12":
+				_field(0, 0, 125, 176)
+				_title("12   LM TUNNEL VENT", 0, 75, 94)
+				_title("LM / CM PRESSURE", 0, -4, 98, 1, 4.4)
+			"MDC13":
+				_field(0, 0, 233, 156)
+				_title("13     ORDEAL", 0, 69, 192)
+				_bank_guard([-92, -41, 11], 24)
+				_bank_guard([-92, -41, 11], -39)
+				# Knurled ALT SET wheel, with longer strokes at the detents.
+				for i in 31:
+					var a := deg_to_rad(i * 6.0 - 90)
+					var pos := Vector3(78, 1, 1) + Vector3(sin(a), cos(a), 0) * 21
+					_parts.block(pos, Vector3(0.8, 6 if i % 5 == 0 else 3, 0.45), LIGHT, 0, -a)
+			"MDC15", "MDC16":
+				_field(0, 0, 155, 79)
+				_bank_guard([-48, 42] if key == "MDC15" else [-42, 48], -3)
+				_title(key.trim_prefix("MDC"), 0, 24, 16, 1, 7)
+				_parts.turned([[11, 1], [11, 4, GRAPHITE], [9, 6, FRAME], [7, 7, DARK]], 24, Vector2(0, -4))
+				_parts.block(Vector3(0, -16, 8), Vector3(5, 21, 3), FRAME, 1)
 		_finish()
-		_module(root, "MDC9" if left else "MDC6", Vector3(1.272, 0.99 * s, -0.46), wing, 165, 173)
-		_covered_bank("MASTER AUDIO", 0, 52, 134, 4)
-		_covered_bank("S-BAND", 0, 0, 134, 4)
-		_covered_bank("VHF AM", 0, -52, 134, 4)
-		_finish()
-		_module(root, "MDC7" if left else "MDC4", Vector3(1.179, 1.025 * s, 0.024), wing, 304, 156)
-		_covered_bank("AUDIO CONTROL", 0, 33, 270, 8)
-		_covered_bank("SUIT POWER", 0, -28, 270, 6)
-		_finish()
-		_module(root, "MDC15" if left else "MDC16", Vector3(1.34, 0.877 * s, -0.517), face, 148, 68)
-		_covered_bank("UTILITY    /    COAS POWER", 0, 0, 132, 4)
-		_finish()
-		# Sloped equipment boxes follow the lower edge of the crescent.
-		# They represent the visible bays, not additional switch inputs.
-		_module(root, "MDC12" if left else "MDC13", Vector3(1.344, s * 0.62, 0.082),
-			face * Basis(Vector3.RIGHT, -0.37), 639, 202)
-		_covered_bank("INSTRUMENTS", -153, 51, 288, 10)
-		_covered_bank("FLOOD LIGHTS", 153, 51, 288, 8)
-		for i in 6:
-			var x := -250 + i * 100
-			_field(x, -32, 90, 89, PANEL)
-			for j in 6:
-				_parts.block(Vector3(x, -55 + j * 9, 1.5), Vector3(63, 4, 2.5), GRAPHITE, 0.8)
-		_finish()
-	# Central panel and transfer aisle. Leave room for the navigation
-	# station behind the crew's feet and the optical line of sight.
-	_module(root, "MDC10", Vector3(1.355, 0, 0.079), face * Basis(Vector3.RIGHT, -0.35), 590, 199)
-	for x in [-122, 122]:
-		_field(x, 0, 185, 167)
-		_parts.block(Vector3(x, 0, 5), Vector3(72, 136, 11), GRAPHITE, 3)
-		_parts.block(Vector3(x, 0, 12), Vector3(33, 112, 6), DARK, 1.4)
-		for i in 8:
-			_parts.block(Vector3(x, -49 + i * 14, 15.4), Vector3(24, 4, 1), FRAME)
-	_finish()
+
+
+func _bank_guard(xs: Array, y: float) -> void:
+	for x in xs:
+		for sign_x in [-1, 1]:
+			_parts.block(Vector3(x + sign_x * 13, y, 3), Vector3(2, 27, 5), FRAME, 0.8)
+
+
+## Estimated angled lower support with recessed louvres. Use one mesh per
+## side. The vent boxes end on either side of the two real centre racks.
+func _lower_rail(root: Node3D, side: int, face: Basis) -> void:
+	var width := 658.0 if side < 0 else 810.0
+	var count := 5 if side < 0 else 6
+	var pitch := (width - 48) / count
+	var rail := Fittings.new()
+	rail.block(Vector3(0, 0, -31), Vector3(width, 121, 61), GRAPHITE, 5)
+	rail.block(Vector3(0, 0, -3), Vector3(width - 6, 112, 8), PANEL, 3)
+	for sign_y in [-1, 1]:
+		rail.block(Vector3(0, sign_y * 52, 1), Vector3(width - 18, 3, 5), FRAME, 0.5)
+	for i in count:
+		var x := (i - (count - 1) * 0.5) * pitch
+		rail.block(Vector3(x, 0, 1), Vector3(pitch - 12, 85, 4), INSET, 1)
+		rail.block(Vector3(x, 0, 3), Vector3(pitch - 28, 68, 2), DARK, 0.5)
+		for j in 7:
+			rail.block(Vector3(x, (j - 3) * 10, 5), Vector3(pitch - 28, 5, 5), FRAME, 0.9)
+		for k in [-1, 1]:
+			rail.screw(Vector3(x - k * (pitch / 2 - 13), k * 36, 3), 0.72 * i)
+	for k in [-1, 1]:
+		rail.block(Vector3(k * (width / 2 - 13), 0, 2), Vector3(11, 100, 8), FRAME, 1.5)
+	var mount := rail.mount(root, "LowerRail%d" % side)
+	mount.set_meta("visual_only", true)
+	mount.material_override = CabinMaterials.get_material("cm_fittings")
+	mount.transform = Transform3D(face * Basis(Vector3.RIGHT, -0.37),
+		Vector3(1.338, side * (0.944 - width * 0.0005), 0.041))

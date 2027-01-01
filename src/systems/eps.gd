@@ -45,6 +45,11 @@
 ## on B. With both mains isolated the CM load is shed, leaving the LM
 ## charging path independent.
 ##
+## Panel 5 models AC1 and AC2 as two switchable branches [estimated].
+## Selecting an open branch or OFF stops a fuel cell pump and the cell's
+## output immediately, independently of the DC contactors. There is no
+## inverter waveform, pump coastdown or thermal damage model.
+##
 ## The failure catalog (data/failures.json, slice 9a) fails a part through
 ## fail(): an O2 tank, as above, or a fuel cell, whose output stops. The
 ## cryogenic tanks' pressures are published for the caution and warning
@@ -55,8 +60,11 @@
 ##
 ## Reads:  ctl.eps.fc1..3 (bool, connected), ctl.eps.batt_bus (bool: tie
 ##         entry batteries to the mains), ctl.eps.cm_power,
-##         ctl.eps.cb_fc1..3, ctl.eps.cb_main_a/b, ctl.ecs.cabin_fan,
-##         ctl.ecs.glycol_pump, ctl.eps.lm_power, dyn.config, lm.sys.powered
+##         ctl.eps.cb_fc1..3, ctl.eps.cb_main_a/b, ctl.eps.fc<n>_pump,
+##         ctl.eps.cb_ac1/2, ctl.ecs.cabin_fan, ctl.ecs.cb_cabin_fan,
+##         ctl.ecs.glycol_pump, ctl.ecs.cb_glycol_pump, ctl.ecs.glycol_feed,
+##         ctl.ecs.suit_1/2, ctl.eps.lm_power, ctl.eps.cb_lm_power,
+##         dyn.config, lm.sys.powered
 ## Writes: eps.bus_a_v, eps.bus_b_v, eps.fc<n>_kw, eps.fc<n>_ok,
 ##         eps.fc<n>_tripped, eps.fc<n>_connected, eps.fc_bus_disconnect,
 ##         eps.o2_tank<n>_kg, eps.h2_tank<n>_kg, eps.o2_tank<n>_psia,
@@ -73,9 +81,10 @@ const H2_KG_PER_KWH := 0.045
 const O2_CABIN_KG_S := 0.10 / 3600.0
 const BATT_AH := 40.0
 const BASE_LOAD_W := 1900.0
-## Full-power baseline includes these two loads [estimated].
+## Full-power baseline includes the fan, pump and one compressor [estimated].
 const CABIN_FAN_W := 40.0
 const GLYCOL_PUMP_W := 60.0
+const SUIT_COMPRESSOR_W := 70.0
 ## The CM alone on its entry batteries [derived: Apollo 13's gave 89 A-h
 ## from the CM's power-up to the landing, 2 h 45 min: 32 A at 28 V, and the
 ## jets' share over the entry].
@@ -143,6 +152,26 @@ func _connected(n: int) -> bool:
 		and bool(Bus.get_value("ctl.eps.cb_fc%d" % (n + 1), true))
 
 
+## Selector value 0 disconnects. AC1 and AC2 each have a branch breaker.
+## The consuming system also checks that the mains are powered.
+static func ac_feed(feed: int) -> bool:
+	return (feed == 1 and bool(Bus.get_value("ctl.eps.cb_ac1", true))) \
+		or (feed == 2 and bool(Bus.get_value("ctl.eps.cb_ac2", true)))
+
+
+static func fan_enabled() -> bool:
+	return bool(Bus.get_value("ctl.ecs.cabin_fan", true)) and bool(Bus.get_value("ctl.ecs.cb_cabin_fan", true))
+
+
+static func glycol_enabled() -> bool:
+	return bool(Bus.get_value("ctl.ecs.glycol_pump", true)) and bool(Bus.get_value("ctl.ecs.cb_glycol_pump", true)) \
+		and ac_feed(int(Bus.get_value("ctl.ecs.glycol_feed", 2)))
+
+
+static func suit_compressors() -> int:
+	return int(ac_feed(int(Bus.get_value("ctl.ecs.suit_1", 1)))) + int(ac_feed(int(Bus.get_value("ctl.ecs.suit_2", 0))))
+
+
 ## The failure catalog's [param part] fails: "o2_tank_1" or "o2_tank_2"
 ## (fail_o2_tank()), "fc1" to "fc3", a fuel cell, or "trip", every cell on
 ## line tripped off it.
@@ -188,9 +217,10 @@ func tick(dt: float) -> void:
 	var load := 0.0
 	if level >= 2:
 		load = BASE_LOAD_W if sm_attached else CM_ONLY_LOAD_W
-		if not main_a or not Bus.get_value("ctl.ecs.cabin_fan", true):
+		load += (suit_compressors() - 1) * SUIT_COMPRESSOR_W
+		if not main_a or not fan_enabled():
 			load -= CABIN_FAN_W
-		if not main_b or not Bus.get_value("ctl.ecs.glycol_pump", true):
+		if not main_b or not glycol_enabled():
 			load -= GLYCOL_PUMP_W
 	elif level == 1:
 		load = EMERGENCY_LOAD_W if sm_attached else minf(EMERGENCY_LOAD_W, CM_ONLY_LOAD_W)
@@ -207,7 +237,8 @@ func tick(dt: float) -> void:
 		if sw and not _fc_switch_was[n]:
 			fc_tripped[n] = false
 		_fc_switch_was[n] = sw
-		if sm_attached and fc_ok[n] and _connected(n) and o2_total > 0.0 and h2_total > 0.0:
+		var pump := int(Bus.get_value("ctl.eps.fc%d_pump" % (n + 1), 2 if n == 1 else 1))
+		if sm_attached and fc_ok[n] and _connected(n) and ac_feed(pump) and o2_total > 0.0 and h2_total > 0.0:
 			cells.append(n)
 	var fc_capacity := cells.size() * FC_MAX_KW * 1000.0
 	var fc_w := minf(load, fc_capacity)
@@ -249,7 +280,7 @@ static func battery_volts(load_w: float, batteries: int) -> float:
 ## umbilical: charge the entry batteries, the least charged first.
 func _charge(dt: float, cfg: String) -> void:
 	var on := bool(Bus.get_value("ctl.eps.lm_power", false)) and SpacecraftData.lm_docked(cfg) \
-		and bool(Bus.get_value("lm.sys.powered", false))
+		and bool(Bus.get_value("ctl.eps.cb_lm_power", true)) and bool(Bus.get_value("lm.sys.powered", false))
 	var low := 0
 	for i in 3:
 		if batt_ah[i] < batt_ah[low]:

@@ -98,6 +98,24 @@ func test_find_reads_live_control_and_moves_only_the_desktop_view() -> void:
 	assert_eq(guide.target(), cabin.items["P1_FDAI"], "non-interactive instruments can be found too")
 
 
+func test_auxiliary_lesson_finds_one_live_control_on_every_panel_without_operating_it() -> void:
+	guide.tour()
+	guide.next_guide()
+	assert_eq(book.list().title, "CM auxiliary panels")
+	var seen := {}
+	var epoch := Bus.command_epoch
+	for index in range(1, book.list().steps.size()):
+		book.list().index = index
+		guide.find_control()
+		var target := guide.target()
+		assert_true(target is ControlBase)
+		var key := str(target.get_parent().name)
+		assert_eq(cabin.seat, CmCabin.AUX[key].seat)
+		seen[key] = true
+	assert_eq(seen.size(), CmCabin.AUX.size())
+	assert_eq(Bus.command_epoch, epoch)
+
+
 func test_authentic_hides_guidance_but_allows_an_explicit_request() -> void:
 	guide.tour()
 	Bus.set_value("present.comfort.authentic", true)
@@ -116,13 +134,13 @@ func test_all_missions_offer_only_their_available_vehicle_tours_with_resolvable_
 			var original_count := b.lists.size()
 			b.add_walkthrough(vehicle)
 			b.add_walkthrough(vehicle)
-			assert_eq(b.lists.size(), original_count + (1 if original_count > 0 else 0), id + " " + vehicle)
-			if b.lists.is_empty():
-				continue
-			for step in b.lists[-1].steps:
-				if step.has("control"):
-					var c: Cabin = cabin if vehicle == "csm" else lm
-					assert_true(c.items.has(step["control"]), id + ": " + str(step["control"]))
+			var added := 2 if vehicle == "csm" else 1
+			assert_eq(b.lists.size(), original_count + (added if original_count > 0 else 0), id + " " + vehicle)
+			for lesson in b.lists.slice(original_count):
+				for step in lesson.steps:
+					if step.has("control"):
+						var c: Cabin = cabin if vehicle == "csm" else lm
+						assert_true(c.items.has(step["control"]), id + ": " + str(step["control"]))
 	Mission.load_default()
 
 

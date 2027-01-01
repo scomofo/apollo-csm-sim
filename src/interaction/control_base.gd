@@ -83,6 +83,7 @@ func _on_area_entered(area: Area3D) -> void:
 		# which control and channel it was.
 		Bus.set_value("player.last_touch_label", label if label != "" else str(name))
 		Bus.set_value("player.last_touch_channel", channel)
+		Bus.set_value("player.last_touch_panel", str(get_meta("row", {}).get("panel", "")))
 		Bus.set_value("player.touch_actuations", int(Bus.get_value("player.touch_actuations", 0)) + 1)
 		actuate(dir)
 

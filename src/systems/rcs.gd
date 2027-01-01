@@ -20,6 +20,12 @@
 ## at neutral (eds.ullage, slice 9d). Under the escape tower (cm_les) the
 ## escape system turns the CM, not its jets.
 ##
+## Panel 8, AOH Vol I Fig 3-1 sheet 1 [simplified]. One AUTO RCS SELECT
+## switch per SM quad picks the main feeding its automatic coils and
+## RCS LOGIC. DIRECT rotation bypasses these selectors through redundant
+## axis breakers. Translation still uses the automatic coils. The quad's
+## propellant valve and helium supply are common to both paths.
+##
 ## The failure catalog (data/failures.json, slice 9a) fails a quad through
 ## fail("quad_<x>"): its helium fails, its secondary fuel pressure falls
 ## below the caution and warning limit (SM RCS <X>) and its jets stop
@@ -31,6 +37,7 @@
 ##         jets: switched on, with propellant and pressure)
 extends Node
 
+const EPS := preload("res://src/systems/eps.gd")
 const QUADS := ["a", "b", "c", "d"]
 const DEADBAND := 0.05
 ## A quad's secondary fuel pressure in flight, psia [estimated: within the
@@ -87,6 +94,12 @@ func rotation_command() -> Vector3:
 			return c.clamp(-Vector3.ONE, Vector3.ONE)
 
 
+## The direct coils and the automatic logic each have two breaker feeds.
+static func _feed(circuit: String, main_a: bool, main_b: bool) -> bool:
+	return (main_a and bool(Bus.get_value("ctl.rcs.cb_" + circuit + "_a", true))) \
+		or (main_b and bool(Bus.get_value("ctl.rcs.cb_" + circuit + "_b", true)))
+
+
 func tick(dt: float) -> void:
 	var cfg := str(Bus.get_value("dyn.config", "stack"))
 	# Jets never fire across a coarse coast step: the clock only takes one
@@ -125,24 +138,42 @@ func tick(dt: float) -> void:
 	else:
 		var sm := SpacecraftData.section("sm_rcs")
 		var f := float(sm["jet_thrust_n"])
+		var main_a := float(Bus.get_value("eps.bus_a_v", EPS.NOMINAL_V)) > EPS.BROWNOUT_V
+		var main_b := float(Bus.get_value("eps.bus_b_v", EPS.NOMINAL_V)) > EPS.BROWNOUT_V
+		var logic_a := main_a and bool(Bus.get_value("ctl.rcs.cb_logic_a", true))
+		var logic_b := main_b and bool(Bus.get_value("ctl.rcs.cb_logic_b", true))
+		var direct := Scs.sc_cont() == 2
+		var roll := {}
+		var turn := {}
 		var on := {}
 		for i in QUADS.size():
-			on[QUADS[i]] = 1.0 if live(i) else 0.0
+			var q: String = QUADS[i]
+			var ac := i == 0 or i == 2
+			var selected := int(Bus.get_value("ctl.rcs.auto_" + q, 2 if ac else 0))
+			var available := live(i)
+			var auto_on := (selected == 2 and logic_a) or (selected == 0 and logic_b)
+			on[q] = 1.0 if available and auto_on else 0.0
+			if direct:
+				roll[q] = 1.0 if available and _feed("ac_roll" if ac else "bd_roll", main_a, main_b) else 0.0
+				turn[q] = 1.0 if available and _feed("pitch" if ac else "yaw", main_a, main_b) else 0.0
+			else:
+				roll[q] = on[q]
+				turn[q] = on[q]
 		var duty := {"a": 0.0, "b": 0.0, "c": 0.0, "d": 0.0}
 		# Roll: all quads, one jet each.
 		for q in QUADS:
-			torque.x += rot.x * f * arm_r * on[q]
-			duty[q] += absf(rot.x) * on[q]
+			torque.x += rot.x * f * arm_r * roll[q]
+			duty[q] += absf(rot.x) * roll[q]
 		# Pitch and Z translation: A and C.
 		for q in ["a", "c"]:
-			torque.y += rot.y * f * arm_p * on[q]
+			torque.y += rot.y * f * arm_p * turn[q]
 			force.z += trans.z * f * on[q]
-			duty[q] += (absf(rot.y) + absf(trans.z)) * on[q]
+			duty[q] += absf(rot.y) * turn[q] + absf(trans.z) * on[q]
 		# Yaw and Y translation: B and D.
 		for q in ["b", "d"]:
-			torque.z += rot.z * f * arm_p * on[q]
+			torque.z += rot.z * f * arm_p * turn[q]
 			force.y += trans.y * f * on[q]
-			duty[q] += (absf(rot.z) + absf(trans.y)) * on[q]
+			duty[q] += absf(rot.z) * turn[q] + absf(trans.y) * on[q]
 		# X translation (ullage and trim): all four.
 		for q in QUADS:
 			force.x += trans.x * f * on[q]

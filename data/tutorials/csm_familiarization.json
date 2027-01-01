@@ -13,7 +13,23 @@
       {"text": "Press SEAT to move to LMP, the right couch in Columbia. Look for the three fuel-cell indicators on Panel 3.", "check": {"channel": "player.seat", "value": "LMP"}},
       {"text": "Find the first fuel-cell feed breaker. A white band indicates an open feed. Leave it in place and look above for the contactor indicator.", "control": "P3_CB_FC1"},
       {"text": "Use wrist SEAT to return to CDR, the commander's couch.", "check": {"channel": "player.seat", "value": "CDR"}},
-      {"text": "Choose a flight checklist from the list. The current action, live state and nearby steps stay shared with the cabin card and HUD. F1 chooses a mission/start phase; F5 saves and F9 resumes. P unpauses when you are ready."}
+      {"text": "Choose CM auxiliary panels for a second tour, or select a flight checklist. The current action, live state and nearby steps stay shared with the cabin card and HUD. F1 chooses a mission/start phase; F5 saves and F9 resumes. P unpauses when you are ready."}
+    ]
+  }, {
+    "title": "CM auxiliary panels",
+    "steps": [
+      {"text": "Pause while exploring. Find control moves the desktop view. In VR use wrist SEAT to reach the named couch. You can complete this tour without moving a switch."},
+      {"text": "CDR · Look high on the left wing. ORDEAL can add orbital pitch to either attitude ball. REF selects Earth or Moon. The ALT knob sets altitude in nautical miles.", "control": "P13_ALT"},
+      {"text": "The left audio rack monitors ground and crew cues. The master knob changes only your headset. Alarms stay audible.", "control": "P9_AUDIO_MASTER"},
+      {"text": "The four AUTO RCS selectors route the automatic jet coils by quad. OFF isolates those coils. Leave their settings in place.", "control": "P8_AUTO_A"},
+      {"text": "Below them, the FDAI / GPI knob powers the two attitude indicators and gimbal display. The two switches beside it feed the servo loops.", "control": "P7_FDAI"},
+      {"text": "COAS powers the orange alignment sight in the left rendezvous window. The adjacent utility switch powers a local light.", "control": "P15_COAS"},
+      {"text": "CMP · Look below the central console. The tunnel valve selects pressure or differential readings while docked. VENT releases the simulated tunnel gas.", "control": "P12_VENT"},
+      {"text": "The centre audio rack also serves the navigator at the lower equipment bay. S-BAND carries in-flight ground cues.", "control": "P10_AUDIO_SBAND"},
+      {"text": "LMP · The right wing has its own receiver. VHF monitors selected events aboard the free-flying lunar module.", "control": "P6_AUDIO_VHF"},
+      {"text": "These selectors feed the fuel-cell pumps. Follow their supply down to the AC breakers and the cabin cooling and ventilation circuits.", "control": "P5_FC1_PUMP"},
+      {"text": "Look at the compressor count beneath the suit switches. The glycol selector on the left supplies the cooling pump. Check the pump lamp on panel 2 if cooling stops.", "control": "P4_SUIT_1"},
+      {"text": "The right COAS and task light use main B. Return to your flight checklist and restore your prior seat and time setting.", "control": "P16_UTILITY"}
     ]
   }]
 }

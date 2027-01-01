@@ -103,7 +103,9 @@ func _build_scale() -> void:
 			label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			label.position = Vector3(sin(angle) * 0.0165, cos(angle) * 0.0165, 0.0079)
 			numerals.add_child(label)
-	if dc_volts:
+	if not face_caption.is_empty():
+		_face_label(self, "FaceCaption", face_caption, Vector3(0, -0.011, 0.0079), 0.000065)
+	elif dc_volts:
 		_face_label(self, "FaceCaption", "DC VOLTS", Vector3(0, -0.011, 0.0079), 0.000065)
 		var flange := Hardware.new()
 		flange.block(Vector3(0, 0, 1.8), Vector3(59.9, 59.9, 3.6), Hardware.ENAMEL, 1.5)

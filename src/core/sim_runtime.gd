@@ -81,6 +81,7 @@ const SCHEMA_VERSION := 36
 const SYSTEMS := [
 	["eps", "res://src/systems/eps.gd"],
 	["ecs", "res://src/systems/ecs.gd"],
+	["cabin_systems", "res://src/systems/cabin_systems.gd"],
 	["agc", "res://src/systems/agc.gd"],
 	["ems", "res://src/systems/ems.gd"],
 	["scs", "res://src/systems/scs.gd"],
@@ -133,6 +134,26 @@ const CONTROL_DEFAULTS := {
 	"ctl.scs.tvc_drive_p": 0, "ctl.scs.tvc_drive_y": 0, "ctl.scs.gpi_trim_p": 0, "ctl.scs.gpi_trim_y": 0,
 	"ctl.thc_cw": false,
 	"ctl.cabin.flood": 3,
+	"ctl.rcs.auto_a": 2, "ctl.rcs.auto_c": 2, "ctl.rcs.auto_b": 0, "ctl.rcs.auto_d": 0,
+	"ctl.rcs.cb_ac_roll_a": true, "ctl.rcs.cb_ac_roll_b": true, "ctl.rcs.cb_bd_roll_a": true,
+	"ctl.rcs.cb_bd_roll_b": true, "ctl.rcs.cb_pitch_a": true, "ctl.rcs.cb_pitch_b": true, "ctl.rcs.cb_yaw_a": true,
+	"ctl.rcs.cb_yaw_b": true, "ctl.rcs.cb_logic_a": true, "ctl.rcs.cb_logic_b": true,
+	"ctl.eps.fc1_pump": 1, "ctl.eps.fc2_pump": 2, "ctl.eps.fc3_pump": 1, "ctl.eps.cb_ac1": true,
+	"ctl.eps.cb_ac2": true, "ctl.eps.cb_lm_power": true, "ctl.ecs.cb_glycol_pump": true,
+	"ctl.ecs.cb_cabin_fan": true,
+	"ctl.audio.cdr.pad": true, "ctl.audio.cdr.master": 3, "ctl.audio.cdr.power": true, "ctl.audio.cdr.sband": true,
+	"ctl.audio.cdr.intercom": true, "ctl.audio.cdr.vhf": true,
+	"ctl.audio.cmp.pad": true, "ctl.audio.cmp.master": 3, "ctl.audio.cmp.power": true, "ctl.audio.cmp.sband": true,
+	"ctl.audio.cmp.intercom": true, "ctl.audio.cmp.vhf": true,
+	"ctl.audio.lmp.pad": true, "ctl.audio.lmp.master": 3, "ctl.audio.lmp.power": true, "ctl.audio.lmp.sband": true,
+	"ctl.audio.lmp.intercom": true, "ctl.audio.lmp.vhf": true,
+	"ctl.sps.gauging": 1, "ctl.ecs.glycol_feed": 2, "ctl.ecs.suit_1": 1, "ctl.ecs.suit_2": 0,
+	"ctl.scs.fdai_power": 3, "ctl.sps.servo_1": 1, "ctl.sps.servo_2": 2,
+	"ctl.dock.vent": 0,
+	"ctl.ordeal.fdai1": false, "ctl.ordeal.fdai2": false, "ctl.ordeal.body": 1, "ctl.ordeal.alt": 2,
+	"ctl.ordeal.light": 2, "ctl.ordeal.run": true, "ctl.ordeal.slew": 0,
+	"ctl.cabin.coas_left": false, "ctl.cabin.utility_left": false,
+	"ctl.cabin.utility_right": false, "ctl.cabin.coas_right": false,
 	"ctl.rhc": Vector3.ZERO, "ctl.thc": Vector3.ZERO,
 	"ctl.els.logic": false, "ctl.els.auto": false, "ctl.cw.master_alarm": false,
 	"ctl.eps.fc1": true, "ctl.eps.fc2": true, "ctl.eps.fc3": true, "ctl.eps.cm_power": 2, "ctl.eps.lm_power": false,
@@ -293,6 +314,9 @@ func restore(d: Dictionary) -> String:
 	# the stack's.
 	dynamics.publish_state()
 	sequencer.restore(d["mission"])
+	# Recompute after the dock and EVA states, also clearing retained
+	# resolver and tunnel values on pre-panel schema 36 saves.
+	systems["cabin_systems"].restore(csm["systems"].get("cabin_systems", {}))
 	if not csm["systems"].has("ecs"):
 		# The sequencer has now restored the cabin vent state, even when
 		# loading a second vented flight produces no change event.

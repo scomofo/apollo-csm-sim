@@ -9,9 +9,10 @@ bay) and LMP (right couch) in Columbia. Eagle has CDR and LMP stations.
 
 ## What works
 
-The [Columbia table](../data/cockpit/controls.csv) defines 123 controls
-and instruments. There are 101 individual touch targets including two
-19-key DSKYs. Both keyboards talk to the same command module computer.
+Columbia has 184 control and instrument rows across the [main console and
+navigation bay](../data/cockpit/controls.csv), [audio racks](../data/cockpit/audio_controls.csv),
+[power banks](../data/cockpit/power_controls.csv) and [auxiliary controls](../data/cockpit/aux_controls.csv).
+The 160 touch targets include two 19-key DSKYs connected to the same computer.
 The [Eagle table](../data/cockpit/lm_controls.csv) supplies another 64
 touch targets including the LGC and DEDA keyboards.
 
@@ -74,14 +75,47 @@ mission loading and chamber pressure as a percentage of rated pressure.
   response are estimates. The knob changes lighting only. It adds no
   separate electrical load.
 
+### Auxiliary panels
+
+Press **F2** and choose **CM auxiliary panels**. In the headset choose
+**WALKTHRU** and cycle to that lesson. Find control locates a working
+device on each of the eleven smaller mounts. The lesson leaves all switch
+settings alone. Pause to read, then return to 1× for changes in pressure,
+electrical load and attitude.
+
+![ORDEAL and the commander's audio controls](images/cabin_ordeal.png)
+
+| Couch | Panel | What to try | Model limits |
+| --- | --- | --- | --- |
+| CDR | 13 | Set REF to EARTH or LUNAR and one FDAI to ORB. Compare its pitch with the other ball. HOLD stops the drive. SLEW adjusts its offset. | The circular rate is √(μ/r³) using the selected body and one of seven altitudes in nautical miles. One estimated slew speed. Guidance is unchanged. LIGHTING dims this panel's print. |
+| CDR | 8 | Follow each AUTO RCS SELECT feed to its main and logic breaker. The separate DIRECT breakers feed the rotation axes. | Four selectors group the sixteen individual jet positions by SM quad. Translation uses automatic coils. The existing quad valves still isolate propellant. |
+| CDR | 7 | Use FDAI / GPI to power either instrument or both. Either feed can power the gimbal display. Cut the selected servo supply to disconnect its loop while its motor runs. | The ball freezes and the rate pointers disappear on loss of feed. Each servo requires the corresponding AC branch and main. |
+| CDR, CMP, LMP | 9, 10, 6 | Each station has its own power switch, master level and four receiver switches. The lower bay uses CMP audio. | PAD and S-band give short ground-call cues before and after liftoff. VHF carries selected LM event cues and intercom monitors breathing. Master alarms and CAPCOM text remain available. |
+| CMP | 12 | Look left of panel 10. When docked, LM charges the simulated tunnel, ΔP reads its pressure relative to the CM, VENT discharges it and OFF isolates it. | The LM and unvented CM each supply a nominal 5 psi reference. The tunnel has an estimated 16 s time constant. The reading has no effect on hatch state, docking impulse, mission venting or oxygen inventory. |
+| LMP | 5 | Select a fuel-cell pump supply, then open its AC branch. Check the kW strips and the fan and pump circuits. | AC availability uses two branch breakers. Losing a pump takes that cell off load. This does not trip its contactor. |
+| LMP | 4 | Change the glycol feed or suit compressor selection. The counter reports running compressors. OFF at SPS GAUGE parks the propellant indicator. | The compressor count is a simulator readout. Electrical load changes by an estimated 70 W per compressor, with one running in the baseline. |
+| CDR, LMP | 15, 16 | Switch COAS on and look through the corresponding rendezvous window. UTILITY lights the local work area. Left uses main A, right main B. | The sight is a fixed, finite-distance reticle centred from the design eye. The utility socket drives an estimated lamp. The light and reticle have no separate electrical load. |
+
+![The tunnel valve and gauge alongside centre audio](images/cabin_tunnel.png)
+
+The recorder checks touches from the [assigned couches](../data/cockpit/quest_reach.csv).
+The panel settings, ORDEAL angle and tunnel pressure survive a save and
+reload. Older schema 36 saves start missing settings at their defaults,
+with the orbital offset and tunnel pressure at zero.
+
 ### Console construction
 
-The three live main panels use extruded outlines. Eleven passive
-sections complete the crescent. The sloped lower boxes, side banks,
-seams, caps, unconnected meter cases and fasteners have no input
-volumes. Cases without a simulated signal have no moving pointer.
-Side-bank legends and the arrangement of individual caps are illustrative.
-The navigation station retains the original eye, 48 cm from its face.
+The three main panels use extruded outlines. Each of the eleven small
+panels has a separate face, fixed hardware mesh and live controls. The
+louvred supports, seams, caps, unused instrument cases and fasteners are
+fixed. Only installed controls have input volumes. The navigation station
+retains the original eye, 48 cm from its face.
+
+The [complete Block II foldout, Figure 3-1, sheets 1–2, pp. 3-299 to 3-302](https://apollojournals.org/afj/aoh/aoh-v1-3-cont-disp.pdf#page=293)
+shows the relative positions of the ORDEAL unit, tunnel selector and
+audio racks. This edition combines what the NASA site divides into
+separate enlarged sheets. The lower louvres and support structure are
+estimates. The model includes a subset of the devices on each panel.
 
 ![The lower equipment bay with both optics fields and the second DSKY](images/cabin_navigation_station.png)
 
@@ -177,7 +211,9 @@ in radians and zoom. Apollo 11 stays in lunar orbit with V16 N62 on the
 computer and the simulation clock frozen. The normal and raised guard
 views change only the covers. The electrical and isolated shots compare
 a closed and open FC 1 feed at the right couch. The resources and quantity
-shots use the RCS selector. The crew shot looks aft from the console.
+shots use the RCS selector. Compare window and coas for the alignment
+sight. The rcs-select, ordeal, right, compressors and tunnel poses show
+the wing and centre racks. The crew shot looks aft from the console.
 The card is hidden for unobstructed fixture and bay views. The final
 `dim` view reduces the four local floodlights to 20% for a contrast
 check. It does not simulate an eclipse.
@@ -190,9 +226,12 @@ check. It does not simulate an eclipse.
   [resource tests](../tests/unit/test_cm_resources.gd) cover load transfer,
   lightning recovery, the oxygen leak, power loss, venting and saved flights.
   [Station checks](../tests/unit/test_cabin_stations.gd) check the light
-  selector, panel instancing and all 101 CM touch targets. Run with a
+  selector, panel instancing and all 160 CM touch targets. Run with a
   renderer for the instance transforms. [Eagle checks](../tests/unit/test_lm_detail.gd)
   cover keyboard travel, instrument response and window clearance.
+- [Auxiliary systems](../tests/unit/test_cm_aux_panels.gd), [power controls](../tests/unit/test_cm_power_panels.gd)
+  and [station audio](../tests/unit/test_cm_audio_panels.gd) cover the
+  instrument supplies, jet routing, communications and circuit interactions.
 - [Lettering tests](../tests/unit/test_cm_lettering.gd) project panel
   captions, headings and position legends against each other and the
   live hardware at the design eye and 32 mm to either side. They exercise
@@ -216,6 +255,9 @@ take several minutes.
 
 ```sh
 python3 tools/cabin_csv_check.py
+python3 -B -m unittest discover -s tests -p test_quest_cabin_check.py
+godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \
+  -gtest=res://tests/unit/test_cm_aux_panels.gd,res://tests/unit/test_cm_power_panels.gd,res://tests/unit/test_cm_audio_panels.gd -gexit
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \
   -gtest=res://tests/unit/test_cm_electrical.gd,res://tests/unit/test_cm_resources.gd,res://tests/unit/test_cabin_stations.gd,res://tests/unit/test_lm_detail.gd -gexit
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir= \

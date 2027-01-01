@@ -100,8 +100,8 @@ is kept for the next session.
 
 There's no far-field pointer in the headset yet. You can only work what
 you can reach. SEAT moves you between the commander's couch (left), the
-centre couch, where the DSKY is straight ahead, and the lower equipment
-bay beyond the couches' feet, where the optics are.
+centre couch, the lower equipment bay beyond the couches' feet, and the
+LM pilot's right couch. The next press returns to the commander.
 
 ## Work the checklist
 
@@ -121,6 +121,11 @@ Work through these in order. The recorder notes the objective rows itself.
    - Check the windows: the two rendezvous windows are above the console,
      there's a side window on each side, and the hatch window is overhead.
    - Read the checklist card and the DSKY display.
+   - Start **R7** at CDR by operating one control each on MDC7, 8, 9,
+     13 and 15. Read the label first, move one control at a time and
+     restore its original state. Record any uncomfortable reach or
+     unintended adjacent actuation. The same check continues at CMP
+     and LMP below.
 5. **A1.** CMC MODE is the three-position switch on MDC1, right of the
    ATT SOURCE knob. Hover a fingertip over the lever without crossing it:
    nothing happens. Push up through it to AUTO, then down to HOLD. Finish
@@ -132,6 +137,8 @@ Work through these in order. The recorder notes the objective rows itself.
 7. **A6.** ATT SOURCE is the knob left of CMC MODE. A left-to-right
    crossing steps it clockwise one detent: CMC to SCS. Go back to CMC.
 8. **R2, A2.** Press SEAT on the wrist menu: you're in the centre couch.
+   - For **R7**, operate and restore one control on each of MDC10 and
+     MDC12 at CMP.
    - Type **V16N62E** on the DSKY with a fingertip: VERB 1 6, NOUN 6 2,
      ENTR.
    - The display shows verb 16, noun 62 and the velocity, altitude rate
@@ -146,6 +153,8 @@ Work through these in order. The recorder notes the objective rows itself.
      checking the white band while open and the grey shutter on each
      reconnected fuel cell. Restore each feed before moving to the next.
      Note any need to lean or reach around other controls.
+   - Finish **R7** at LMP. Operate and restore one control on each of
+     MDC4, 5, 6 and 16. R6 still requires all five MDC3 breakers.
    - Press SEAT once more to go back to the commander's couch.
 9. **A7.** Press NEXT STEP on the wrist menu with a fingertip. The
    checklist card moves on a step.
@@ -237,9 +246,16 @@ evidence is filled in from the Bus:
 - which switch, DSKY sequence and menu button a fingertip worked
 - the stick deflection and body-rate response
 - the vignette and horizon states, the lock above 100x
-- frame pacing against the headset refresh
+- the vehicle, seat, panel, channel and number of focused XR crossings
+  per control for R7
+- application frame pacing against the headset refresh, including the
+  longest continuous 1x stretch for each Quest test phase
 - in Eagle, the recentres at its station, the sequence typed on its DSKY
   and the switches a fingertip worked
+
+The PC run checks the PC headset rows. A separate [standalone
+Quest run](QUEST_STANDALONE.md#the-headset-pass) needs both cabins in
+one JSON file. A PC or desktop run cannot supply Q2 or Q3.
 
 Rows marked `tester` are yours. Fill in the Pass column, add the headset,
 runtime and date at the top, and paste it into the pull request or issue.

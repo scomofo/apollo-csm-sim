@@ -17,6 +17,9 @@
 ##   splash                 separations and jettisons, docking and undocking,
 ##                          Eagle's touchdown, the splashdown
 ##   mortar                 a parachute's mortar (els.drogue, els.mains)
+##   pad, sband, vhf        brief receiver cues for the selected CM couch
+##                          (mission.capcom and LM_REPORTS). These are
+##                          simulated squelch bursts, with no recorded speech.
 ## Continuous voices, sounding while their channels hold them on (gains()):
 ##   saturn                 the S-IC and the S-II (lv.stage, lv.engines), and
 ##                          a launch abort's escape motor (les.thrust_n)
@@ -25,7 +28,7 @@
 ##                          lm.aps.chamber_pct)
 ##   jets                   the attitude jets while any fire
 ##   rumble                 the air, by its dynamic pressure (dyn.q_pa)
-##   fan                    the cabin's fans while it is powered
+##   fan                    the cabin's fans while powered and circulating
 ##   breath                 the crew's breathing above BREATH_G
 ##   alarm                  the master alarm's tone (sys.master_alarm; in
 ##                          Eagle, lm.cw.master_alarm)
@@ -48,7 +51,8 @@
 ##         sps.chamber_pct,
 ##         lm.dps.thrust_n, lm.dps.throttle_pct, lm.aps.chamber_pct,
 ##         dyn.q_pa, dyn.g_load, sys.powered, sys.master_alarm,
-##         lm.cw.master_alarm, dock.state, player.vehicle, player.sound_db
+##         lm.cw.master_alarm, dock.state, player.vehicle, player.sound_db,
+##         player.seat, mission.capcom, lv.held, lm.sys.powered, ecs.fan_fail
 ## Writes: audio.events, audio.last, audio.<voice>_gain
 class_name AudioDirector
 extends Node
@@ -60,6 +64,12 @@ const SAMPLE_RATE := 22050.0
 ## constant as a fraction of the duration, the noise's low-pass corner (0:
 ## white), and the level it plays at.
 const ONE_SHOTS := {
+	"pad": {"duration_s": 0.09, "frequency_hz": 840.0, "noise_mix": 0.44, "decay_time_fraction": 0.24,
+		"lowpass_hz": 1900.0, "volume_db": -17.0},
+	"sband": {"duration_s": 0.13, "frequency_hz": 1850.0, "noise_mix": 0.32, "decay_time_fraction": 0.22,
+		"lowpass_hz": 2600.0, "volume_db": -19.0},
+	"vhf": {"duration_s": 0.12, "frequency_hz": 1240.0, "noise_mix": 0.52, "decay_time_fraction": 0.22,
+		"lowpass_hz": 2100.0, "volume_db": -17.0},
 	"click": {"duration_s": 0.03, "frequency_hz": 3200.0, "noise_mix": 0.7, "decay_time_fraction": 0.35,
 		"lowpass_hz": 0.0, "volume_db": -12.0},
 	"rotary": {"duration_s": 0.04, "frequency_hz": 1800.0, "noise_mix": 0.5, "decay_time_fraction": 0.35,
@@ -131,7 +141,10 @@ const EVENTS := {
 	"launch_abort": ["shock", "csm"],            # a launch abort's escape motor, or the booster's cutoff
 	"tower_jettison": ["pyro", "csm"],           # the tower leaving the CM in a mode I abort
 }
-## Events with no sound of their own: an engine's start or stop is its
+## Estimated crew report cues on VHF when the LM is flying independently.
+## The flight event itself can also produce a mechanical sound in its cabin.
+const LM_REPORTS := ["lm_liftoff", "lm_insertion", "lm_abort", "lm_landing", "lm_staging"]
+## Events without a dedicated mechanical sound: engine start or stop is its
 ## continuous voice's, the mains' mortars els.mains's.
 const SILENT_EVENTS := ["ignition", "thrust_ok", "tilt", "mach_1", "max_q", "sic_ceco", "sic_oeco", "s2_ignition",
 	"igm", "s2_ceco", "emr_command", "emr_shift", "s2_oeco", "s4_ignition", "s4_cutoff", "insertion", "tli_ignition",
@@ -234,10 +247,17 @@ func _on_bus(channel: String, value: Variant) -> void:
 		_apply_level()
 	elif channel.begins_with("ctl."):
 		_on_control(channel, value)
+	elif channel == "mission.capcom" and not str(value).is_empty():
+		# Liftoff and its call precede the launch vehicle's lv.held
+		# publication in that step. The umbilical has already released.
+		var released: bool = Bus.get_value("mission.event.liftoff") == SimClock.get_seconds
+		_receive("pad" if Bus.get_value("lv.held", false) and not released else "sband")
 	elif channel.begins_with("mission.event."):
 		var id := channel.trim_prefix("mission.event.")
 		if EVENTS.has(id):
 			_play(EVENTS[id][0], EVENTS[id][1])
+		if id in LM_REPORTS and Bus.get_value("dock.state", "") == "free" and Bus.get_value("lm.sys.powered", false):
+			_receive("vhf")
 	elif _seen.has(channel):
 		var was: Variant = _seen[channel]
 		_seen[channel] = value
@@ -296,7 +316,28 @@ func _count(kind: String) -> void:
 	Bus.set_value("audio.last", kind)
 
 
-func _play(kind: String, vehicle: String) -> void:
+## Three independent CM audio centres (AOH Fig. 3-1 panels 9, 10, 6).
+## The navigator uses the CMP's headset in the lower bay. Master volume
+## affects only the selected receiver and intercom paths. A zero setting
+## cannot suppress the alarm, flight sounds or the written CAPCOM calls.
+func headset_gain(source: String) -> float:
+	if Bus.get_value("player.vehicle", "csm") == "lm" or not Bus.get_value("sys.powered", false):
+		return 0.0
+	var seat := str(Bus.get_value("player.seat", "CDR"))
+	var station := "cmp" if seat in ["CMP", "LEB"] else ("lmp" if seat == "LMP" else "cdr")
+	var key := "ctl.audio." + station + "."
+	if not Bus.get_value(key + "power", true) or not Bus.get_value(key + source, true):
+		return 0.0
+	return clampi(int(Bus.get_value(key + "master", 3)), 0, 3) / 3.0
+
+
+func _receive(source: String) -> void:
+	var gain := headset_gain(source)
+	if gain > 0.0 and not SimClock.paused:
+		_play(source, "csm", gain)
+
+
+func _play(kind: String, vehicle: String, gain := 1.0) -> void:
 	if _hushed or not _heard(vehicle):
 		return
 	_count(kind)
@@ -307,6 +348,7 @@ func _play(kind: String, vehicle: String) -> void:
 	if p.stream == null or now - int(_played_ms.get(kind, -100000)) < int(REPEAT_S * 1000.0):
 		return
 	_played_ms[kind] = now
+	p.volume_db = float(ONE_SHOTS[kind]["volume_db"]) + linear_to_db(gain)
 	p.pitch_scale = _rng.randf_range(0.96, 1.04)
 	p.play()
 
@@ -343,14 +385,15 @@ func gains() -> Dictionary:
 	if jets > 0:
 		g["jets"] = minf(0.1 + 0.04 * jets, 0.4)
 	# The listener's own cabin: its fans, the crew's breathing, its master
-	# alarm in the headsets [simplified: no ECS, so the fans run while the
-	# CM's buses are powered, and in Eagle while it flies].
+	# alarm in the headsets. Eagle's fan runs while it flies [simplified].
 	if aboard == "lm":
 		g["fan"] = 0.25 if str(Bus.get_value("dock.state", "")) == "free" else 0.0
 		g["alarm"] = 0.3 if bool(Bus.get_value("lm.cw.master_alarm", false)) else 0.0
 	else:
-		g["fan"] = 0.25 if bool(Bus.get_value("sys.powered", false)) else 0.0
+		if Bus.get_value("sys.powered", false) and not Bus.get_value("ecs.fan_fail", false):
+			g["fan"] = 0.25
 		g["breath"] = clampf((float(Bus.get_value("dyn.g_load", 0.0)) - BREATH_G) / 3.0, 0.0, 1.0)
+		g["breath"] *= headset_gain("intercom")
 		g["alarm"] = 0.3 if bool(Bus.get_value("sys.master_alarm", false)) else 0.0
 	return g
 

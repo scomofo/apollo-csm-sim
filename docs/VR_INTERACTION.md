@@ -72,8 +72,8 @@ the control's own axes decides what happens.
 | Toggle switch, two to five positions | CMC MODE, UP TLM CM, the SCS's RATE, ATT DEADBAND and SCS TVC, the EMS's ΔV/EMS SET rocker (five positions, springing back to the middle), ELS LOGIC, ELS AUTO, the EDS's EDS AUTO, 2 ENG OUT and LV RATES, RCS QUAD A to D, RCS and CRYO metering, FAN, PUMP, FC 1 to 3, BATT TO BUS, OPTICS ZERO and OPTICS MODE at the lower equipment bay; in Eagle, LGC MODE, RNDZ RADAR, RCS SYS A and B, and DES RATE, which springs back to the middle | One position per crossing: up through the lever moves it up, down moves it down | A click cycles the positions; the scroll wheel moves it up or down |
 | Lever-locked toggle switch | ENG ARM, in Eagle | The first crossing pulls the lever out for 1.5 s, and a crossing within that time moves it | A click or a scroll pulls it out, and the next within 1.5 s moves it |
 | Guarded toggle switch | DELTA-V THRUST A and B | The first upward crossing lifts the guard and the next flips the lever. A downward crossing at OFF closes the guard | A click lifts the guard, then cycles the lever; scrolling down at OFF closes the guard |
-| Breaker | FC 1–3 and MAIN A/B feeds on Panel 3 | Cross outwards to pull, inwards to close. A white band marks an open feed. | Click to toggle, wheel up to pull, down to close |
-| Rotary switch | ATT SOURCE, EMS FUNCTION, FLOOD LIGHTS, OPTICS SPEED | One detent per crossing: left to right steps clockwise, right to left anticlockwise | A click steps clockwise and wraps round; the scroll wheel steps either way |
+| Breaker | FC 1–3 and MAIN A/B on Panel 3, AC and ECS feeds on Panel 5, DIRECT and logic feeds on Panel 8 | Cross outwards to pull, inwards to close. A white band marks an open feed. | Click to toggle, wheel up to pull, down to close |
+| Rotary switch | ATT SOURCE, EMS FUNCTION, FLOOD LIGHTS, OPTICS SPEED, FDAI / GPI, MASTER VOL, LM TUNNEL VENT, ALT NM | One detent per crossing: left to right steps clockwise, right to left anticlockwise | A click steps clockwise and wraps round; the scroll wheel steps either way |
 | Pushbutton | UNDOCK, GDC ALIGN, CSM/LV SEP, LM JETT, CM/SM SEP, DROGUE DEPLOY, MAIN DEPLOY, TWR JETT, ABORT (the translation controller's abort handle, turned counterclockwise while it is held), and MARK and MARK REJECT at the lower equipment bay; in Eagle, ABORT, ABORT STAGE, its two MASTER ALARMs, ENGINE STOP and ENGINE START | Pressed by a fingertip pushed into its face; pulling back out doesn't press it | A click |
 | DSKY key | The 19 keys of each DSKY: Columbia's two, on the main display console and at the lower equipment bay, and Eagle's | Like a pushbutton. The touch volumes are shallow, so a finger coming in at an angle presses the key it is on, not the next one | A click |
 | Wrist-menu button | §5 | Like a pushbutton | A click |
@@ -105,8 +105,9 @@ Rules:
 - **Legibility.** Some controls share a printed heading and have short
   captions. The tooltip and walkthrough retain the full control names.
   The [CM cabin notes](CABIN_FIDELITY.md) identify live and passive parts.
-  Caps in the auxiliary banks have no touch volumes. The circuit
-  breaker prefab remains available for future controls.
+  In F2 choose **CM auxiliary panels** for the 11 smaller sections.
+  Use the named couch for each control. The audio, power and auxiliary
+  tables in the cockpit data directory define those targets.
 - **Hands.** Haptic pulses and a hand mesh that turns translucent inside
   a panel remain future work.
 

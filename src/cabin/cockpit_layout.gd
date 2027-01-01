@@ -1,7 +1,7 @@
 ## Data-driven cockpit: loads a cabin's controls file and
 ## data/cockpit/channels.csv, validates every row, and builds each one onto
 ## its panel with its lettering. Nothing on a panel is placed by hand.
-## Columbia's rows are in data/cockpit/controls.csv, on CmCabin's panels
+## Columbia's main, audio, power and auxiliary rows use CmCabin's mounts
 ## (load_default()); Eagle's in lm_controls.csv, on LmCabin's (load_lm()).
 ## Adapted from gemini-capsule's src/cabin/cockpit_layout.gd at 40e449c
 ## (README.md lists the port). Rows are checked against the cabin's panels
@@ -14,6 +14,8 @@ class_name CockpitLayout
 extends RefCounted
 
 const CONTROLS_PATH := "res://data/cockpit/controls.csv"
+const AUX_CONTROLS := ["res://data/cockpit/audio_controls.csv", "res://data/cockpit/power_controls.csv",
+	"res://data/cockpit/aux_controls.csv"]
 const LM_CONTROLS_PATH := "res://data/cockpit/lm_controls.csv"
 const CHANNELS_PATH := "res://data/cockpit/channels.csv"
 
@@ -70,7 +72,7 @@ var _channel_rows: Array[Dictionary] = []
 
 
 func _init() -> void:
-	panels = CmCabin.PANELS
+	panels = CmCabin.PANELS.merged(CmCabin.AUX)
 
 
 ## Columbia's layout, on the CM's main display console.
@@ -78,6 +80,11 @@ static func load_default() -> CockpitLayout:
 	var l := CockpitLayout.new()
 	l.load_channels(CHANNELS_PATH)
 	l.load_controls(CONTROLS_PATH)
+	for path in AUX_CONTROLS:
+		var section := _read_csv(path)
+		if section.is_empty():
+			push_error("Missing controls in " + path)
+		l.rows.append_array(section)
 	return l
 
 
@@ -478,7 +485,8 @@ func _switch_bank(panel: Node3D, key: String, switches: Array) -> void:
 func _letter(panel: Node3D, node: Node3D, r: Dictionary, params: Dictionary) -> void:
 	var at := node.position
 	var mm := 0.001
-	var cm := CmCabin.PANELS.has(r["panel"])
+	var aux := CmCabin.AUX.has(r["panel"])
+	var cm := aux or CmCabin.PANELS.has(r["panel"])
 	var caption := str(params.get("caption", r["label"])).replace("|", "\n")
 	match r["type"]:
 		"breaker":
@@ -499,13 +507,22 @@ func _letter(panel: Node3D, node: Node3D, r: Dictionary, params: Dictionary) -> 
 				return
 			var top := Vector3(0, 27 if cm else 28, 1)
 			var offset := 20 if cm else 16
-			if r["panel"] == "MDC1":
+			var key: String = r["panel"]
+			if key in ["MDC5", "MDC8"]:
+				top.y = 27
+				offset = 21
+			elif aux:
+				top.y = 23
+				offset = 17
+			elif r["panel"] == "MDC1":
 				top.y = 31 if at.y > 0.15 else 25
 				offset = 18
 			elif r["panel"] == "P3" and at.y > 0.03:
 				top.y = 24
 			elif r["id"] == "LEB_OPTICS_MODE":
 				top = Vector3(-13, 22, 1)
+			if key in ["MDC15", "MDC16"]:
+				top.x = 13 if key == "MDC15" else -13
 			_caption(panel, r, caption, at + top * mm, 45 * mm, VERTICAL_ALIGNMENT_BOTTOM)
 			var labels: PackedStringArray = node.get("labels")
 			var n: int = node.get("positions")
@@ -513,15 +530,29 @@ func _letter(panel: Node3D, node: Node3D, r: Dictionary, params: Dictionary) -> 
 			# the tip of a raised/lowered lever over its lettering.
 			var upper := 0.0
 			var lower := 0.0
-			if cm:
+			# Viewed from the corresponding couch, a raised handle on
+			# the canted wings projects outboard across the detent text.
+			if key in ["MDC5", "MDC8", "MDC7", "MDC4"]:
+				upper = -14 if key in ["MDC7", "MDC8"] else 14
+				lower = upper
+			elif key in ["MDC15", "MDC16"]:
+				upper = top.x
+			elif key == "MDC13":
+				upper = -13
+			elif cm and not aux:
 				var side := 1.0 if at.x < 0 else -1.0
 				upper = side * 11 if at.y > 0.01 else 0.0
 				lower = side * 11 if at.y < -0.025 else 0.0
 			_legend(panel, r, 0, labels[n - 1], at + Vector3(upper, 15 if r["id"] == "LEB_OPTICS_MODE" else offset, 1) * mm)
 			_legend(panel, r, 1, labels[0], at + Vector3(lower, -offset, 1) * mm)
 			if n == 3 and not labels[1].is_empty():
-				var mid := _legend(panel, r, 2, labels[1], at + Vector3(12, 0, 1) * mm)
-				mid.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				if aux:
+					var left: bool = key in ["MDC7", "MDC8"] or (key == "MDC13" and r.id != "P13_LIGHT")
+					var x := -21 if left else 21
+					_legend(panel, r, 2, labels[1], at + Vector3(x, 0, 1) * mm)
+				else:
+					var mid := _legend(panel, r, 2, labels[1], at + Vector3(12, 0, 1) * mm)
+					mid.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		"rotary":
 			_caption(panel, r, caption, at + Vector3(0, -22 if cm else -25, 1) * mm, 50 * mm, VERTICAL_ALIGNMENT_TOP)
 			var labels: PackedStringArray = node.get("labels")
